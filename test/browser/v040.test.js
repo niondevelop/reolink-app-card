@@ -1,0 +1,124 @@
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { CAM_STATES, launch, openCard, startServer, wait } from './helpers.js';
+
+let browser, server;
+before(async () => { server = await startServer(); browser = await launch(); });
+after(async () => { await browser.close(); await server.close(); });
+
+const ONE = { cameras: [{ name: 'Garten', prefix: 'garten' }], show_hub: false };
+const state = (c) => c.run(() => {
+  const k = window.__card, s = k._micStream, r = k.shadowRoot;
+  const v = r.getElementById('pic').querySelector('ha-camera-stream').shadowRoot.querySelector('ha-web-rtc-player').shadowRoot.querySelector('video');
+  return { mic: k._mic, sound: k._sound, track: s && s.microphoneTrack ? s.microphoneTrack.enabled : null, videoMuted: v.muted,
+    ptt: r.getElementById('talk').classList.contains('pttmode'), speaking: r.getElementById('talk').classList.contains('speaking') };
+});
+const press = (c, type) => c.run((t) => window.__card.shadowRoot.getElementById('ptt').dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1 })), type);
+
+test('Push-to-Talk: Hörer startet mit Ton, Mikrofon stumm; halten = sprechen (Ton stumm), loslassen = zuhören', async () => {
+  const c = await openCard(browser, server, { hass: { states: CAM_STATES }, config: ONE });
+  assert.equal((await c.info()).sound, false);
+  await c.click('[data-id="talk"]');
+  await wait(800);
+  assert.deepEqual(await state(c), { mic: 'on', sound: true, track: false, videoMuted: false, ptt: true, speaking: false });
+  await press(c, 'pointerdown');
+  await wait(50);
+  assert.deepEqual(await state(c), { mic: 'on', sound: true, track: true, videoMuted: true, ptt: true, speaking: true });
+  await press(c, 'pointerup');
+  await wait(50);
+  assert.deepEqual(await state(c), { mic: 'on', sound: true, track: false, videoMuted: false, ptt: true, speaking: false });
+  // Auflegen: Ton wieder aus wie vorher
+  await c.click('[data-id="talk"]');
+  await wait(200);
+  assert.deepEqual(await c.run(() => ({ mic: window.__card._mic, sound: window.__card._sound })), { mic: 'off', sound: false });
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});
+
+test('talk_mode: open – Mikrofon die ganze Zeit offen, kein Halte-Knopf', async () => {
+  const c = await openCard(browser, server, { hass: { states: CAM_STATES }, config: { ...ONE, talk_mode: 'open' } });
+  await c.click('[data-id="talk"]');
+  await wait(800);
+  const s = await state(c);
+  assert.equal(s.track, true);
+  assert.equal(s.ptt, false);
+  assert.equal(s.sound, true);
+  await c.close();
+});
+
+test('Start in der Rasteransicht (start_view: grid)', async () => {
+  const c = await openCard(browser, server, { hass: { states: CAM_STATES }, config: { cameras: [{ prefix: 'garten' }, { prefix: 'eingang' }], show_hub: false, start_view: 'grid' } });
+  assert.equal(await c.run(() => window.__card._grid), true);
+  await c.close();
+});
+
+test('Live-Limit pro Kamera; im Raster gilt das kürzeste', async () => {
+  const c = await openCard(browser, server, { hass: { states: CAM_STATES }, config: { cameras: [{ prefix: 'garten', live_timeout: 60 }, { prefix: 'eingang', live_timeout: 0 }], show_hub: false, live_timeout: 300 } });
+  const lim = () => c.run(() => window.__card._liveTimeout());
+  assert.equal(await lim(), 60);
+  await c.run(() => window.__card._select(1));
+  assert.equal(await lim(), 0);
+  await c.run(() => window.__card._setGrid(true));
+  assert.equal(await lim(), 60);
+  await c.close();
+});
+
+/* Kamera mit zwei Objektiven */
+const img = ['idle', { entity_picture: '/x.jpg' }];
+const reg = (id, tk, dev = 'dH') => ({ entity_id: id, device_id: dev, platform: 'reolink', translation_key: tk });
+const L = {
+  'camera.hof_fliessend_objektiv_0': ['sub_lens_0', img], 'camera.hof_klar_objektiv_0': ['main_lens_0', img],
+  'camera.hof_fliessend_objektiv_1': ['sub_lens_1', img],
+};
+const LH = { states: {}, entities: {}, devices: { dH: { name: 'Hof' } } };
+Object.entries(L).forEach(([id, [tk, st]]) => { LH.states[id] = st; LH.entities[id] = reg(id, tk); });
+
+test('Objektiv-Pfeil: wechselt zwischen Objektiv 0 und 2. Objektiv (Stufe) bzw. zur Kachel des anderen Objektivs', async () => {
+  let c = await openCard(browser, server, { hass: LH, config: { cameras: [{ entity: 'camera.hof_fliessend_objektiv_0' }], show_hub: false } });
+  const q = () => c.run(() => window.__card._quality);
+  const shown = () => c.run(() => window.__card.shadowRoot.getElementById('lens').style.display !== 'none');
+  assert.equal(await shown(), true);
+  const before = await q();
+  await c.click('#lens');
+  assert.equal(await q(), 'tele');
+  await c.click('#lens');
+  assert.equal(await q(), before);
+  await c.close();
+  c = await openCard(browser, server, { hass: LH, config: { cameras: [{ entity: 'camera.hof_fliessend_objektiv_0' }, { entity: 'camera.hof_fliessend_objektiv_1' }], show_hub: false } });
+  await c.click('#lens');
+  assert.equal(await c.run(() => window.__card._idx), 1);
+  await c.click('#lens');
+  assert.equal(await c.run(() => window.__card._idx), 0);
+  await c.close();
+});
+
+test('Ohne zweites Objektiv kein Pfeil', async () => {
+  const c = await openCard(browser, server, { hass: { states: CAM_STATES }, config: ONE });
+  assert.equal(await c.run(() => window.__card.shadowRoot.getElementById('lens').style.display), 'none');
+  await c.close();
+});
+
+test('Sensoren nur vom selben Gerät: fremder „Garten Batterie“-Sensor wird nicht genommen', async () => {
+  const hass = {
+    states: { 'camera.garten_fliessend': img, 'sensor.garten_batterie': ['12', {}] },
+    entities: { 'camera.garten_fliessend': reg('camera.garten_fliessend', 'sub', 'dG'), 'sensor.garten_batterie': { entity_id: 'sensor.garten_batterie', device_id: 'zigbee1', platform: 'zha' } },
+    devices: { dG: { name: 'Garten' }, zigbee1: { name: 'Garten Sensor' } },
+  };
+  const c = await openCard(browser, server, { hass, config: { cameras: [{ entity: 'camera.garten_fliessend' }], show_hub: false } });
+  const r = await c.run(() => ({ bat: window.__card._batteryIcon(window.__card._cam), warn: window.__card.shadowRoot.getElementById('warns').textContent }));
+  assert.equal(r.bat, null);
+  assert.equal(r.warn.includes('12'), false);
+  await c.close();
+});
+
+test('Präfix aus neuer deutscher Entitäts-ID (…_fliessendes_objektiv_0)', async () => {
+  const hass = {
+    states: { 'camera.terrasse_fliessendes_objektiv_0': img, 'camera.flur_klar': img },
+    entities: { 'camera.terrasse_fliessendes_objektiv_0': reg('camera.terrasse_fliessendes_objektiv_0', 'sub_lens_0', 'dT'), 'camera.flur_klar': reg('camera.flur_klar', 'main', 'dF') },
+    devices: { dT: { name: 'Terrasse' }, dF: { name: 'Flur' } },
+  };
+  const c = await openCard(browser, server, { hass, config: { cameras: [{ prefix: 'terrasse_fliessendes_objektiv_0' }], show_hub: false } });
+  const r = await c.run(() => ({ prefix: window.__card._cam.prefix }));
+  assert.equal(r.prefix, 'terrasse');
+  await c.close();
+});

@@ -212,13 +212,46 @@ export default {
     if (cell) { cell.src = this._snaps[i].url; cell.classList.add('ok'); }
   },
 
+  /* ---------- Zweites Objektiv ---------- */
+  /* Wohin der Objektiv-Pfeil im Bild wechselt: zur Kachel des anderen Objektivs desselben Geräts (lens),
+     sonst zwischen der Stufe „Tele“/„2. Objektiv“ und der zuletzt gewählten Stufe des ersten Objektivs */
+  _lensAlt() {
+    if (this._grid || this._playing || this._mode !== 'live' || this._foreign()) return null;
+    const c = this._cam, key = this._devKey(c);
+    const other = this._cams.findIndex((x, j) => j !== this._idx && this._devKey(x) === key && (x.lens || 0) !== (c.lens || 0));
+    if (other >= 0) return { idx: other };
+    const avail = this._qAvail();
+    if (!avail.includes('tele')) return null;
+    if (this._quality !== 'tele') return { q: 'tele' };
+    const back = this._lensBackQ && avail.includes(this._lensBackQ) ? this._lensBackQ : avail.find((q) => q !== 'tele');
+    return back ? { q: back } : null;
+  },
+
+  _toggleLens() {
+    const a = this._lensAlt();
+    if (!a) return;
+    if (a.idx !== undefined) { this._select(a.idx); return; }
+    if (a.q === 'tele') this._lensBackQ = this._quality;
+    this._setQuality(a.q);
+  },
+
   /* ---------- Live ---------- */
+  /* Live-Limit in Sekunden (0 = keins): pro Kamera (live_timeout bei der Kamera), sonst das der Karte.
+     Im Raster gilt das kürzeste Limit der Kameras, damit Akku-Kameras nicht länger laufen als gewollt. */
+  _liveTimeout() {
+    const of = (c) => { const v = c && c.live_timeout !== undefined && c.live_timeout !== '' ? +c.live_timeout : +this._config.live_timeout; return v > 0 ? v : 0; };
+    if (!this._grid) return of(this._cam);
+    const lim = this._cams.map(of).filter((v) => v > 0);
+    return lim.length ? Math.min(...lim) : 0;
+  },
+
+
   _startLive() {
     this._linkLive = false;
     if (this._linkTalk) { this._linkTalk = false; setTimeout(() => this._talkWhenReady(), 0); }
     if (this._playing) this._stopPlayback(true);
     this._live = true;
-    const t = +this._config.live_timeout || 0;
+    const t = this._liveTimeout();
     this._liveEnds = t > 0 ? Date.now() + t * 1000 : 0;
     clearInterval(this._tick);
     if (this._liveEnds) {

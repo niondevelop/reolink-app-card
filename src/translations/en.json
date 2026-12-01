@@ -151,7 +151,10 @@
     "confirm_btn": "Run",
     "sd_full": "SD card {name} almost full ({v} %)",
     "hub": "Hub",
-    "battery_history": "Battery level history"
+    "battery_history": "Battery level history",
+    "lens_switch": "Other lens",
+    "ptt_hold": "Hold to talk",
+    "ptt_speaking": "Talking …"
   },
   "editor": {
     "mode_entity": "Mode selector on top (e.g. an input_select for notifications)",
@@ -226,6 +229,12 @@
     "show_settings": "Show settings",
     "show_mode": "Show mode row",
     "talk_prepare": "Prepare two-way audio (faster start, talk channel open while live)",
-    "grid_columns": "Columns in grid view"
+    "grid_columns": "Columns in grid view",
+    "start_view": "Start view",
+    "start_single": "One camera",
+    "start_grid": "All cameras (grid)",
+    "talk_mode": "Two-way audio",
+    "talk_mode_ptt": "Hold to talk (push-to-talk)",
+    "talk_mode_open": "Microphone always open (like a phone call)"
   }
 }

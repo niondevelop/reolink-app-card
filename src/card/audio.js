@@ -159,8 +159,12 @@ export default {
       if (why !== 'wait') this._toast({ text: this._t(`talk_na_${why}`), color: '#636366', icon: 'mdi:phone-off', wrap: true });
       return;
     }
+    // Gespräch mit Ton: den Ton der Kamera einschalten, beim Auflegen wieder wie vorher
+    if (!this._sound) { this._sound = true; this._talkSoundOn = true; }
     // Erst das Livebild starten (ersetzt den Player), dann das Mikrofon zuschalten
     if (!this._live) { this._expired = false; this._startLive(); }
+    if (!this._appMic) await this._applySound();
+    if (this._mic !== 'off') return;
     const req = ++this._micReq;
     this._setMic('connecting');
     if (this._appMic) { this._startAppMic(req); return; }
@@ -212,6 +216,7 @@ export default {
 
   _hangUp() {
     if (this._appSession || this._appMic) { this._micReset(); return; }
+    this._pttEnd();
     const s = this._micStream;
     this._micReq++;
     this._micStream = null;
@@ -227,8 +232,37 @@ export default {
       try { this._hass.auth.external.fireMessage({ type: 'webrtc/stream/stop', payload: { session_id: this._appSession } }); } catch (_) { /* ignorieren */ }
       this._appSession = null;
     }
+    this._pttEnd();
     this._micStream = null;
     if (this._mic && this._mic !== 'off') this._setMic('off');
+  },
+
+  /* ---------- Push-to-Talk (Option talk_mode, Standard ptt) ----------
+     Während des Gesprächs ist das Mikrofon stumm; gedrückt halten zum Sprechen, loslassen zum Zuhören.
+     Beim Sprechen ist der Ton der Kamera stumm: so kann sich nichts aufschaukeln (Rückkopplung). */
+  get _ptt() { return this._config.talk_mode !== 'open' && !this._appSession && !this._appMic; },
+
+  _pttSet(on) {
+    this._pttDown = !!on;
+    this._pttApply();
+    if (this._built) this._update();
+  },
+
+  /* Mikrofon und Ton der Kamera passend zu „gedrückt“ bzw. „losgelassen“ schalten */
+  _pttApply() {
+    const s = this._micStream, tr = s && s.microphoneTrack;
+    const speak = !this._ptt || !!this._pttDown;
+    if (tr) tr.enabled = speak;
+    const v = this.$ && deepFind(this.$('pic'), 'video');
+    if (v && this._ptt) v.muted = speak || !this._sound;
+  },
+
+  /* Gespräch vorbei: Mikrofon wieder freigeben, Ton wie vorher (automatisch eingeschalteten Ton wieder aus) */
+  _pttEnd() {
+    this._pttDown = false;
+    const v = this.$ && deepFind(this.$('pic'), 'video');
+    if (v && this._ptt) v.muted = !this._sound;
+    if (this._talkSoundOn) { this._talkSoundOn = false; this._sound = false; this._applySound(); }
   },
 
   _setMic(state) {
@@ -239,6 +273,7 @@ export default {
     const prev = this._mic;
     this._mic = state;
     if (state === 'on' && prev !== 'on') {
+      this._pttApply();
       this._talkSince = Date.now();
       clearInterval(this._talkTick);
       this._talkTick = setInterval(() => this._talkLabel(), 1000);

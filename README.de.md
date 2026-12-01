@@ -47,7 +47,7 @@ Eine Lovelace-Karte für Home Assistant, die sich wie die offizielle Reolink-App
 - **Gegensprechen:** direkt aus der Karte durch die Kamera sprechen, mit Hörer-Button und Gesprächsansicht wie in der Reolink-App (Labs-Funktion von Home Assistant, siehe Hinweise).
 - **Klingel:** für eine Reolink-Klingel oder eine Kamera, die du als Klingel nutzt: Beim Klingeln erscheint eine Anrufansicht mit Ablehnen und Annehmen. Annehmen startet das Gegensprechen.
 - **Schwenken & Neigen (PTZ):** Steuerkreuz, Zoom und gespeicherte Positionen für schwenkbare Kameras. Bei einer TrackMix ohne Zoom-Tasten steuern + und − die Entität für den optischen Zoom.
-- **Zwei Objektive:** Bei TrackMix, Duo und anderen Kameras mit zwei Objektiven (z. B. OMVI) ist das zweite Objektiv (Tele) eine zusätzliche Stufe im Qualitätsmenü und in der Wiedergabe. Wer jedes Objektiv als eigene Kamera möchte, trägt die Kamera zweimal ein, das zweite Mal mit `entity: camera.<…>_objektiv_1` (oder `lens: 1`): Diese Kamera zeigt dann Livebild und Aufnahmen des zweiten Objektivs. Das geht auch bei einer TrackMix an Hub/NVR. Sparsamer ist die Stufe im Qualitätsmenü: Mit zwei Kacheln laufen im Raster zwei Livestreams des Geräts über Home Assistant (nicht gewählte Kacheln in „Flüssig“).
+- **Zwei Objektive:** Bei TrackMix, Duo und anderen Kameras mit zwei Objektiven (z. B. OMVI) ist das zweite Objektiv (Tele) eine zusätzliche Stufe im Qualitätsmenü und in der Wiedergabe. Der Pfeil im Bild wechselt mit einem Tipp zum anderen Objektiv. Wer jedes Objektiv als eigene Kamera möchte, trägt die Kamera zweimal ein, das zweite Mal mit `entity: camera.<…>_objektiv_1` (oder `lens: 1`): Diese Kamera zeigt dann Livebild und Aufnahmen des zweiten Objektivs. Das geht auch bei einer TrackMix an Hub/NVR. Sparsamer ist die Stufe im Qualitätsmenü: Mit zwei Kacheln laufen im Raster zwei Livestreams des Geräts über Home Assistant (nicht gewählte Kacheln in „Flüssig“).
 - **Breite Bildschirme:** Bei einer breiten Karte läuft das Livebild links weiter, daneben steht ein Panel (rechts oder links, Option `layout`; oder alles unten). Im Panel stehen die **Ereignisse** – antippen spielt die Aufnahme im Bild ab. Die **Einstellungen** öffnen sich als eigenes Panel nur auf Wunsch. Das Panel lässt sich zuklappen und über den Griff am Bildrand wieder öffnen; die Wahl merkt sich das Gerät. Die Knöpfe sitzen kompakt unter dem Bild.
 - **Öffnen aus einer Mitteilung:** Ein Link in deiner Push-Mitteilung öffnet die richtige Kamera live oder spielt die passende Aufnahme ab.
 - **Steuerleiste wie in der Reolink-App:** Sprechen, Ton-Alarm, Spotlight, Aufnahme, Schnappschuss und Qualität (Flüssig, Balanciert, Klar). Die gewählte Qualität merkt sich jedes Gerät.
@@ -112,7 +112,8 @@ cameras:
 | `cameras`                 | –             | **Pflicht.** Liste der Kameras (siehe unten) |
 | `audio`                   | `manual`      | Audioausgabe: `manual` (Livebild startet stumm, Ton über den Lautsprecher-Button) oder `auto` (Ton an, sobald das Livebild läuft; Browser erlauben das erst, nachdem du einmal auf die Seite getippt hast) |
 | `default_quality`         | `fluent`      | Startqualität: `fluent` (Flüssig), `balanced` (Balanciert) oder `clear` (Klar) |
-| `live_timeout`            | `300`         | Sekunden, nach denen das Livebild pausiert. `0` = kein Limit |
+| `live_timeout`            | `300`         | Sekunden, nach denen das Livebild pausiert. `0` = kein Limit. Auch pro Kamera möglich, im Raster gilt das kürzeste |
+| `talk_mode`               | `ptt`         | Gegensprechen: `ptt` (gedrückt halten zum Sprechen, der Ton der Kamera ist dabei stumm) oder `open` (Mikrofon das ganze Gespräch offen) |
 | `auto_live`               | `true`        | Livebild automatisch starten, sobald die Karte sichtbar ist |
 | `auto_switch`             | `true`        | Bei einer Erkennung automatisch zur betroffenen Kamera springen |
 | `alert_seconds`           | `8`           | Wie lange der Erkennungs-Hinweis sichtbar bleibt |
@@ -131,6 +132,7 @@ cameras:
 | `show_live_playback`      | `true`        | Umschalter Live / Wiedergabe anzeigen |
 | `show_controls`           | `true`        | Bedienpanel und Steuerkreuz unter dem Bild anzeigen |
 | `show_settings`           | `true`        | Einstellungen der Kamera anzeigen |
+| `start_view`              | `single`      | Startansicht: `single` (eine Kamera) oder `grid` (alle Kameras im Raster) |
 | `grid_columns`            | automatisch   | Spalten in der Rasteransicht (`1`–`4`). Automatisch: 2, bei mehr als vier Kameras 3 |
 | `show_mode`               | `true`        | Modus-Zeile anzeigen (eigene `mode_entity` oder Reolink-Szenenmodus). Die SD-Belegung bleibt |
 | `talk_prepare`            | `false`       | Gegensprechen vorbereiten: Das Livebild öffnet mit einem stummen Sprechkanal, Sprechen startet dann sofort statt nach einem Neuaufbau der Verbindung. Der Kanal ist nur offen, solange das Livebild läuft; das Mikrofon wird erst beim Sprechen benutzt. Auch pro Kamera möglich |
@@ -153,6 +155,7 @@ cameras:
 | `prefix`     | Alternative zu `entity`: der gemeinsame Teil der Entity-IDs, z. B. `kamera_eingang` für `camera.kamera_eingang_standardauflosung` |
 | `name`       | Angezeigter Name |
 | `media_name` | Name der Kamera in der Reolink-Medienquelle (Medien → Reolink). Nötig für die Wiedergabe, wenn er vom Gerätenamen abweicht |
+| `live_timeout` | Live-Limit dieser Kamera in Sekunden (`0` = kein Limit), z. B. kurz für Akku-Kameras |
 | `talk_prepare` | Gegensprechen für diese Kamera vorbereiten (siehe oben), z. B. nur bei der Klingel |
 | `talk_url`   | Link für den Sprechen-Button dieser Kamera, wenn Gegensprechen nicht verfügbar ist |
 | `doorbell`   | Was bei dieser Kamera klingelt: ein beliebiger Binärsensor, Taster, Schalter, Helfer oder ein Ereignis. Ohne Angabe wird der Besucher-Sensor einer Reolink-Klingel genommen, falls vorhanden. `false` schaltet es ab |
@@ -325,7 +328,7 @@ Die Akzentfarbe kommt aus der CSS-Variable `--reolink-accent` (Standard `#1e8bff
   - Home Assistant über **HTTPS** öffnen (z. B. von extern über Nabu Casa oder eine eigene Domain). Browser erlauben das Mikrofon nur über HTTPS. Über reines HTTP ist der Button ausgegraut, ausser die Companion-App kann das Mikrofon selbst senden.
   - Den Zugriff aufs Mikrofon erlauben, wenn Browser oder App fragen.
 
-  Auf den Hörer tippen, um zu sprechen; das Livebild startet bei Bedarf und bleibt während des Gesprächs an. Mit dem roten Button auflegen. Fehlt eine Voraussetzung, ist der Button ausgegraut, und ein Tipp darauf zeigt den Grund. Mit `talk_url` öffnet der Button stattdessen diesen Link, wenn Gegensprechen nicht verfügbar ist, z. B. `app://com.mcu.reolink` für die Reolink-App in der Android-Companion-App.
+  Auf den Hörer tippen startet das Gespräch: Das Livebild startet bei Bedarf, der Ton der Kamera geht an und bleibt bis zum Auflegen an. Zum Sprechen den Knopf **Halten zum Sprechen** im Bild gedrückt halten (oder Leertaste); solange du sprichst, ist der Ton der Kamera stumm, so gibt es keine Rückkopplung. Loslassen zum Zuhören. Mit `talk_mode: open` ist das Mikrofon stattdessen das ganze Gespräch offen wie beim Telefonieren. Mit dem roten Button auflegen. **Das Handy beim Gegensprechen nicht ans Ohr halten**, eine Rückkopplung kann sehr laut werden. Fehlt eine Voraussetzung, ist der Button ausgegraut, und ein Tipp darauf zeigt den Grund. Mit `talk_url` öffnet der Button stattdessen diesen Link, wenn Gegensprechen nicht verfügbar ist, z. B. `app://com.mcu.reolink` für die Reolink-App in der Android-Companion-App.
 - **Wiedergabe:** nutzt die Medienquelle der Reolink-Integration. Sie startet mit der niedrigen Auflösung, weil das schneller geht und Akku spart; im Bereich Wiedergabe lässt sich auf **Hoch** umschalten. Die Wahl wird im Browser gespeichert und bleibt nach dem Neuladen der Karte oder einem Neustart von Home Assistant erhalten. Der Umschalter erscheint nur, wenn die Kamera beide Auflösungen anbietet.
 
 ## Bekannte Einschränkungen

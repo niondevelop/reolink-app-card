@@ -44,6 +44,7 @@ export default {
           </div>
           <div class="talk" id="talk">
             <span class="tpill"><span class="tw"><i></i><i></i><i></i><i></i></span><span id="talk-l"></span></span>
+            <button class="ptt" id="ptt"><ha-icon icon="mdi:microphone"></ha-icon><span id="ptt-l"></span></button>
           </div>
           <div class="ov bottom">
             <span class="pill" id="timer"></span>
@@ -51,6 +52,7 @@ export default {
             <button class="pill btn" id="speed"></button>
             <button class="pill btn icon" id="next"><ha-icon icon="mdi:skip-next"></ha-icon></button>
             <button class="pill btn icon" id="dl"><ha-icon icon="mdi:download"></ha-icon></button>
+            <button class="pill btn icon" id="lens"><ha-icon icon="mdi:swap-horizontal"></ha-icon></button>
             <button class="pill btn icon" id="unzoom"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon></button>
             <button class="pill btn icon" id="snd"><ha-icon icon="mdi:volume-off"></ha-icon></button>
             <button class="pill btn icon" id="stop"><ha-icon icon="mdi:stop"></ha-icon></button>
@@ -108,7 +110,16 @@ export default {
     $('next').onclick = () => this._playNext();
     $('dl').onclick = () => this._download();
     $('unzoom').onclick = () => this._unzoom();
-    $('snd').onclick = () => { this._sound = !this._sound; this._sndCheck = this._sound; this._applySound(); this._update(); };
+    $('lens').onclick = () => this._toggleLens();
+    // Push-to-Talk: gedrückt halten zum Sprechen (Maus, Finger oder Leertaste/Enter)
+    const ptt = $('ptt'), pttUp = () => { if (this._pttDown) this._pttSet(false); };
+    ptt.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); try { ptt.setPointerCapture(e.pointerId); } catch (_) { /* ältere Browser */ } this._pttSet(true); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => ptt.addEventListener(t, pttUp));
+    ptt.addEventListener('click', (e) => e.stopPropagation());
+    ptt.addEventListener('contextmenu', (e) => e.preventDefault());
+    ptt.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); e.stopPropagation(); this._pttSet(true); } });
+    ptt.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); pttUp(); } });
+    $('snd').onclick = () => { this._talkSoundOn = false; this._sound = !this._sound; this._sndCheck = this._sound; this._applySound(); this._update(); };
     // Ohne Tonspur im WebRTC-Stream einmal darauf hinweisen
     $('pic').addEventListener('streams', (e) => {
       const src = e.composedPath()[0];
@@ -309,6 +320,10 @@ export default {
     const talking = this._mic !== 'off' && !this._grid && !playing;
     $('stage').classList.toggle('talking', talking);
     $('talk').classList.toggle('conn', this._mic === 'connecting');
+    const pttOn = talking && this._ptt;
+    $('talk').classList.toggle('pttmode', pttOn);
+    $('talk').classList.toggle('speaking', pttOn && !!this._pttDown);
+    if (pttOn) $('ptt-l').textContent = this._t(this._pttDown ? 'ptt_speaking' : 'ptt_hold');
     $('talk').classList.toggle('lvl', !!this._meterCtx);
     $('snd').style.display = this._live && !this._grid && !playing && !this._snapOnly() ? '' : 'none';
     $('snd').classList.toggle('on', this._sound);
@@ -380,6 +395,10 @@ export default {
     $('dl').style.display = playing && this._playUrl && !this._hls ? '' : 'none';
     $('dl').title = this._t('download');
     $('unzoom').title = this._t('reset_zoom');
+    // Kamera mit zwei Objektiven: Pfeil zum anderen Objektiv (Stufe „Tele“/„2. Objektiv“ oder eigene Kachel)
+    const alt = this._lensAlt();
+    $('lens').style.display = alt ? '' : 'none';
+    if (alt) $('lens').title = this._t('lens_switch');
     this._applyZoom();
 
     // Modus

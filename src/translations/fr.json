@@ -151,7 +151,10 @@
     "confirm_btn": "Exécuter",
     "sd_full": "Carte SD {name} presque pleine ({v} %)",
     "hub": "Hub",
-    "battery_history": "Historique de la batterie"
+    "battery_history": "Historique de la batterie",
+    "lens_switch": "Autre objectif",
+    "ptt_hold": "Maintenir pour parler",
+    "ptt_speaking": "Parole …"
   },
   "editor": {
     "mode_entity": "Sélecteur de mode en haut (p. ex. un input_select pour les notifications)",
@@ -226,6 +229,12 @@
     "show_settings": "Afficher les réglages",
     "show_mode": "Afficher la ligne de mode",
     "talk_prepare": "Préparer l’interphone (démarrage rapide, canal ouvert pendant le direct)",
-    "grid_columns": "Colonnes de la vue grille"
+    "grid_columns": "Colonnes de la vue grille",
+    "start_view": "Vue au démarrage",
+    "start_single": "Une caméra",
+    "start_grid": "Toutes les caméras (grille)",
+    "talk_mode": "Interphone",
+    "talk_mode_ptt": "Maintenir pour parler (push-to-talk)",
+    "talk_mode_open": "Micro toujours ouvert (comme un appel)"
   }
 }

@@ -13,7 +13,7 @@ customElements.define('ha-icon', class extends HTMLElement {});
 customElements.define('ha-card', class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{display:block}</style><slot></slot>'; } });
 
 customElements.define('ha-web-rtc-player', class extends HTMLElement {
-  constructor() { super(); this.microphoneState = 'off'; this.muted = true; this._eid = undefined; this.updateComplete = Promise.resolve(true); }
+  constructor() { super(); this.microphoneState = 'off'; this.muted = true; this._eid = undefined; this.updateComplete = Promise.resolve(true); this.attachShadow({ mode: 'open' }).innerHTML = '<video></video>'; }
   get entityid() { return this._eid; }
   set entityid(v) {
     if (v === this._eid) return;

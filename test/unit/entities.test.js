@@ -108,3 +108,18 @@ test('camConfig nimmt die Entität nur, wenn sich der Präfix nicht ableiten lä
   assert.deepEqual(camConfig(a), { name: 'Einfahrt', prefix: 'einfahrt', media_name: 'Einfahrt' });
   assert.deepEqual(camConfig(b), { name: 'Entrée', prefix: 'entree_fluide', media_name: 'Entrée', entity: 'camera.entree_fluide' });
 });
+
+test('neue deutsche Entitäts-IDs (fliessendes/klares Objektiv) und Kameras nur mit „Klar“', () => {
+  assert.equal(prefixOf('camera.terrasse_fliessendes_objektiv_0'), 'terrasse');
+  assert.equal(prefixOf('camera.terrasse_klares_objektiv_1'), 'terrasse');
+  assert.equal(prefixOf('camera.flur_klar'), 'flur');
+  const hass = {
+    states: { 'camera.terrasse_fliessendes_objektiv_0': st('idle'), 'camera.flur_klar': st('idle') },
+    entities: {
+      'camera.terrasse_fliessendes_objektiv_0': { platform: 'reolink', device_id: 'd1', translation_key: 'sub_lens_0' },
+      'camera.flur_klar': { platform: 'reolink', device_id: 'd2', translation_key: 'main' },
+    },
+    devices: { d1: { name: 'Terrasse' }, d2: { name: 'Kamera Flur' } },
+  };
+  assert.deepEqual(detectCameras(hass).map((c) => [c.prefix, c.name]), [['flur', 'Kamera Flur'], ['terrasse', 'Terrasse']]);
+});
