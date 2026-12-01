@@ -122,3 +122,16 @@ test('Präfix aus neuer deutscher Entitäts-ID (…_fliessendes_objektiv_0)', as
   assert.equal(r.prefix, 'terrasse');
   await c.close();
 });
+
+test('Objektiv beim Start (lens: 1): Pfeil wechselt zum ersten Objektiv und zurück', async () => {
+  const c = await openCard(browser, server, { hass: LH, config: { cameras: [{ entity: 'camera.hof_fliessend_objektiv_0', lens: 1 }], show_hub: false } });
+  const sd = () => c.run(() => window.__card._e('cam_sd'));
+  assert.equal(await sd(), 'camera.hof_fliessend_objektiv_1');
+  assert.notEqual(await c.run(() => window.__card.shadowRoot.getElementById('lens').style.display), 'none');
+  await c.click('#lens');
+  assert.equal(await sd(), 'camera.hof_fliessend_objektiv_0');
+  await c.click('#lens');
+  assert.equal(await sd(), 'camera.hof_fliessend_objektiv_1');
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});

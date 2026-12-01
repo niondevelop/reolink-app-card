@@ -175,7 +175,7 @@
     "doorbell_sound": "Klingelton abspielen",
     "name": "Anzeigename",
     "media_name": "Name in der Medienquelle (für Wiedergabe)",
-    "lens": "Objektiv",
+    "lens": "Objektiv beim Start",
     "lens_0": "1. Objektiv",
     "lens_1": "2. Objektiv (Tele)",
     "cameras": "Kameras",

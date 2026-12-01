@@ -159,7 +159,7 @@ cameras:
 | `talk_prepare` | Gegensprechen für diese Kamera vorbereiten (siehe oben), z. B. nur bei der Klingel |
 | `talk_url`   | Link für den Sprechen-Button dieser Kamera, wenn Gegensprechen nicht verfügbar ist |
 | `doorbell`   | Was bei dieser Kamera klingelt: ein beliebiger Binärsensor, Taster, Schalter, Helfer oder ein Ereignis. Ohne Angabe wird der Besucher-Sensor einer Reolink-Klingel genommen, falls vorhanden. `false` schaltet es ab |
-| `lens`       | Nur bei Kameras mit zwei Objektiven: `1` zeigt Livebild und Aufnahmen des zweiten Objektivs. Ergibt sich von selbst, wenn `entity` ein Stream des zweiten Objektivs ist (`…_objektiv_1`, `…_lens_1`). Bei einer TrackMix an Hub/NVR ist das zweite Objektiv das Tele (Tele-Stream und Tele-Aufnahmen); der hochauflösende Tele-Stream wird nur genutzt, wenn er in Home Assistant aktiviert ist |
+| `lens`       | Nur bei Kameras mit zwei Objektiven: `1` startet mit Livebild und Aufnahmen des zweiten Objektivs; der Pfeil im Bild wechselt zum ersten und zurück. Ergibt sich von selbst, wenn `entity` ein Stream des zweiten Objektivs ist (`…_objektiv_1`, `…_lens_1`). Bei einer TrackMix an Hub/NVR ist das zweite Objektiv das Tele (Tele-Stream und Tele-Aufnahmen); der hochauflösende Tele-Stream wird nur genutzt, wenn er in Home Assistant aktiviert ist |
 | `entities`   | Einzelne Entitäten überschreiben, z. B. `entities: { light: light.mein_flutlicht }` |
 | `playback`   | `false` blendet den Reiter „Wiedergabe“ für diese Kamera aus |
 | `buttons`    | Eigenes Bedienpanel für diese Kamera, siehe [Bedienpanel](#bedienpanel) |

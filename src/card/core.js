@@ -91,7 +91,9 @@ export default {
     if (this._foreign(cam)) return key === 'cam_sd' ? cam.entity : `${domain}.rac_none_${key}`;
     const dev = this._devIndex(cam);
     // Kachel für ein weiteres Objektiv: dessen Streams; „2. Objektiv“ als eigene Stufe gibt es dort nicht
-    const lens = domain === 'camera' && cam.lens && LENS_KEYS.includes(key) ? cam.lens : 0;
+    // lens ist das Objektiv beim Start; der Pfeil im Bild kann zur Laufzeit wechseln (_lensNow)
+    const curLens = cam._lensNow !== undefined ? cam._lensNow : cam.lens;
+    const lens = domain === 'camera' && curLens && LENS_KEYS.includes(key) ? curLens : 0;
     if (key === 'cam_tele' && (cam.lens || this._lensSplit(cam))) return `${domain}.rac_none_${key}`;
     if (dev) {
       for (const tk of [].concat(TK[key] || [])) {

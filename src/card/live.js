@@ -220,6 +220,8 @@ export default {
     const c = this._cam, key = this._devKey(c);
     const other = this._cams.findIndex((x, j) => j !== this._idx && this._devKey(x) === key && (x.lens || 0) !== (c.lens || 0));
     if (other >= 0) return { idx: other };
+    // Kamera mit Startobjektiv (lens): zwischen diesem und dem ersten Objektiv wechseln
+    if (c.lens) return { flip: true };
     const avail = this._qAvail();
     if (!avail.includes('tele')) return null;
     if (this._quality !== 'tele') return { q: 'tele' };
@@ -231,6 +233,12 @@ export default {
     const a = this._lensAlt();
     if (!a) return;
     if (a.idx !== undefined) { this._select(a.idx); return; }
+    if (a.flip) {
+      const c = this._cam, cur = c._lensNow !== undefined ? c._lensNow : c.lens;
+      c._lensNow = cur === c.lens ? 0 : c.lens;
+      this._rebuildCamera();
+      return;
+    }
     if (a.q === 'tele') this._lensBackQ = this._quality;
     this._setQuality(a.q);
   },

@@ -419,7 +419,7 @@
       doorbell_sound: "Klingelton abspielen",
       name: "Anzeigename",
       media_name: "Name in der Medienquelle (für Wiedergabe)",
-      lens: "Objektiv",
+      lens: "Objektiv beim Start",
       lens_0: "1. Objektiv",
       lens_1: "2. Objektiv (Tele)",
       cameras: "Kameras",
@@ -661,7 +661,7 @@
       doorbell_sound: "Play ring tone",
       name: "Display name",
       media_name: "Name in the media source (for playback)",
-      lens: "Lens",
+      lens: "Lens at start",
       lens_0: "First lens",
       lens_1: "Second lens (telephoto)",
       cameras: "Cameras",
@@ -903,7 +903,7 @@
       doorbell_sound: "Jouer une sonnerie",
       name: "Nom affiché",
       media_name: "Nom dans la source multimédia (pour la lecture)",
-      lens: "Objectif",
+      lens: "Objectif au démarrage",
       lens_0: "1er objectif",
       lens_1: "2e objectif (télé)",
       cameras: "Caméras",
@@ -1628,7 +1628,8 @@
       const [domain, ...suf] = ENT[key];
       if (this._foreign(cam)) return key === "cam_sd" ? cam.entity : `${domain}.rac_none_${key}`;
       const dev = this._devIndex(cam);
-      const lens = domain === "camera" && cam.lens && LENS_KEYS.includes(key) ? cam.lens : 0;
+      const curLens = cam._lensNow !== void 0 ? cam._lensNow : cam.lens;
+      const lens = domain === "camera" && curLens && LENS_KEYS.includes(key) ? curLens : 0;
       if (key === "cam_tele" && (cam.lens || this._lensSplit(cam))) return `${domain}.rac_none_${key}`;
       if (dev) {
         for (const tk of [].concat(TK[key] || [])) {
@@ -2482,6 +2483,7 @@
       const c = this._cam, key = this._devKey(c);
       const other = this._cams.findIndex((x, j) => j !== this._idx && this._devKey(x) === key && (x.lens || 0) !== (c.lens || 0));
       if (other >= 0) return { idx: other };
+      if (c.lens) return { flip: true };
       const avail = this._qAvail();
       if (!avail.includes("tele")) return null;
       if (this._quality !== "tele") return { q: "tele" };
@@ -2493,6 +2495,12 @@
       if (!a) return;
       if (a.idx !== void 0) {
         this._select(a.idx);
+        return;
+      }
+      if (a.flip) {
+        const c = this._cam, cur = c._lensNow !== void 0 ? c._lensNow : c.lens;
+        c._lensNow = cur === c.lens ? 0 : c.lens;
+        this._rebuildCamera();
         return;
       }
       if (a.q === "tele") this._lensBackQ = this._quality;
@@ -2905,8 +2913,9 @@
         const camNode = await this._findCameraNode();
         if (!camNode) throw new Error(this._t("cam_not_found"));
         const lens1 = this._mediaNodeOf(this._mediaKids || [], this._cam, 1);
-        const own = this._cam.lens ? this._mediaNodeOf(this._mediaKids || [], this._cam, this._cam.lens) : null;
-        const teleOwn = !own && this._cam.lens === 1;
+        const curLens = this._cam._lensNow !== void 0 ? this._cam._lensNow : this._cam.lens;
+        const own = curLens ? this._mediaNodeOf(this._mediaKids || [], this._cam, curLens) : null;
+        const teleOwn = !own && curLens === 1;
         const useLens1 = !own && !teleOwn && !this._lensSplit(this._cam) && this._playQ === "tele" && lens1;
         let node = await this._browse((own || (useLens1 ? lens1 : camNode)).media_content_id);
         let kids = node.children || [];

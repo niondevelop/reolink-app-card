@@ -138,9 +138,11 @@ export default {
       // Direkt eingebundene TrackMix/Duo: zweites Objektiv als eigener Eintrag „Name lens 1“
       const lens1 = this._mediaNodeOf(this._mediaKids || [], this._cam, 1);
       // Kachel für ein weiteres Objektiv (lens: 1): immer dessen Aufnahmen, ohne Umschalter zum anderen Objektiv
-      const own = this._cam.lens ? this._mediaNodeOf(this._mediaKids || [], this._cam, this._cam.lens) : null;
+      // Aufnahmen des gerade gezeigten Objektivs (Startobjektiv lens, ggf. mit dem Pfeil gewechselt)
+      const curLens = this._cam._lensNow !== undefined ? this._cam._lensNow : this._cam.lens;
+      const own = curLens ? this._mediaNodeOf(this._mediaKids || [], this._cam, curLens) : null;
       // TrackMix an Hub/NVR: kein eigener Eintrag fürs 2. Objektiv, sondern ein Tele-Ordner unter der Kamera
-      const teleOwn = !own && this._cam.lens === 1;
+      const teleOwn = !own && curLens === 1;
       const useLens1 = !own && !teleOwn && !this._lensSplit(this._cam) && this._playQ === 'tele' && lens1;
       let node = await this._browse((own || (useLens1 ? lens1 : camNode)).media_content_id);
       let kids = node.children || [];
