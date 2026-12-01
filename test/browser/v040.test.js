@@ -13,7 +13,7 @@ const state = (c) => c.run(() => {
   return { mic: k._mic, sound: k._sound, track: s && s.microphoneTrack ? s.microphoneTrack.enabled : null, videoMuted: v.muted,
     ptt: r.getElementById('talk').classList.contains('pttmode'), speaking: r.getElementById('talk').classList.contains('speaking') };
 });
-const press = (c, type) => c.run((t) => window.__card.shadowRoot.getElementById('ptt').dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1 })), type);
+const press = (c, type) => c.run((t) => window.__card.shadowRoot.querySelector('[data-id="talk"]').dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1 })), type);
 
 test('Push-to-Talk: Hörer startet mit Ton, Mikrofon stumm; halten = sprechen (Ton stumm), loslassen = zuhören', async () => {
   const c = await openCard(browser, server, { hass: { states: CAM_STATES }, config: ONE });
@@ -27,8 +27,11 @@ test('Push-to-Talk: Hörer startet mit Ton, Mikrofon stumm; halten = sprechen (T
   await press(c, 'pointerup');
   await wait(50);
   assert.deepEqual(await state(c), { mic: 'on', sound: true, track: false, videoMuted: false, ptt: true, speaking: false });
-  // Auflegen: Ton wieder aus wie vorher
-  await c.click('[data-id="talk"]');
+  // Sprechknopf blau, Auflegeknopf rechts daneben; Auflegen: Ton wieder aus wie vorher
+  const bar = await c.run(() => { const r = window.__card.shadowRoot, t = r.querySelector('[data-id="talk"]'), h = r.querySelector('[data-id="hangup"]');
+    return { ptt: t.classList.contains('ptt'), right: !!h && h.getBoundingClientRect().left > t.getBoundingClientRect().right - 1 }; });
+  assert.deepEqual(bar, { ptt: true, right: true });
+  await c.click('[data-id="hangup"]');
   await wait(200);
   assert.deepEqual(await c.run(() => ({ mic: window.__card._mic, sound: window.__card._sound })), { mic: 'off', sound: false });
   assert.deepEqual(c.errors, []);

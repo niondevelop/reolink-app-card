@@ -44,7 +44,6 @@ export default {
           </div>
           <div class="talk" id="talk">
             <span class="tpill"><span class="tw"><i></i><i></i><i></i><i></i></span><span id="talk-l"></span></span>
-            <button class="ptt" id="ptt"><ha-icon icon="mdi:microphone"></ha-icon><span id="ptt-l"></span></button>
           </div>
           <div class="ov bottom">
             <span class="pill" id="timer"></span>
@@ -111,14 +110,6 @@ export default {
     $('dl').onclick = () => this._download();
     $('unzoom').onclick = () => this._unzoom();
     $('lens').onclick = () => this._toggleLens();
-    // Push-to-Talk: gedrückt halten zum Sprechen (Maus, Finger oder Leertaste/Enter)
-    const ptt = $('ptt'), pttUp = () => { if (this._pttDown) this._pttSet(false); };
-    ptt.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); try { ptt.setPointerCapture(e.pointerId); } catch (_) { /* ältere Browser */ } this._pttSet(true); });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => ptt.addEventListener(t, pttUp));
-    ptt.addEventListener('click', (e) => e.stopPropagation());
-    ptt.addEventListener('contextmenu', (e) => e.preventDefault());
-    ptt.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); e.stopPropagation(); this._pttSet(true); } });
-    ptt.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); pttUp(); } });
     $('snd').onclick = () => { this._talkSoundOn = false; this._sound = !this._sound; this._sndCheck = this._sound; this._applySound(); this._update(); };
     // Ohne Tonspur im WebRTC-Stream einmal darauf hinweisen
     $('pic').addEventListener('streams', (e) => {
@@ -172,6 +163,11 @@ export default {
         if (this._grid) return null; // Gegensprechen nur in der Einzelansicht (Ton kommt aus dem einen Player)
         const active = this._mic !== 'off', why = active ? null : this._talkReason();
         const legacy = why === 'feature' && this._talkLegacy();
+        // Push-to-Talk: im Gespräch wird der Hörer zum blauen Sprechknopf (gedrückt halten), aufgelegt wird rechts daneben
+        if (active && this._ptt) {
+          return { icon: 'mdi:microphone', ptt: true, speaking: !!this._pttDown, ring: this._mic === 'connecting',
+            label: this._t(this._pttDown ? 'ptt_speaking' : 'ptt_hold'), run: () => {} };
+        }
         return { icon: active ? 'mdi:phone-hangup' : 'mdi:phone', on: active, warn: active,
           ring: this._mic === 'connecting', dis: !!why && !legacy,
           label: active ? this._t('hang_up') : legacy ? this._t('talk_app') : this._t('talk'),
@@ -193,8 +189,20 @@ export default {
     this._btnList().list.forEach((b, i) => {
       const x = typeof b === 'string' ? (build[b] ? build[b]() : null) : this._customBtn(b);
       if (x) items.push({ ...x, id: typeof b === 'string' ? b : `x${i}` });
+      if (x && x.ptt) items.push({ id: 'hangup', icon: 'mdi:phone-hangup', on: true, warn: true, label: this._t('hang_up'), run: () => this._toggleTalk() });
     });
     return items;
+  },
+
+  /* Sprechknopf (Push-to-Talk): gedrückt halten zum Sprechen – Finger, Maus oder Leertaste/Enter */
+  _wirePtt(b) {
+    if (!b) return;
+    const up = () => { if (this._pttDown) this._pttSet(false); };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) { /* ältere Browser */ } this._pttSet(true); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => b.addEventListener(t, up));
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+    b.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); this._pttSet(true); } });
+    b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); up(); } });
   },
 
   /* Eigener Knopf für eine beliebige Entität (Licht, Schalter, Türöffner, Taster, Skript …) */
@@ -320,10 +328,8 @@ export default {
     const talking = this._mic !== 'off' && !this._grid && !playing;
     $('stage').classList.toggle('talking', talking);
     $('talk').classList.toggle('conn', this._mic === 'connecting');
-    const pttOn = talking && this._ptt;
-    $('talk').classList.toggle('pttmode', pttOn);
-    $('talk').classList.toggle('speaking', pttOn && !!this._pttDown);
-    if (pttOn) $('ptt-l').textContent = this._t(this._pttDown ? 'ptt_speaking' : 'ptt_hold');
+    $('talk').classList.toggle('pttmode', talking && this._ptt);
+    $('talk').classList.toggle('speaking', talking && this._ptt && !!this._pttDown);
     $('talk').classList.toggle('lvl', !!this._meterCtx);
     $('snd').style.display = this._live && !this._grid && !playing && !this._snapOnly() ? '' : 'none';
     $('snd').classList.toggle('on', this._sound);
@@ -552,15 +558,19 @@ export default {
     if ($('ctrls').dataset.sig !== sig) {
       $('ctrls').dataset.sig = sig;
       const btn = (x) => `<button class="tbn${x.id === 'talk' ? ' big' : ''}" data-id="${x.id}"><ha-icon></ha-icon></button>`;
-      const mid = ctrls.find((x) => x.id === 'talk'), rest = ctrls.filter((x) => x !== mid);
+      const mid = ctrls.find((x) => x.id === 'talk'), hang = ctrls.find((x) => x.id === 'hangup');
+      const rest = ctrls.filter((x) => x !== mid && x !== hang);
       // Hörer in die Mitte; ohne eigene Reihenfolge die übrigen Buttons gleichmässig links und rechts,
-      // mit eigener Reihenfolge links, was vor dem Hörer steht, und rechts, was danach kommt
-      const at = this._btnList().custom ? ctrls.indexOf(mid) : Math.ceil(rest.length / 2);
+      // mit eigener Reihenfolge links, was vor dem Hörer steht, und rechts, was danach kommt.
+      // Im Gespräch mit Push-to-Talk steht der Auflegeknopf direkt rechts neben dem Sprechknopf.
+      const at = this._btnList().custom ? ctrls.filter((x) => x !== hang).indexOf(mid) : Math.ceil(rest.length / 2);
+      if (hang) rest.splice(at, 0, hang);
       $('ctrls').classList.toggle('split', !!mid);
       $('ctrls').innerHTML = mid
         ? `<div class="side">${rest.slice(0, at).map(btn).join('')}</div>${btn(mid)}<div class="side">${rest.slice(at).map(btn).join('')}</div>`
         : ctrls.map(btn).join('');
       ctrls.forEach((x) => { $('ctrls').querySelector(`[data-id="${x.id}"]`).onclick = () => this._controls().find((y) => y.id === x.id).run(); });
+      if (mid && mid.ptt) this._wirePtt($('ctrls').querySelector('[data-id="talk"]'));
     }
     ctrls.forEach((x) => {
       const b = $('ctrls').querySelector(`[data-id="${x.id}"]`);
@@ -573,6 +583,8 @@ export default {
       b.classList.toggle('warn', !!x.on && !!x.warn);
       b.classList.toggle('dis', !!x.dis);
       b.classList.toggle('ring', !!x.ring);
+      b.classList.toggle('ptt', !!x.ptt);
+      b.classList.toggle('speaking', !!x.speaking);
     });
 
     // Qualitätsmenü

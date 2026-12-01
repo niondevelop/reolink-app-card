@@ -290,7 +290,9 @@ export default {
     if (!l) return;
     if (this._mic === 'connecting') { l.textContent = this._t('talk_connecting'); return; }
     const sec = Math.max(0, Math.floor((Date.now() - (this._talkSince || Date.now())) / 1000));
-    l.textContent = `${this._t('talking')} · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+    // Push-to-Talk: oben steht, was zu tun ist („Halten zum Sprechen“) bzw. dass gerade gesprochen wird
+    const what = this._ptt ? this._t(this._pttDown ? 'ptt_speaking' : 'ptt_hold') : this._t('talking');
+    l.textContent = `${what} · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   },
 
   /* Pegelanzeige des eigenen Mikrofons */

@@ -166,12 +166,9 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .talk.lvl .tw i { transition: height .08s; height: calc(4px + var(--lvl, 0) * 8px); }
 .talk.lvl .tw i:nth-child(2), .talk.lvl .tw i:nth-child(3) { height: calc(4px + var(--lvl, 0) * 12px); }
 @keyframes tw { 50% { height: 14px; } }
-/* Push-to-Talk: grosser Knopf unten in der Mitte, gedrückt halten zum Sprechen */
-.ptt { display: none; position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); pointer-events: auto; align-items: center; gap: 8px; padding: 12px 22px; border: 1px solid rgba(255,255,255,.35); border-radius: 28px; background: rgba(0,0,0,.6); color: #fff; font: inherit; font-size: 14px; font-weight: 600; backdrop-filter: blur(4px); white-space: nowrap; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
-.ptt ha-icon { --mdc-icon-size: 22px; }
-.talk.pttmode .ptt { display: inline-flex; }
-.talk.pttmode.conn .ptt { opacity: .5; }
-.talk.speaking .ptt { background: #ff3b30; transform: translateX(-50%) scale(1.06); }
+/* Push-to-Talk: im Gespräch ist der Hörer der blaue Sprechknopf (gedrückt halten), daneben rot auflegen */
+.tbn.big.ptt { background: var(--ra); color: #fff; border-color: transparent; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tbn.big.ptt.speaking { transform: scale(1.08); box-shadow: 0 0 0 calc(4px + var(--lvl, 0) * 12px) color-mix(in srgb, var(--ra) 35%, transparent), 0 2px 8px rgba(0,0,0,.35); }
 .talk.pttmode:not(.speaking) .tpill { background: rgba(0,0,0,.6); }
 .qmenu { position: absolute; right: 14px; bottom: calc(100% - 4px); min-width: 190px; padding: 6px; border-radius: 14px; background: #1f1f21; color: #f2f2f2; box-shadow: 0 8px 24px rgba(0,0,0,.4); z-index: 5; display: none; }
 .qmenu.open { display: block; }

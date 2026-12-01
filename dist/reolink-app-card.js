@@ -1456,7 +1456,8 @@
         return;
       }
       const sec = Math.max(0, Math.floor((Date.now() - (this._talkSince || Date.now())) / 1e3));
-      l.textContent = `${this._t("talking")} · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+      const what = this._ptt ? this._t(this._pttDown ? "ptt_speaking" : "ptt_hold") : this._t("talking");
+      l.textContent = `${what} · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
     },
     /* Pegelanzeige des eigenen Mikrofons */
     _startMeter() {
@@ -3623,12 +3624,9 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .talk.lvl .tw i { transition: height .08s; height: calc(4px + var(--lvl, 0) * 8px); }
 .talk.lvl .tw i:nth-child(2), .talk.lvl .tw i:nth-child(3) { height: calc(4px + var(--lvl, 0) * 12px); }
 @keyframes tw { 50% { height: 14px; } }
-/* Push-to-Talk: grosser Knopf unten in der Mitte, gedrückt halten zum Sprechen */
-.ptt { display: none; position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); pointer-events: auto; align-items: center; gap: 8px; padding: 12px 22px; border: 1px solid rgba(255,255,255,.35); border-radius: 28px; background: rgba(0,0,0,.6); color: #fff; font: inherit; font-size: 14px; font-weight: 600; backdrop-filter: blur(4px); white-space: nowrap; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
-.ptt ha-icon { --mdc-icon-size: 22px; }
-.talk.pttmode .ptt { display: inline-flex; }
-.talk.pttmode.conn .ptt { opacity: .5; }
-.talk.speaking .ptt { background: #ff3b30; transform: translateX(-50%) scale(1.06); }
+/* Push-to-Talk: im Gespräch ist der Hörer der blaue Sprechknopf (gedrückt halten), daneben rot auflegen */
+.tbn.big.ptt { background: var(--ra); color: #fff; border-color: transparent; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tbn.big.ptt.speaking { transform: scale(1.08); box-shadow: 0 0 0 calc(4px + var(--lvl, 0) * 12px) color-mix(in srgb, var(--ra) 35%, transparent), 0 2px 8px rgba(0,0,0,.35); }
 .talk.pttmode:not(.speaking) .tpill { background: rgba(0,0,0,.6); }
 .qmenu { position: absolute; right: 14px; bottom: calc(100% - 4px); min-width: 190px; padding: 6px; border-radius: 14px; background: #1f1f21; color: #f2f2f2; box-shadow: 0 8px 24px rgba(0,0,0,.4); z-index: 5; display: none; }
 .qmenu.open { display: block; }
@@ -3785,7 +3783,6 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           </div>
           <div class="talk" id="talk">
             <span class="tpill"><span class="tw"><i></i><i></i><i></i><i></i></span><span id="talk-l"></span></span>
-            <button class="ptt" id="ptt"><ha-icon icon="mdi:microphone"></ha-icon><span id="ptt-l"></span></button>
           </div>
           <div class="ov bottom">
             <span class="pill" id="timer"></span>
@@ -3864,35 +3861,6 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("dl").onclick = () => this._download();
       $("unzoom").onclick = () => this._unzoom();
       $("lens").onclick = () => this._toggleLens();
-      const ptt = $("ptt"), pttUp = () => {
-        if (this._pttDown) this._pttSet(false);
-      };
-      ptt.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        try {
-          ptt.setPointerCapture(e.pointerId);
-        } catch (_) {
-        }
-        this._pttSet(true);
-      });
-      ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => ptt.addEventListener(t, pttUp));
-      ptt.addEventListener("click", (e) => e.stopPropagation());
-      ptt.addEventListener("contextmenu", (e) => e.preventDefault());
-      ptt.addEventListener("keydown", (e) => {
-        if ((e.key === " " || e.key === "Enter") && !e.repeat) {
-          e.preventDefault();
-          e.stopPropagation();
-          this._pttSet(true);
-        }
-      });
-      ptt.addEventListener("keyup", (e) => {
-        if (e.key === " " || e.key === "Enter") {
-          e.preventDefault();
-          e.stopPropagation();
-          pttUp();
-        }
-      });
       $("snd").onclick = () => {
         this._talkSoundOn = false;
         this._sound = !this._sound;
@@ -3960,6 +3928,17 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           if (this._grid) return null;
           const active = this._mic !== "off", why = active ? null : this._talkReason();
           const legacy = why === "feature" && this._talkLegacy();
+          if (active && this._ptt) {
+            return {
+              icon: "mdi:microphone",
+              ptt: true,
+              speaking: !!this._pttDown,
+              ring: this._mic === "connecting",
+              label: this._t(this._pttDown ? "ptt_speaking" : "ptt_hold"),
+              run: () => {
+              }
+            };
+          }
           return {
             icon: active ? "mdi:phone-hangup" : "mdi:phone",
             on: active,
@@ -4005,8 +3984,38 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       this._btnList().list.forEach((b, i) => {
         const x = typeof b === "string" ? build[b] ? build[b]() : null : this._customBtn(b);
         if (x) items.push({ ...x, id: typeof b === "string" ? b : `x${i}` });
+        if (x && x.ptt) items.push({ id: "hangup", icon: "mdi:phone-hangup", on: true, warn: true, label: this._t("hang_up"), run: () => this._toggleTalk() });
       });
       return items;
+    },
+    /* Sprechknopf (Push-to-Talk): gedrückt halten zum Sprechen – Finger, Maus oder Leertaste/Enter */
+    _wirePtt(b) {
+      if (!b) return;
+      const up = () => {
+        if (this._pttDown) this._pttSet(false);
+      };
+      b.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        try {
+          b.setPointerCapture(e.pointerId);
+        } catch (_) {
+        }
+        this._pttSet(true);
+      });
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => b.addEventListener(t, up));
+      b.addEventListener("contextmenu", (e) => e.preventDefault());
+      b.addEventListener("keydown", (e) => {
+        if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+          e.preventDefault();
+          this._pttSet(true);
+        }
+      });
+      b.addEventListener("keyup", (e) => {
+        if (e.key === " " || e.key === "Enter") {
+          e.preventDefault();
+          up();
+        }
+      });
     },
     /* Eigener Knopf für eine beliebige Entität (Licht, Schalter, Türöffner, Taster, Skript …) */
     _customBtn(b) {
@@ -4138,10 +4147,8 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       const talking = this._mic !== "off" && !this._grid && !playing;
       $("stage").classList.toggle("talking", talking);
       $("talk").classList.toggle("conn", this._mic === "connecting");
-      const pttOn = talking && this._ptt;
-      $("talk").classList.toggle("pttmode", pttOn);
-      $("talk").classList.toggle("speaking", pttOn && !!this._pttDown);
-      if (pttOn) $("ptt-l").textContent = this._t(this._pttDown ? "ptt_speaking" : "ptt_hold");
+      $("talk").classList.toggle("pttmode", talking && this._ptt);
+      $("talk").classList.toggle("speaking", talking && this._ptt && !!this._pttDown);
       $("talk").classList.toggle("lvl", !!this._meterCtx);
       $("snd").style.display = this._live && !this._grid && !playing && !this._snapOnly() ? "" : "none";
       $("snd").classList.toggle("on", this._sound);
@@ -4363,13 +4370,16 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       if ($("ctrls").dataset.sig !== sig) {
         $("ctrls").dataset.sig = sig;
         const btn = (x) => `<button class="tbn${x.id === "talk" ? " big" : ""}" data-id="${x.id}"><ha-icon></ha-icon></button>`;
-        const mid = ctrls.find((x) => x.id === "talk"), rest = ctrls.filter((x) => x !== mid);
-        const at = this._btnList().custom ? ctrls.indexOf(mid) : Math.ceil(rest.length / 2);
+        const mid = ctrls.find((x) => x.id === "talk"), hang = ctrls.find((x) => x.id === "hangup");
+        const rest = ctrls.filter((x) => x !== mid && x !== hang);
+        const at = this._btnList().custom ? ctrls.filter((x) => x !== hang).indexOf(mid) : Math.ceil(rest.length / 2);
+        if (hang) rest.splice(at, 0, hang);
         $("ctrls").classList.toggle("split", !!mid);
         $("ctrls").innerHTML = mid ? `<div class="side">${rest.slice(0, at).map(btn).join("")}</div>${btn(mid)}<div class="side">${rest.slice(at).map(btn).join("")}</div>` : ctrls.map(btn).join("");
         ctrls.forEach((x) => {
           $("ctrls").querySelector(`[data-id="${x.id}"]`).onclick = () => this._controls().find((y) => y.id === x.id).run();
         });
+        if (mid && mid.ptt) this._wirePtt($("ctrls").querySelector('[data-id="talk"]'));
       }
       ctrls.forEach((x) => {
         const b = $("ctrls").querySelector(`[data-id="${x.id}"]`);
@@ -4383,6 +4393,8 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         b.classList.toggle("warn", !!x.on && !!x.warn);
         b.classList.toggle("dis", !!x.dis);
         b.classList.toggle("ring", !!x.ring);
+        b.classList.toggle("ptt", !!x.ptt);
+        b.classList.toggle("speaking", !!x.speaking);
       });
       const qm = $("qmenu");
       qm.classList.toggle("open", this._qOpen);
