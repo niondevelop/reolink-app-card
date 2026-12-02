@@ -55,6 +55,7 @@ export default {
             <button class="pill btn icon" id="unzoom"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon></button>
             <button class="pill btn icon" id="snd"><ha-icon icon="mdi:volume-off"></ha-icon></button>
             <button class="pill btn icon" id="stop"><ha-icon icon="mdi:stop"></ha-icon></button>
+            <button class="pill btn icon" id="pip"><ha-icon icon="mdi:picture-in-picture-bottom-right"></ha-icon></button>
             <button class="pill btn icon" id="fs"><ha-icon icon="mdi:fullscreen"></ha-icon></button>
           </div>
         </div>
@@ -110,6 +111,7 @@ export default {
     $('dl').onclick = () => this._download();
     $('unzoom').onclick = () => this._unzoom();
     $('lens').onclick = () => this._toggleLens();
+    $('pip').onclick = () => this._pip();
     $('snd').onclick = () => { this._talkSoundOn = false; this._sound = !this._sound; this._sndCheck = this._sound; this._applySound(); this._update(); };
     // Ohne Tonspur im WebRTC-Stream einmal darauf hinweisen
     $('pic').addEventListener('streams', (e) => {
@@ -405,6 +407,8 @@ export default {
     $('dl').style.display = playing && this._playUrl && !this._hls ? '' : 'none';
     $('dl').title = this._t('download');
     $('unzoom').title = this._t('reset_zoom');
+    $('pip').style.display = this._pipAvailable() ? '' : 'none';
+    $('pip').title = this._t('pip');
     // Kamera mit zwei Objektiven: Pfeil zum anderen Objektiv (Stufe „Tele“/„2. Objektiv“ oder eigene Kachel)
     const alt = this._lensAlt();
     $('lens').style.display = alt ? '' : 'none';

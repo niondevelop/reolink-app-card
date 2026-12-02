@@ -35,8 +35,9 @@ export default {
         if (s.muted === want) return;
         s.muted = want;
         const p = s.shadowRoot && s.shadowRoot.querySelector('ha-web-rtc-player');
-        // Nur beim Einschalten neu verbinden, und nur wenn der Player schon ohne Ton verbunden ist
-        if (!want && p && p.entityid) {
+        // Nur beim Einschalten neu verbinden, und nur wenn der Player schon ohne Ton verbunden ist.
+        // Ab Home Assistant 2026.12 hat der Player die Tonspur immer (erkennbar an videoElement): kein Neuaufbau nötig.
+        if (!want && p && p.entityid && !('videoElement' in p)) {
           const talking = this._mic !== 'off' && !this._appSession;
           await s.updateComplete;
           const id = p.entityid;
@@ -245,6 +246,13 @@ export default {
   /* ---------- Push-to-Talk (Option talk_mode, Standard ptt) ----------
      Während des Gesprächs ist das Mikrofon stumm; gedrückt halten zum Sprechen, loslassen zum Zuhören.
      Beim Sprechen ist der Ton der Kamera stumm: so kann sich nichts aufschaukeln (Rückkopplung). */
+  /* Video des Livebilds: ab Home Assistant 2026.12 über videoElement, sonst im Player suchen */
+  _liveVideo() {
+    if (!this.$) return null;
+    const s = deepFind(this.$('pic'), 'ha-camera-stream');
+    return (s && 'videoElement' in s ? s.videoElement : null) || deepFind(this.$('pic'), 'video');
+  },
+
   get _ptt() { return this._config.talk_mode !== 'open' && !this._appSession && !this._appMic; },
 
   _pttSet(on) {
@@ -258,14 +266,14 @@ export default {
     const s = this._micStream, tr = s && s.microphoneTrack;
     const speak = !this._ptt || !!this._pttDown;
     if (tr) tr.enabled = speak;
-    const v = this.$ && deepFind(this.$('pic'), 'video');
+    const v = this._liveVideo();
     if (v && this._ptt) v.muted = speak || !this._sound;
   },
 
   /* Gespräch vorbei: Mikrofon wieder freigeben, Ton wie vorher (automatisch eingeschalteten Ton wieder aus) */
   _pttEnd() {
     this._pttDown = false;
-    const v = this.$ && deepFind(this.$('pic'), 'video');
+    const v = this._liveVideo();
     if (v && this._ptt) v.muted = !this._sound;
     if (this._talkSoundOn) { this._talkSoundOn = false; this._sound = false; this._applySound(); }
   },

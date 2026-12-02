@@ -159,7 +159,9 @@
     "manual_record": "Manuelle Aufnahme",
     "manual_rec_hint": "Manuelle Aufnahme läuft, bis du sie wieder ausschaltest",
     "play_fallback_low": "Aufnahme in hoher Auflösung lässt sich nicht laden – niedrige Auflösung",
-    "play_failed_hint": "Aufnahme lässt sich nicht laden: Die Kamera hat die Verbindung beendet. Bitte später nochmals versuchen"
+    "play_failed_hint": "Aufnahme lässt sich nicht laden: Die Kamera hat die Verbindung beendet. Bitte später nochmals versuchen",
+    "pip": "Bild im Bild",
+    "pip_failed": "Bild im Bild geht hier nicht"
   },
   "editor": {
     "mode_entity": "Modus-Auswahl oben (z. B. input_select für Benachrichtigungen)",

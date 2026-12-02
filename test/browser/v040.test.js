@@ -223,3 +223,30 @@ test('Raster: gewählte Kamera gross (grid_focus)', async () => {
   assert.deepEqual(r, { full: true, first: true });
   await c.close();
 });
+
+test('Home Assistant 2026.12: Ton ohne Neuaufbau der Verbindung, Bild-im-Bild-Knopf', async () => {
+  const c = await openCard(browser, server, { hass: { states: CAM_STATES }, config: ONE, test: { newPlayer: true } });
+  await wait(300);
+  const before = (await c.rec()).connects;
+  await c.click('#snd');
+  await wait(400);
+  const r = await c.run(() => ({ sound: window.__card._sound, muted: window.__card.shadowRoot.getElementById('pic').querySelector('ha-camera-stream').muted }));
+  assert.deepEqual(r, { sound: true, muted: false });
+  assert.equal((await c.rec()).connects, before, 'keine neue Verbindung');
+  assert.notEqual(await c.run(() => window.__card.shadowRoot.getElementById('pip').style.display), 'none');
+  await c.click('#pip');
+  await wait(50);
+  assert.equal((await c.rec()).pip, 1);
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});
+
+test('Ältere Home-Assistant-Versionen: Ton schaltet weiterhin mit Neuaufbau ein', async () => {
+  const c = await openCard(browser, server, { hass: { states: CAM_STATES }, config: ONE });
+  await wait(300);
+  const before = (await c.rec()).connects;
+  await c.click('#snd');
+  await wait(400);
+  assert.ok((await c.rec()).connects > before);
+  await c.close();
+});

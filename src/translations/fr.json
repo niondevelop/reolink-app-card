@@ -159,7 +159,9 @@
     "manual_record": "Enregistrement manuel",
     "manual_rec_hint": "L’enregistrement manuel continue jusqu’à ce que vous l’arrêtiez",
     "play_fallback_low": "Enregistrement haute résolution impossible à charger – basse résolution",
-    "play_failed_hint": "Enregistrement impossible à charger : la caméra a fermé la connexion. Réessayez plus tard"
+    "play_failed_hint": "Enregistrement impossible à charger : la caméra a fermé la connexion. Réessayez plus tard",
+    "pip": "Image dans l’image",
+    "pip_failed": "Image dans l’image indisponible ici"
   },
   "editor": {
     "mode_entity": "Sélecteur de mode en haut (p. ex. un input_select pour les notifications)",

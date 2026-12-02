@@ -1,6 +1,6 @@
 /* Livebild: Qualität, Stream, Raster, Schnappschüsse, Zoom – Methoden der Klasse ReolinkAppCard */
 import { Q, Q_ALIAS, Q_ORDER, Q_STORE } from '../constants.js';
-import { esc } from '../util.js';
+import { deepFind, esc } from '../util.js';
 
 /* Erstes Video-Element, auch in eingebetteten Shadow-DOMs (Player von Home Assistant) */
 function findVideo(root, depth = 0) {
@@ -302,7 +302,7 @@ export default {
   },
 
   _fsFallback() {
-    const v = this._playing ? this._vid() : findVideo(this.$('pic'));
+    const v = this._playing ? this._vid() : this._liveVideo() || findVideo(this.$('pic'));
     if (v && v.webkitEnterFullscreen && v.readyState > 0) {
       try { v.webkitEnterFullscreen(); return; } catch (_) { /* weiter mit der Bildfläche */ }
     }
@@ -344,6 +344,26 @@ export default {
     this._setPseudoFs(false);
     if (this._fsListen) ['fullscreenchange', 'webkitfullscreenchange'].forEach((t) => document.removeEventListener(t, this._fsListen));
     this._fsListen = null;
+  },
+
+  /* ---------- Bild im Bild ----------
+     Ab Home Assistant 2026.12 öffnet der Player jeden Stream (auch MJPEG) im Bild-im-Bild-Fenster;
+     sonst das Video selbst, wo der Browser es kann. */
+  _pipAvailable() {
+    if (!this._live || this._grid || this._playing || !document.pictureInPictureEnabled) return false;
+    const s = deepFind(this.$('pic'), 'ha-camera-stream');
+    return !!(s && (typeof s.requestPictureInPicture === 'function' || this._liveVideo()));
+  },
+
+  async _pip() {
+    try {
+      if (document.pictureInPictureElement) { await document.exitPictureInPicture(); return; }
+      const s = deepFind(this.$('pic'), 'ha-camera-stream');
+      if (s && typeof s.requestPictureInPicture === 'function') await s.requestPictureInPicture();
+      else { const v = this._liveVideo(); if (v) await v.requestPictureInPicture(); }
+    } catch (e) {
+      this._toast({ text: `${this._t('pip_failed')}${e && e.message ? `: ${e.message}` : ''}`, color: '#636366', icon: 'mdi:picture-in-picture-bottom-right', wrap: true });
+    }
   },
 
   /* ---------- Digitaler Zoom ---------- */

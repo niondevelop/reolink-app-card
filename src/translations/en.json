@@ -159,7 +159,9 @@
     "manual_record": "Manual recording",
     "manual_rec_hint": "Manual recording runs until you turn it off",
     "play_fallback_low": "High resolution recording can’t be loaded – low resolution",
-    "play_failed_hint": "Recording can’t be loaded: the camera closed the connection. Please try again later"
+    "play_failed_hint": "Recording can’t be loaded: the camera closed the connection. Please try again later",
+    "pip": "Picture in picture",
+    "pip_failed": "Picture in picture is not available here"
   },
   "editor": {
     "mode_entity": "Mode selector on top (e.g. an input_select for notifications)",

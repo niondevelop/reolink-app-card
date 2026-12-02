@@ -403,7 +403,9 @@
       manual_record: "Manuelle Aufnahme",
       manual_rec_hint: "Manuelle Aufnahme läuft, bis du sie wieder ausschaltest",
       play_fallback_low: "Aufnahme in hoher Auflösung lässt sich nicht laden – niedrige Auflösung",
-      play_failed_hint: "Aufnahme lässt sich nicht laden: Die Kamera hat die Verbindung beendet. Bitte später nochmals versuchen"
+      play_failed_hint: "Aufnahme lässt sich nicht laden: Die Kamera hat die Verbindung beendet. Bitte später nochmals versuchen",
+      pip: "Bild im Bild",
+      pip_failed: "Bild im Bild geht hier nicht"
     },
     editor: {
       mode_entity: "Modus-Auswahl oben (z. B. input_select für Benachrichtigungen)",
@@ -653,7 +655,9 @@
       manual_record: "Manual recording",
       manual_rec_hint: "Manual recording runs until you turn it off",
       play_fallback_low: "High resolution recording can’t be loaded – low resolution",
-      play_failed_hint: "Recording can’t be loaded: the camera closed the connection. Please try again later"
+      play_failed_hint: "Recording can’t be loaded: the camera closed the connection. Please try again later",
+      pip: "Picture in picture",
+      pip_failed: "Picture in picture is not available here"
     },
     editor: {
       mode_entity: "Mode selector on top (e.g. an input_select for notifications)",
@@ -903,7 +907,9 @@
       manual_record: "Enregistrement manuel",
       manual_rec_hint: "L’enregistrement manuel continue jusqu’à ce que vous l’arrêtiez",
       play_fallback_low: "Enregistrement haute résolution impossible à charger – basse résolution",
-      play_failed_hint: "Enregistrement impossible à charger : la caméra a fermé la connexion. Réessayez plus tard"
+      play_failed_hint: "Enregistrement impossible à charger : la caméra a fermé la connexion. Réessayez plus tard",
+      pip: "Image dans l’image",
+      pip_failed: "Image dans l’image indisponible ici"
     },
     editor: {
       mode_entity: "Sélecteur de mode en haut (p. ex. un input_select pour les notifications)",
@@ -1206,7 +1212,7 @@
           if (s.muted === want) return;
           s.muted = want;
           const p = s.shadowRoot && s.shadowRoot.querySelector("ha-web-rtc-player");
-          if (!want && p && p.entityid) {
+          if (!want && p && p.entityid && !("videoElement" in p)) {
             const talking = this._mic !== "off" && !this._appSession;
             await s.updateComplete;
             const id = p.entityid;
@@ -1436,6 +1442,12 @@
     /* ---------- Push-to-Talk (Option talk_mode, Standard ptt) ----------
        Während des Gesprächs ist das Mikrofon stumm; gedrückt halten zum Sprechen, loslassen zum Zuhören.
        Beim Sprechen ist der Ton der Kamera stumm: so kann sich nichts aufschaukeln (Rückkopplung). */
+    /* Video des Livebilds: ab Home Assistant 2026.12 über videoElement, sonst im Player suchen */
+    _liveVideo() {
+      if (!this.$) return null;
+      const s = deepFind(this.$("pic"), "ha-camera-stream");
+      return (s && "videoElement" in s ? s.videoElement : null) || deepFind(this.$("pic"), "video");
+    },
     get _ptt() {
       return this._config.talk_mode !== "open" && !this._appSession && !this._appMic;
     },
@@ -1449,13 +1461,13 @@
       const s = this._micStream, tr = s && s.microphoneTrack;
       const speak = !this._ptt || !!this._pttDown;
       if (tr) tr.enabled = speak;
-      const v = this.$ && deepFind(this.$("pic"), "video");
+      const v = this._liveVideo();
       if (v && this._ptt) v.muted = speak || !this._sound;
     },
     /* Gespräch vorbei: Mikrofon wieder freigeben, Ton wie vorher (automatisch eingeschalteten Ton wieder aus) */
     _pttEnd() {
       this._pttDown = false;
-      const v = this.$ && deepFind(this.$("pic"), "video");
+      const v = this._liveVideo();
       if (v && this._ptt) v.muted = !this._sound;
       if (this._talkSoundOn) {
         this._talkSoundOn = false;
@@ -2615,7 +2627,7 @@
       this._fsFallback();
     },
     _fsFallback() {
-      const v = this._playing ? this._vid() : findVideo(this.$("pic"));
+      const v = this._playing ? this._vid() : this._liveVideo() || findVideo(this.$("pic"));
       if (v && v.webkitEnterFullscreen && v.readyState > 0) {
         try {
           v.webkitEnterFullscreen();
@@ -2669,6 +2681,30 @@
       this._setPseudoFs(false);
       if (this._fsListen) ["fullscreenchange", "webkitfullscreenchange"].forEach((t) => document.removeEventListener(t, this._fsListen));
       this._fsListen = null;
+    },
+    /* ---------- Bild im Bild ----------
+       Ab Home Assistant 2026.12 öffnet der Player jeden Stream (auch MJPEG) im Bild-im-Bild-Fenster;
+       sonst das Video selbst, wo der Browser es kann. */
+    _pipAvailable() {
+      if (!this._live || this._grid || this._playing || !document.pictureInPictureEnabled) return false;
+      const s = deepFind(this.$("pic"), "ha-camera-stream");
+      return !!(s && (typeof s.requestPictureInPicture === "function" || this._liveVideo()));
+    },
+    async _pip() {
+      try {
+        if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+          return;
+        }
+        const s = deepFind(this.$("pic"), "ha-camera-stream");
+        if (s && typeof s.requestPictureInPicture === "function") await s.requestPictureInPicture();
+        else {
+          const v = this._liveVideo();
+          if (v) await v.requestPictureInPicture();
+        }
+      } catch (e) {
+        this._toast({ text: `${this._t("pip_failed")}${e && e.message ? `: ${e.message}` : ""}`, color: "#636366", icon: "mdi:picture-in-picture-bottom-right", wrap: true });
+      }
     },
     /* ---------- Digitaler Zoom ---------- */
     _setupZoom() {
@@ -3935,6 +3971,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             <button class="pill btn icon" id="unzoom"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon></button>
             <button class="pill btn icon" id="snd"><ha-icon icon="mdi:volume-off"></ha-icon></button>
             <button class="pill btn icon" id="stop"><ha-icon icon="mdi:stop"></ha-icon></button>
+            <button class="pill btn icon" id="pip"><ha-icon icon="mdi:picture-in-picture-bottom-right"></ha-icon></button>
             <button class="pill btn icon" id="fs"><ha-icon icon="mdi:fullscreen"></ha-icon></button>
           </div>
         </div>
@@ -4002,6 +4039,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("dl").onclick = () => this._download();
       $("unzoom").onclick = () => this._unzoom();
       $("lens").onclick = () => this._toggleLens();
+      $("pip").onclick = () => this._pip();
       $("snd").onclick = () => {
         this._talkSoundOn = false;
         this._sound = !this._sound;
@@ -4361,6 +4399,8 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("dl").style.display = playing && this._playUrl && !this._hls ? "" : "none";
       $("dl").title = this._t("download");
       $("unzoom").title = this._t("reset_zoom");
+      $("pip").style.display = this._pipAvailable() ? "" : "none";
+      $("pip").title = this._t("pip");
       const alt = this._lensAlt();
       $("lens").style.display = alt ? "" : "none";
       if (alt) $("lens").title = this._t("lens_switch");
