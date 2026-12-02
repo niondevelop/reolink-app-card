@@ -164,6 +164,7 @@ cameras:
 | `lens`       | Cameras with two lenses only: `1` starts with the live view and recordings of the second lens; the arrow in the image switches to the first lens and back. Set automatically when `entity` is a stream of the second lens (`…_lens_1`, `…_objektiv_1`). For a TrackMix on a Hub/NVR the second lens is the telephoto (telephoto stream and recordings); the high-resolution telephoto stream is only used if it is enabled in Home Assistant |
 | `entities`   | Override single entities, e.g. `entities: { light: light.my_floodlight }` |
 | `playback`   | `false` hides the playback tab for this camera |
+| `media_folder` | Play recordings from a folder of your own, e.g. `/media/kuna/front` (under *Media → My media*). Also works for cameras from other makers. Date and time come from the file name (e.g. `2026-12-01_14-30-05.mp4`, `20261201_143005.mp4` or Unix time) or from a day folder (`2026-12-01/…`); clips without a date are listed under “No date” |
 | `buttons`    | Own control panel for this camera, see [Control panel](#control-panel) |
 | `zoom`       | Start with this crop of the image, e.g. `1.5` for a fisheye lens (1 to 4). Zooming out shows the whole image |
 | `zoom_x`, `zoom_y` | Centre of the crop in % of the image width and height (default `50`) |

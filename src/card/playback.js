@@ -97,7 +97,10 @@ export default {
 
   /* Hat die Kamera Aufnahmen in Home Assistant? Direkt eingebundene Klingeln z. B. erscheinen nicht in der Reolink-Medienquelle */
   _hasPlayback(cam = this._cam) {
-    if (this._config.playback === false || cam.playback === false || this._foreign(cam)) return false;
+    if (this._config.playback === false || cam.playback === false) return false;
+    // Eigener Ordner mit Aufnahmen: auch bei Kameras anderer Hersteller
+    if (cam.media_folder) return true;
+    if (this._foreign(cam)) return false;
     if (!Array.isArray(this._mediaKids)) return true;
     return !!this._mediaNodeOf(this._mediaKids, cam);
   },
@@ -133,6 +136,14 @@ export default {
     const camIdx = this._idx;
     this._days = 'loading'; this._files = null; this._update();
     try {
+      // Aufnahmen aus einem eigenen Ordner (media_folder), z. B. heruntergeladene Clips einer anderen Kamera
+      if (this._cam.media_folder) {
+        const days = await this._folderDays();
+        if (camIdx !== this._idx) return;
+        this._res = null;
+        await this._setDays(days, opts, camIdx);
+        return;
+      }
       const camNode = await this._findCameraNode();
       if (!camNode) throw new Error(this._t('cam_not_found'));
       // Direkt eingebundene TrackMix/Duo: zweites Objektiv als eigener Eintrag „Name lens 1“
@@ -164,28 +175,82 @@ export default {
       this._res = res;
       const days = kids.filter((k) => k.can_expand).map((k) => ({ node: k, date: this._dayOf(k) }))
         .sort((a, b) => (b.date ? b.date.getTime() : 0) - (a.date ? a.date.getTime() : 0));
-      if (camIdx !== this._idx) return;
-      this._days = days;
-      this._dayIdx = 0;
-      if (opts.day) {
-        const k = days.findIndex((d) => d.date && d.date.toDateString() === opts.day.toDateString());
-        if (k >= 0) this._dayIdx = k;
-      }
-      if (this._pendingEvent) {
-        const want = new Date(this._pendingEvent * 1000).toDateString();
-        const k = days.findIndex((d) => d.date && d.date.toDateString() === want);
-        if (k >= 0) this._dayIdx = k;
-      }
-      this._renderDays();
-      if (days.length) await this._loadFiles();
-      else this._update();
-      if (opts.resume && camIdx === this._idx) this._resumeClip(opts.resume);
-      if (this._pendingEvent && camIdx === this._idx) this._pickEvent();
+      await this._setDays(days, opts, camIdx);
     } catch (e) {
       if (camIdx !== this._idx) return;
       this._days = { error: e.message || String(e) };
       this._update();
     }
+  },
+
+  /* ---------- Aufnahmen aus einem lokalen Ordner (Kameraoption media_folder) ----------
+     Home Assistant stellt Ordner unter /media als Medienquelle bereit („Meine Medien“). Datum und Uhrzeit eines Clips
+     kommen aus dem Dateinamen (z. B. 2026-12-01_14-30-05.mp4, 20261201_143005.mp4 oder Unix-Zeit), sonst aus dem
+     Ordnernamen (Tagesordner 2026-12-01). Clips ohne erkennbares Datum stehen unter „Ohne Datum“. */
+  _folderId(f) {
+    const s = String(f || '').trim();
+    if (/^media-source:\/\//.test(s)) return s;
+    return `media-source://media_source/local/${s.replace(/^\/?media\//, '').replace(/^\/+|\/+$/g, '')}`;
+  },
+
+  _stampOf(name) {
+    const s = String(name || '');
+    let m = s.match(/(20\d{2})[-_.]?([01]\d)[-_.]?([0-3]\d)[T _-]?([0-2]\d)[-_.:h]?([0-5]\d)[-_.:m]?([0-5]\d)/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+    m = s.match(/(?:^|\D)(1[5-9]\d{8})(\d{3})?(?:\D|$)/);
+    return m ? new Date(+m[1] * 1000) : null;
+  },
+
+  async _folderDays() {
+    const found = [];
+    const walk = async (id, depth, folderDay) => {
+      const node = await this._browse(id);
+      for (const k of node.children || []) {
+        if (k.can_expand) { if (depth < 3) await walk(k.media_content_id, depth + 1, this._dayOf(k) || folderDay); continue; }
+        if (!k.can_play) continue;
+        let d = this._stampOf(k.title);
+        if (!d && folderDay) {
+          const tm = String(k.title).match(/([0-2]\d)[-_.:h]([0-5]\d)[-_.:m]([0-5]\d)/);
+          d = new Date(folderDay.getFullYear(), folderDay.getMonth(), folderDay.getDate(), tm ? +tm[1] : 0, tm ? +tm[2] : 0, tm ? +tm[3] : 0);
+        }
+        found.push({ k, d });
+      }
+    };
+    await walk(this._folderId(this._cam.media_folder), 0, null);
+    const byDay = new Map();
+    found.forEach((x) => { const key = x.d ? x.d.toDateString() : ''; if (!byDay.has(key)) byDay.set(key, []); byDay.get(key).push(x); });
+    const pad = (n) => String(n).padStart(2, '0');
+    return [...byDay.entries()].map(([key, list]) => ({
+      node: { title: key ? '' : this._t('no_date') },
+      date: key ? new Date(key) : null,
+      local: list.map(({ k, d }) => {
+        const types = EVT_ORDER.filter((t) => t !== 'other' && EVT[t].re.test(k.title));
+        return { node: k, start: d ? d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() : 0, dur: 0,
+          type: types[0] || 'other', types: types.length ? types : ['other'],
+          time: d ? `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` : String(k.title) };
+      }),
+    })).sort((a, b) => (b.date ? b.date.getTime() : -1) - (a.date ? a.date.getTime() : -1));
+  },
+
+  /* Tage übernehmen, den gewünschten Tag wählen und dessen Clips laden */
+  async _setDays(days, opts, camIdx) {
+    if (camIdx !== this._idx) return;
+    this._days = days;
+    this._dayIdx = 0;
+    if (opts.day) {
+      const k = days.findIndex((d) => d.date && d.date.toDateString() === opts.day.toDateString());
+      if (k >= 0) this._dayIdx = k;
+    }
+    if (this._pendingEvent) {
+      const want = new Date(this._pendingEvent * 1000).toDateString();
+      const k = days.findIndex((d) => d.date && d.date.toDateString() === want);
+      if (k >= 0) this._dayIdx = k;
+    }
+    this._renderDays();
+    if (days.length) await this._loadFiles();
+    else this._update();
+    if (opts.resume && camIdx === this._idx) this._resumeClip(opts.resume);
+    if (this._pendingEvent && camIdx === this._idx) this._pickEvent();
   },
 
   /* Hohe Auflösung ohne Bild (z. B. H.265 in Chrome unter Linux: nur der Ton läuft):
@@ -225,6 +290,8 @@ export default {
   async _loadFiles() {
     const day = this._days[this._dayIdx];
     const token = (this._filesToken = Symbol());
+    // Ordner (media_folder): die Clips des Tages sind schon gelesen
+    if (day.local) { this._files = [...day.local].sort((a, b) => b.start - a.start); this._renderDays(); this._update(); return; }
     this._files = 'loading'; this._renderDays(); this._update();
     try {
       const node = await this._browse(day.node.media_content_id);

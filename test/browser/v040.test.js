@@ -138,3 +138,32 @@ test('Objektiv beim Start (lens: 1): Pfeil wechselt zum ersten Objektiv und zurÃ
   assert.deepEqual(c.errors, []);
   await c.close();
 });
+
+test('Wiedergabe aus einem lokalen Ordner (media_folder), auch fÃ¼r Kameras anderer Hersteller', async () => {
+  const L = 'media-source://media_source/local/kuna/front';
+  const f = (title, id) => ({ title, media_content_id: `${L}/${id || title}`, can_play: true, media_class: 'video' });
+  const today = new Date(), p = (n) => String(n).padStart(2, '0');
+  const ymd = `${today.getFullYear()}-${p(today.getMonth() + 1)}-${p(today.getDate())}`;
+  const hass = {
+    states: { 'camera.kuna_front': img },
+    localMedia: {
+      [L]: [f(`${ymd}_14-30-05_person.mp4`), f('20240105_080910.mp4'), { title: '2024-01-06', media_content_id: `${L}/2024-01-06`, can_expand: true }, f('ohne_zeit.mp4')],
+      [`${L}/2024-01-06`]: [f('clip_07-15-00.mp4', '2024-01-06/a')],
+    },
+  };
+  const c = await openCard(browser, server, { hass, config: { cameras: [{ name: 'Kuna', entity: 'camera.kuna_front', media_folder: '/media/kuna/front' }], show_hub: false, auto_live: false } });
+  assert.equal(await c.run(() => window.__card._hasPlayback()), true);
+  await c.click('#m-play');
+  await wait(400);
+  const r = await c.run(() => ({ days: window.__card._days.map((d) => (d.date ? d.date.toDateString() : d.node.title)),
+    files: window.__card._files.map((x) => [x.time, x.type]) }));
+  assert.equal(r.days.length, 4);
+  assert.equal(r.days[0], today.toDateString());
+  assert.equal(r.days[3], 'Ohne Datum');
+  assert.deepEqual(r.files, [['14:30:05', 'person']]);
+  // Tagesordner: Uhrzeit aus dem Dateinamen, Datum aus dem Ordner
+  await c.run(() => { window.__card._dayIdx = 1; return window.__card._loadFiles(); });
+  assert.deepEqual(await c.run(() => window.__card._files.map((x) => x.time)), ['07:15:00']);
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});

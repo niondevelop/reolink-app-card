@@ -154,7 +154,8 @@
     "battery_history": "Historique de la batterie",
     "lens_switch": "Autre objectif",
     "ptt_hold": "Maintenir pour parler",
-    "ptt_speaking": "Parole …"
+    "ptt_speaking": "Parole …",
+    "no_date": "Sans date"
   },
   "editor": {
     "mode_entity": "Sélecteur de mode en haut (p. ex. un input_select pour les notifications)",
@@ -235,6 +236,7 @@
     "start_grid": "Toutes les caméras (grille)",
     "talk_mode": "Interphone",
     "talk_mode_ptt": "Maintenir pour parler (push-to-talk)",
-    "talk_mode_open": "Micro toujours ouvert (comme un appel)"
+    "talk_mode_open": "Micro toujours ouvert (comme un appel)",
+    "media_folder": "Dossier des enregistrements (optionnel, p. ex. /media/kuna/avant)"
   }
 }

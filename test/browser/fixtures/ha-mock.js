@@ -100,6 +100,8 @@ window.loadCardHelpers = async () => ({
 /* Medienquelle: ein Tag (heute) je Kamera mit den Clips aus opts.files */
 function media(opts, id) {
   const d = new Date();
+  // Lokale Ordner („Meine Medien“): opts.localMedia = { 'media-source://media_source/local/…': [Einträge] }
+  if (opts.localMedia && opts.localMedia[id]) return { children: opts.localMedia[id] };
   if (id === 'media-source://reolink') return { children: (opts.mediaCameras || []).map((t, i) => ({ ...(typeof t === 'object' ? t : { title: t }), media_content_id: `R|${i}`, can_expand: true })) };
   // Mit opts.resolutions wie die Reolink-Integration: erst „Low/High resolution“, dann die Tage
   if (opts.resolutions && /^R\|\d+$/.test(id)) {

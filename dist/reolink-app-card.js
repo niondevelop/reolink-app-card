@@ -398,7 +398,8 @@
       battery_history: "Verlauf des Ladestands",
       lens_switch: "Anderes Objektiv",
       ptt_hold: "Halten zum Sprechen",
-      ptt_speaking: "Sprechen …"
+      ptt_speaking: "Sprechen …",
+      no_date: "Ohne Datum"
     },
     editor: {
       mode_entity: "Modus-Auswahl oben (z. B. input_select für Benachrichtigungen)",
@@ -479,7 +480,8 @@
       start_grid: "Alle Kameras (Raster)",
       talk_mode: "Gegensprechen",
       talk_mode_ptt: "Gedrückt halten zum Sprechen (Push-to-Talk)",
-      talk_mode_open: "Mikrofon immer offen (wie Telefon)"
+      talk_mode_open: "Mikrofon immer offen (wie Telefon)",
+      media_folder: "Ordner mit Aufnahmen (optional, z. B. /media/kuna/vorne)"
     }
   };
 
@@ -640,7 +642,8 @@
       battery_history: "Battery level history",
       lens_switch: "Other lens",
       ptt_hold: "Hold to talk",
-      ptt_speaking: "Talking …"
+      ptt_speaking: "Talking …",
+      no_date: "No date"
     },
     editor: {
       mode_entity: "Mode selector on top (e.g. an input_select for notifications)",
@@ -721,7 +724,8 @@
       start_grid: "All cameras (grid)",
       talk_mode: "Two-way audio",
       talk_mode_ptt: "Hold to talk (push-to-talk)",
-      talk_mode_open: "Microphone always open (like a phone call)"
+      talk_mode_open: "Microphone always open (like a phone call)",
+      media_folder: "Folder with recordings (optional, e.g. /media/kuna/front)"
     }
   };
 
@@ -882,7 +886,8 @@
       battery_history: "Historique de la batterie",
       lens_switch: "Autre objectif",
       ptt_hold: "Maintenir pour parler",
-      ptt_speaking: "Parole …"
+      ptt_speaking: "Parole …",
+      no_date: "Sans date"
     },
     editor: {
       mode_entity: "Sélecteur de mode en haut (p. ex. un input_select pour les notifications)",
@@ -963,7 +968,8 @@
       start_grid: "Toutes les caméras (grille)",
       talk_mode: "Interphone",
       talk_mode_ptt: "Maintenir pour parler (push-to-talk)",
-      talk_mode_open: "Micro toujours ouvert (comme un appel)"
+      talk_mode_open: "Micro toujours ouvert (comme un appel)",
+      media_folder: "Dossier des enregistrements (optionnel, p. ex. /media/kuna/avant)"
     }
   };
 
@@ -1551,7 +1557,7 @@
         const entity = c.entity || (/^camera\./.test(String(c.prefix || "")) ? c.prefix : void 0);
         const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split(".").pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, "").replace(CAM_SUFFIX, "");
         const lens = c.lens != null && c.lens !== "" && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
+        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
       });
       this._idx = 0;
       this._mode = "live";
@@ -2869,7 +2875,9 @@
     },
     /* Hat die Kamera Aufnahmen in Home Assistant? Direkt eingebundene Klingeln z. B. erscheinen nicht in der Reolink-Medienquelle */
     _hasPlayback(cam = this._cam) {
-      if (this._config.playback === false || cam.playback === false || this._foreign(cam)) return false;
+      if (this._config.playback === false || cam.playback === false) return false;
+      if (cam.media_folder) return true;
+      if (this._foreign(cam)) return false;
       if (!Array.isArray(this._mediaKids)) return true;
       return !!this._mediaNodeOf(this._mediaKids, cam);
     },
@@ -2911,6 +2919,13 @@
       this._files = null;
       this._update();
       try {
+        if (this._cam.media_folder) {
+          const days2 = await this._folderDays();
+          if (camIdx !== this._idx) return;
+          this._res = null;
+          await this._setDays(days2, opts, camIdx);
+          return;
+        }
         const camNode = await this._findCameraNode();
         if (!camNode) throw new Error(this._t("cam_not_found"));
         const lens1 = this._mediaNodeOf(this._mediaKids || [], this._cam, 1);
@@ -2939,28 +2954,90 @@
         if (camIdx !== this._idx) return;
         this._res = res;
         const days = kids.filter((k) => k.can_expand).map((k) => ({ node: k, date: this._dayOf(k) })).sort((a, b) => (b.date ? b.date.getTime() : 0) - (a.date ? a.date.getTime() : 0));
-        if (camIdx !== this._idx) return;
-        this._days = days;
-        this._dayIdx = 0;
-        if (opts.day) {
-          const k = days.findIndex((d) => d.date && d.date.toDateString() === opts.day.toDateString());
-          if (k >= 0) this._dayIdx = k;
-        }
-        if (this._pendingEvent) {
-          const want = new Date(this._pendingEvent * 1e3).toDateString();
-          const k = days.findIndex((d) => d.date && d.date.toDateString() === want);
-          if (k >= 0) this._dayIdx = k;
-        }
-        this._renderDays();
-        if (days.length) await this._loadFiles();
-        else this._update();
-        if (opts.resume && camIdx === this._idx) this._resumeClip(opts.resume);
-        if (this._pendingEvent && camIdx === this._idx) this._pickEvent();
+        await this._setDays(days, opts, camIdx);
       } catch (e) {
         if (camIdx !== this._idx) return;
         this._days = { error: e.message || String(e) };
         this._update();
       }
+    },
+    /* ---------- Aufnahmen aus einem lokalen Ordner (Kameraoption media_folder) ----------
+       Home Assistant stellt Ordner unter /media als Medienquelle bereit („Meine Medien“). Datum und Uhrzeit eines Clips
+       kommen aus dem Dateinamen (z. B. 2026-12-01_14-30-05.mp4, 20261201_143005.mp4 oder Unix-Zeit), sonst aus dem
+       Ordnernamen (Tagesordner 2026-12-01). Clips ohne erkennbares Datum stehen unter „Ohne Datum“. */
+    _folderId(f) {
+      const s = String(f || "").trim();
+      if (/^media-source:\/\//.test(s)) return s;
+      return `media-source://media_source/local/${s.replace(/^\/?media\//, "").replace(/^\/+|\/+$/g, "")}`;
+    },
+    _stampOf(name) {
+      const s = String(name || "");
+      let m = s.match(/(20\d{2})[-_.]?([01]\d)[-_.]?([0-3]\d)[T _-]?([0-2]\d)[-_.:h]?([0-5]\d)[-_.:m]?([0-5]\d)/);
+      if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+      m = s.match(/(?:^|\D)(1[5-9]\d{8})(\d{3})?(?:\D|$)/);
+      return m ? new Date(+m[1] * 1e3) : null;
+    },
+    async _folderDays() {
+      const found = [];
+      const walk = async (id, depth, folderDay) => {
+        const node = await this._browse(id);
+        for (const k of node.children || []) {
+          if (k.can_expand) {
+            if (depth < 3) await walk(k.media_content_id, depth + 1, this._dayOf(k) || folderDay);
+            continue;
+          }
+          if (!k.can_play) continue;
+          let d = this._stampOf(k.title);
+          if (!d && folderDay) {
+            const tm = String(k.title).match(/([0-2]\d)[-_.:h]([0-5]\d)[-_.:m]([0-5]\d)/);
+            d = new Date(folderDay.getFullYear(), folderDay.getMonth(), folderDay.getDate(), tm ? +tm[1] : 0, tm ? +tm[2] : 0, tm ? +tm[3] : 0);
+          }
+          found.push({ k, d });
+        }
+      };
+      await walk(this._folderId(this._cam.media_folder), 0, null);
+      const byDay = /* @__PURE__ */ new Map();
+      found.forEach((x) => {
+        const key = x.d ? x.d.toDateString() : "";
+        if (!byDay.has(key)) byDay.set(key, []);
+        byDay.get(key).push(x);
+      });
+      const pad = (n) => String(n).padStart(2, "0");
+      return [...byDay.entries()].map(([key, list]) => ({
+        node: { title: key ? "" : this._t("no_date") },
+        date: key ? new Date(key) : null,
+        local: list.map(({ k, d }) => {
+          const types = EVT_ORDER.filter((t) => t !== "other" && EVT[t].re.test(k.title));
+          return {
+            node: k,
+            start: d ? d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() : 0,
+            dur: 0,
+            type: types[0] || "other",
+            types: types.length ? types : ["other"],
+            time: d ? `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` : String(k.title)
+          };
+        })
+      })).sort((a, b) => (b.date ? b.date.getTime() : -1) - (a.date ? a.date.getTime() : -1));
+    },
+    /* Tage übernehmen, den gewünschten Tag wählen und dessen Clips laden */
+    async _setDays(days, opts, camIdx) {
+      if (camIdx !== this._idx) return;
+      this._days = days;
+      this._dayIdx = 0;
+      if (opts.day) {
+        const k = days.findIndex((d) => d.date && d.date.toDateString() === opts.day.toDateString());
+        if (k >= 0) this._dayIdx = k;
+      }
+      if (this._pendingEvent) {
+        const want = new Date(this._pendingEvent * 1e3).toDateString();
+        const k = days.findIndex((d) => d.date && d.date.toDateString() === want);
+        if (k >= 0) this._dayIdx = k;
+      }
+      this._renderDays();
+      if (days.length) await this._loadFiles();
+      else this._update();
+      if (opts.resume && camIdx === this._idx) this._resumeClip(opts.resume);
+      if (this._pendingEvent && camIdx === this._idx) this._pickEvent();
     },
     /* Hohe Auflösung ohne Bild (z. B. H.265 in Chrome unter Linux: nur der Ton läuft):
        auf die niedrige Auflösung ausweichen, an derselben Stelle weiter. Die gespeicherte Wahl bleibt. */
@@ -3004,6 +3081,12 @@
     async _loadFiles() {
       const day = this._days[this._dayIdx];
       const token = this._filesToken = Symbol();
+      if (day.local) {
+        this._files = [...day.local].sort((a, b) => b.start - a.start);
+        this._renderDays();
+        this._update();
+        return;
+      }
       this._files = "loading";
       this._renderDays();
       this._update();
@@ -4640,6 +4723,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         { name: "prefix", required: true, selector: { select: { mode: "dropdown", custom_value: true, options: camOpts } } },
         { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "media_name", selector: { text: {} } }] },
         { name: "doorbell", selector: { entity: { domain: ["binary_sensor", "input_boolean", "input_button", "button", "event", "switch", "sensor"] } } },
+        { name: "media_folder", selector: { text: {} } },
         { name: "talk_prepare", selector: { boolean: {} } },
         { name: "live_timeout", selector: { number: { min: 0, max: 3600, step: 30, mode: "box", unit_of_measurement: "s" } } },
         // Voreingestellter Bildausschnitt, z. B. bei Fischaugen-Objektiven
