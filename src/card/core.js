@@ -40,7 +40,7 @@ export default {
     });
     this._idx = 0;
     this._mode = 'live';
-    this._grid = false;
+    this._grid = this._config.default_view === 'grid' && this._cams.length > 1;
     // Zuletzt auf diesem Gerät gewählte Qualität hat Vorrang vor der Startqualität
     let saved = null;
     try { saved = localStorage.getItem(Q_STORE); } catch (_) { /* privater Modus o. ä. */ }
@@ -288,7 +288,21 @@ export default {
       // Direkt eingesetzter Player: aktuellen Zustand der Kamera mitgeben (Zugriffstoken)
       if (p.localName === 'ha-camera-stream' && p.dataset.entity && hass.states[p.dataset.entity]) p.stateObj = hass.states[p.dataset.entity];
     });
-    if (first) { this._cams.forEach((c) => this._devIndex(c)); this._resetZoom(); this._streamReady(); this._loadMediaRoot(); setTimeout(() => this._onLink(), 0); this._renderTabs(); this._renderFilters(); this._loadSnap(this._idx); }
+    if (first) {
+      this._cams.forEach((c) => this._devIndex(c));
+      this._resetZoom();
+      this._streamReady();
+      this._loadMediaRoot();
+      setTimeout(() => this._onLink(), 0);
+      this._renderTabs();
+      this._renderFilters();
+      if (this._grid) {
+        this._cams.forEach((_, i) => this._loadSnap(i));
+        this._makePic();
+      } else {
+        this._loadSnap(this._idx);
+      }
+    }
     if (this._ensureQ() && this._live) this._makePic();
     this._checkDoorbell(old, hass);
     this._checkDetections();
@@ -377,7 +391,8 @@ export default {
     this._resetZoom();
     this._ensureQ();
     this._days = null; this._files = null; this._dayIdx = 0;
-    this._loadSnap(this._idx);
+    if (this._grid) this._cams.forEach((_, i) => this._loadSnap(i));
+    else this._loadSnap(this._idx);
     if (this._canAutoLive || (wasLive && this._mode === 'live')) this._startLive();
     else this._makePic();
     if (this._eventsShown()) this._loadDays();

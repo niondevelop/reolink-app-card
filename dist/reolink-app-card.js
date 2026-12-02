@@ -470,6 +470,7 @@
       show_settings: "Einstellungen anzeigen",
       show_mode: "Modus-Zeile anzeigen",
       talk_prepare: "Gegensprechen vorbereiten (schnellerer Start, Sprechkanal offen solange live)",
+      default_view: "Standard-Liveansicht",
       grid_columns: "Spalten in der Rasteransicht"
     }
   };
@@ -703,6 +704,7 @@
       show_settings: "Show settings",
       show_mode: "Show mode row",
       talk_prepare: "Prepare two-way audio (faster start, talk channel open while live)",
+      default_view: "Default live view",
       grid_columns: "Columns in grid view"
     }
   };
@@ -936,6 +938,7 @@
       show_settings: "Afficher les réglages",
       show_mode: "Afficher la ligne de mode",
       talk_prepare: "Préparer l’interphone (démarrage rapide, canal ouvert pendant le direct)",
+      default_view: "Vue en direct par défaut",
       grid_columns: "Colonnes de la vue grille"
     }
   };
@@ -1488,7 +1491,7 @@
       });
       this._idx = 0;
       this._mode = "live";
-      this._grid = false;
+      this._grid = this._config.default_view === "grid" && this._cams.length > 1;
       let saved = null;
       try {
         saved = localStorage.getItem(Q_STORE);
@@ -1775,7 +1778,12 @@
         setTimeout(() => this._onLink(), 0);
         this._renderTabs();
         this._renderFilters();
-        this._loadSnap(this._idx);
+        if (this._grid) {
+          this._cams.forEach((_, i) => this._loadSnap(i));
+          this._makePic();
+        } else {
+          this._loadSnap(this._idx);
+        }
       }
       if (this._ensureQ() && this._live) this._makePic();
       this._checkDoorbell(old, hass);
@@ -1865,7 +1873,8 @@
       this._days = null;
       this._files = null;
       this._dayIdx = 0;
-      this._loadSnap(this._idx);
+      if (this._grid) this._cams.forEach((_, i) => this._loadSnap(i));
+      else this._loadSnap(this._idx);
       if (this._canAutoLive || wasLive && this._mode === "live") this._startLive();
       else this._makePic();
       if (this._eventsShown()) this._loadDays();
@@ -4410,6 +4419,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             { name: "layout", selector: { select: { mode: "dropdown", options: ["auto", "right", "left", "bottom"].map((v) => ({ value: v, label: L[`layout_${v}`] })) } } },
             { name: "panel", selector: { select: { mode: "dropdown", options: ["events", "settings", "none"].map((v) => ({ value: v, label: L[`panel_${v}`] })) } } }
           ] },
+          { name: "default_view", selector: { select: { mode: "dropdown", options: ["single", "grid"].map((value) => ({ value, label: STR[this._lang][value] })) } } },
           { name: "grid_columns", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: L.auto }, ...["1", "2", "3", "4"].map((v) => ({ value: v, label: v }))] } } },
           { name: "language", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: L.auto }, { value: "en", label: "English" }, { value: "de", label: "Deutsch" }, { value: "fr", label: "Français" }] } } },
           { type: "grid", name: "", schema: [
@@ -4472,7 +4482,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           ] }
         ] }
       ];
-      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, grid_columns: "auto", layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
+      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, default_view: "single", grid_columns: "auto", layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
       const lensField = { name: "lens", selector: { select: { mode: "dropdown", options: [{ value: "0", label: L.lens_0 }, { value: "1", label: L.lens_1 }] } } };
       const effLens = (c) => c.lens != null && c.lens !== "" ? +c.lens || 0 : lensOf(c.entity);
       const withLens = (c) => ({ ...c, lens: String(effLens(c)) });

@@ -1,6 +1,6 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CAM_STATES, launch, openCard, startServer, wait } from './helpers.js';
+import { CAM_STATES, TWO_CAMS, launch, openCard, startServer, wait } from './helpers.js';
 
 let browser, server;
 before(async () => { server = await startServer(); browser = await launch(); });
@@ -54,4 +54,29 @@ test('Raster: Spaltenzahl einstellbar (grid_columns)', async () => {
   assert.equal(await cols({}), 2);
   assert.equal(await cols({ grid_columns: 3 }), 3);
   assert.equal(await cols({ grid_columns: '1' }), 1);
+});
+
+test('Raster: Startansicht mit Vorschaubildern und Wechsel zur Einzelansicht', async () => {
+  const c = await openCard(browser, server, {
+    hass: { states: CAM_STATES },
+    config: { ...TWO_CAMS, default_view: 'grid', auto_live: false },
+  });
+  try {
+    assert.equal(await c.page.locator('reolink-app-card #grid .cell .prev.ok').count(), 2);
+    await c.click('#grid .cell[data-i="0"]');
+    assert.equal(await c.page.locator('reolink-app-card #grid .cell').count(), 0);
+    assert.deepEqual(c.errors, []);
+  } finally { await c.close(); }
+});
+
+test('Raster: Eine einzelne Kamera bleibt beim Start in der Einzelansicht', async () => {
+  const c = await openCard(browser, server, {
+    hass: { states: CAM_STATES },
+    config: { ...TWO_CAMS, cameras: TWO_CAMS.cameras.slice(0, 1), default_view: 'grid' },
+  });
+  try {
+    assert.equal(await c.page.locator('reolink-app-card #grid .cell').count(), 0);
+    assert.equal(await c.page.locator('reolink-app-card #pic ha-camera-stream').count(), 1);
+    assert.deepEqual(c.errors, []);
+  } finally { await c.close(); }
 });

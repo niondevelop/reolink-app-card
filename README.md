@@ -133,6 +133,7 @@ cameras:
 | `show_live_playback`      | `true`        | Show the Live / Playback switch |
 | `show_controls`           | `true`        | Show the control panel and PTZ pad under the image |
 | `show_settings`           | `true`        | Show the camera settings |
+| `default_view`            | `single`      | Start in single-camera view or use `grid` to start with all cameras. A card with one camera always starts in single view |
 | `grid_columns`            | auto          | Columns in the grid view (`1`–`4`). Automatic: 2, or 3 with more than four cameras |
 | `show_mode`               | `true`        | Show the mode row (your own `mode_entity` or the Reolink scene mode). The SD card usage stays |
 | `talk_prepare`            | `false`       | Prepare two-way audio: the live view opens with a silent talk channel, so talking starts at once instead of after a new connection. The channel is only open while the live view runs; the microphone is not used until you talk. Can also be set per camera |

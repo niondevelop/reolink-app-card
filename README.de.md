@@ -131,6 +131,7 @@ cameras:
 | `show_live_playback`      | `true`        | Umschalter Live / Wiedergabe anzeigen |
 | `show_controls`           | `true`        | Bedienpanel und Steuerkreuz unter dem Bild anzeigen |
 | `show_settings`           | `true`        | Einstellungen der Kamera anzeigen |
+| `default_view`            | `single`      | In der Einzelansicht starten oder mit `grid` alle Kameras zeigen. Bei nur einer Kamera startet die Karte immer in der Einzelansicht |
 | `grid_columns`            | automatisch   | Spalten in der Rasteransicht (`1`–`4`). Automatisch: 2, bei mehr als vier Kameras 3 |
 | `show_mode`               | `true`        | Modus-Zeile anzeigen (eigene `mode_entity` oder Reolink-Szenenmodus). Die SD-Belegung bleibt |
 | `talk_prepare`            | `false`       | Gegensprechen vorbereiten: Das Livebild öffnet mit einem stummen Sprechkanal, Sprechen startet dann sofort statt nach einem Neuaufbau der Verbindung. Der Kanal ist nur offen, solange das Livebild läuft; das Mikrofon wird erst beim Sprechen benutzt. Auch pro Kamera möglich |
@@ -362,4 +363,3 @@ Wenn dir die Karte gefällt, kannst du mir einen Kaffee spendieren. Danke!
 ## Lizenz
 
 MIT
-
