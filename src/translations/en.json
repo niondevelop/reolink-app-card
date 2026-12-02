@@ -77,8 +77,8 @@
     "reset_zoom": "Reset zoom",
     "preview_at": "Image {time}",
     "bat_low": "Battery low · {name} {v} %",
-    "temp_high": "Battery too hot · {name} {v} °C",
-    "temp_low": "Battery too cold · {name} {v} °C",
+    "temp_high": "Battery too hot · {name} {v} {u}",
+    "temp_low": "Battery too cold · {name} {v} {u}",
     "sd": "SD {v} % used",
     "scene_off": "Off",
     "scene_disarm": "Disarmed",
@@ -245,6 +245,7 @@
     "talk_mode_open": "Microphone always open (like a phone call)",
     "media_folder": "Folder with recordings (optional, e.g. /media/kuna/front)",
     "talk_app": "Handset opens the Reolink app (e.g. battery camera on a hub)",
-    "grid_focus": "Grid: selected camera large"
+    "grid_focus": "Grid: selected camera large",
+    "grid": "Show in grid view"
   }
 }

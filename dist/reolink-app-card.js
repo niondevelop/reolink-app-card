@@ -321,8 +321,8 @@
       reset_zoom: "Zoom zurücksetzen",
       preview_at: "Bild {time}",
       bat_low: "Akku schwach · {name} {v} %",
-      temp_high: "Akku zu warm · {name} {v} °C",
-      temp_low: "Akku zu kalt · {name} {v} °C",
+      temp_high: "Akku zu warm · {name} {v} {u}",
+      temp_low: "Akku zu kalt · {name} {v} {u}",
       sd: "SD {v} % belegt",
       scene_off: "Aus",
       scene_disarm: "Deaktiviert",
@@ -489,7 +489,8 @@
       talk_mode_open: "Mikrofon immer offen (wie Telefon)",
       media_folder: "Ordner mit Aufnahmen (optional, z. B. /media/kuna/vorne)",
       talk_app: "Hörer öffnet die Reolink-App (z. B. Akku-Kamera am Hub)",
-      grid_focus: "Raster: gewählte Kamera gross"
+      grid_focus: "Raster: gewählte Kamera gross",
+      grid: "In der Rasteransicht zeigen"
     }
   };
 
@@ -573,8 +574,8 @@
       reset_zoom: "Reset zoom",
       preview_at: "Image {time}",
       bat_low: "Battery low · {name} {v} %",
-      temp_high: "Battery too hot · {name} {v} °C",
-      temp_low: "Battery too cold · {name} {v} °C",
+      temp_high: "Battery too hot · {name} {v} {u}",
+      temp_low: "Battery too cold · {name} {v} {u}",
       sd: "SD {v} % used",
       scene_off: "Off",
       scene_disarm: "Disarmed",
@@ -741,7 +742,8 @@
       talk_mode_open: "Microphone always open (like a phone call)",
       media_folder: "Folder with recordings (optional, e.g. /media/kuna/front)",
       talk_app: "Handset opens the Reolink app (e.g. battery camera on a hub)",
-      grid_focus: "Grid: selected camera large"
+      grid_focus: "Grid: selected camera large",
+      grid: "Show in grid view"
     }
   };
 
@@ -825,8 +827,8 @@
       reset_zoom: "Réinitialiser le zoom",
       preview_at: "Image {time}",
       bat_low: "Batterie faible · {name} {v} %",
-      temp_high: "Batterie trop chaude · {name} {v} °C",
-      temp_low: "Batterie trop froide · {name} {v} °C",
+      temp_high: "Batterie trop chaude · {name} {v} {u}",
+      temp_low: "Batterie trop froide · {name} {v} {u}",
       sd: "SD {v} % utilisée",
       scene_off: "Arrêt",
       scene_disarm: "Désarmé",
@@ -993,7 +995,8 @@
       talk_mode_open: "Micro toujours ouvert (comme un appel)",
       media_folder: "Dossier des enregistrements (optionnel, p. ex. /media/kuna/avant)",
       talk_app: "Le combiné ouvre l’app Reolink (p. ex. caméra sur batterie au hub)",
-      grid_focus: "Grille : caméra choisie en grand"
+      grid_focus: "Grille : caméra choisie en grand",
+      grid: "Afficher dans la grille"
     }
   };
 
@@ -1597,7 +1600,7 @@
         const entity = c.entity || (/^camera\./.test(String(c.prefix || "")) ? c.prefix : void 0);
         const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split(".").pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, "").replace(CAM_SUFFIX, "");
         const lens = c.lens != null && c.lens !== "" && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
+        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
       });
       this._idx = 0;
       this._mode = "live";
@@ -1892,8 +1895,12 @@
         setTimeout(() => this._onLink(), 0);
         this._renderTabs();
         this._renderFilters();
-        if (this._grid) this._cams.forEach((_, i) => this._loadSnap(i));
-        else this._loadSnap(this._idx);
+        if (this._grid) {
+          if (!this._inGrid(this._idx)) this._idx = Math.max(0, this._cams.findIndex((_, i) => this._inGrid(i)));
+          this._cams.forEach((_, i) => {
+            if (this._inGrid(i)) this._loadSnap(i);
+          });
+        } else this._loadSnap(this._idx);
       }
       if (this._ensureQ() && this._live) this._makePic();
       this._checkDoorbell(old, hass);
@@ -1954,13 +1961,20 @@
         if (!this._live) this._startLive();
       } else if (this._live && (!this._visible || document.hidden)) this._stopLive();
     },
+    /* Kamera in der Rasteransicht? (Kameraoption grid: false nimmt sie heraus, z. B. Akku-Kameras) */
+    _inGrid(i) {
+      return !!this._cams[i] && this._cams[i].grid !== false;
+    },
     _setGrid(on) {
-      if (this._cams.length < 2) on = false;
+      if (this._cams.length < 2 || !this._cams.some((_, i) => this._inGrid(i))) on = false;
+      if (on && !this._inGrid(this._idx)) this._idx = this._cams.findIndex((_, i) => this._inGrid(i));
       this._grid = on;
       this._qOpen = false;
       this._resetZoom();
       if (on && this._mode !== "live") this._mode = "live";
-      if (on) this._cams.forEach((_, i) => this._loadSnap(i));
+      if (on) this._cams.forEach((_, i) => {
+        if (this._inGrid(i)) this._loadSnap(i);
+      });
       if (this._live) this._startLive();
       else this._makePic();
       this._update();
@@ -2425,7 +2439,7 @@
         return;
       }
       if (this._grid) {
-        const els = await Promise.all(this._cams.map((c) => this._liveEl(c)));
+        const els = await Promise.all(this._cams.map((c, i) => this._inGrid(i) ? this._liveEl(c) : null));
         if (token !== this._picToken) return;
         host.innerHTML = "";
         this._pics = els;
@@ -2461,7 +2475,7 @@
     },
     /* Livebild einer Rasterkachel neu aufbauen (z. B. andere Qualität), die übrigen Kacheln laufen weiter */
     async _swapCell(i) {
-      if (!this._grid || !this._live || !this._cams[i]) return;
+      if (!this._grid || !this._live || !this._inGrid(i)) return;
       const token = this._picToken;
       const el = await this._liveEl(this._cams[i]);
       if (token !== this._picToken || !this._grid) return;
@@ -2476,9 +2490,11 @@
       grid.innerHTML = "";
       if (!this._grid) return;
       const gc = Math.round(+this._config.grid_columns);
-      grid.style.setProperty("--cols", gc >= 1 && gc <= 4 ? gc : this._cams.length > 4 ? 3 : 2);
+      const shown = this._cams.filter((_, i) => this._inGrid(i)).length;
+      grid.style.setProperty("--cols", gc >= 1 && gc <= 4 ? gc : shown > 4 ? 3 : shown > 1 ? 2 : 1);
       grid.classList.toggle("focus", this._config.grid_focus === true);
       this._cams.forEach((c, i) => {
+        if (!this._inGrid(i)) return;
         const cell = document.createElement("div");
         cell.className = "cell";
         cell.dataset.i = i;
@@ -2563,7 +2579,7 @@
         return v > 0 ? v : 0;
       };
       if (!this._grid) return of(this._cam);
-      const lim = this._cams.map(of).filter((v) => v > 0);
+      const lim = this._cams.filter((_, i) => this._inGrid(i)).map(of).filter((v) => v > 0);
       return lim.length ? Math.min(...lim) : 0;
     },
     _startLive() {
@@ -4538,9 +4554,12 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       this._cams.forEach((cam) => {
         const bat = this._batteryIcon(cam);
         if (bat && cfg.battery_warning > 0 && bat.v <= cfg.battery_warning && !bat.charging) warns.push({ icon: "mdi:battery-alert-variant-outline", text: this._t("bat_low", { name: cam.name, v: bat.v }) });
-        const tmp = this._num(this._e("battery_temp", cam));
-        if (tmp !== null && cfg.temperature_warning !== false && tmp >= cfg.temperature_warning) warns.push({ icon: "mdi:thermometer-alert", text: this._t("temp_high", { name: cam.name, v: Math.round(tmp) }) });
-        if (tmp !== null && cfg.temperature_low_warning !== false && tmp <= cfg.temperature_low_warning) warns.push({ icon: "mdi:snowflake-alert", text: this._t("temp_low", { name: cam.name, v: Math.round(tmp) }) });
+        const tId = this._e("battery_temp", cam), tmp = this._num(tId);
+        const unit = ((this._st(tId) || {}).attributes || {}).unit_of_measurement || "°C";
+        const tC = tmp === null ? null : /F/i.test(unit) ? (tmp - 32) * 5 / 9 : tmp;
+        const tv = { name: cam.name, v: tmp === null ? "" : Math.round(tmp), u: /F/i.test(unit) ? "°F" : "°C" };
+        if (tC !== null && cfg.temperature_warning !== false && tC >= cfg.temperature_warning) warns.push({ icon: "mdi:thermometer-alert", text: this._t("temp_high", tv) });
+        if (tC !== null && cfg.temperature_low_warning !== false && tC <= cfg.temperature_low_warning) warns.push({ icon: "mdi:snowflake-alert", text: this._t("temp_low", tv) });
       });
       const SD_FULL = 95;
       const sds = this._cams.map((cam) => [cam.name, this._camSdE(cam)]).filter(([, id]) => id);
@@ -4837,6 +4856,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         { name: "media_folder", selector: { text: {} } },
         { name: "talk_prepare", selector: { boolean: {} } },
         { name: "talk_app", selector: { boolean: {} } },
+        { name: "grid", selector: { boolean: {} } },
         { name: "live_timeout", selector: { number: { min: 0, max: 3600, step: 30, mode: "box", unit_of_measurement: "s" } } },
         // Voreingestellter Bildausschnitt, z. B. bei Fischaugen-Objektiven
         { type: "expandable", name: "zoom_grp", flatten: true, title: L.zoom_grp, icon: "mdi:magnify-plus-outline", schema: [
@@ -4895,7 +4915,8 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         const form = document.createElement("ha-form");
         form.hass = this._hass;
         form.schema = two ? [camSchema[0], camSchema[1], lensField, ...camSchema.slice(2)] : camSchema;
-        form.data = two ? withLens(cam) : cam;
+        const shown = (c) => ({ ...c, grid: c.grid !== false });
+        form.data = shown(two ? withLens(cam) : cam);
         form.computeLabel = label;
         form.addEventListener("value-changed", (e) => {
           const v = { ...e.detail.value };
@@ -4921,6 +4942,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           Object.keys(v).forEach((k) => {
             if (v[k] === "" || v[k] === void 0) delete v[k];
           });
+          if (v.grid !== false) delete v.grid;
           if (!(+v.zoom > 1)) {
             delete v.zoom;
             delete v.zoom_x;
@@ -4933,7 +4955,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           list[i] = v;
           this._changed({ ...this._config, cameras: list });
           if ((hit || other) && v.prefix !== cam.prefix) this._render();
-          else form.data = two ? withLens(v) : v;
+          else form.data = shown(two ? withLens(v) : v);
         });
         const body = box.querySelector(".cb");
         body.appendChild(form);

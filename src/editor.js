@@ -109,6 +109,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
       { name: 'media_folder', selector: { text: {} } },
       { name: 'talk_prepare', selector: { boolean: {} } },
       { name: 'talk_app', selector: { boolean: {} } },
+      { name: 'grid', selector: { boolean: {} } },
       { name: 'live_timeout', selector: { number: { min: 0, max: 3600, step: 30, mode: 'box', unit_of_measurement: 's' } } },
       // Voreingestellter Bildausschnitt, z. B. bei Fischaugen-Objektiven
       { type: 'expandable', name: 'zoom_grp', flatten: true, title: L.zoom_grp, icon: 'mdi:magnify-plus-outline', schema: [
@@ -168,7 +169,9 @@ export class ReolinkAppCardEditor extends HTMLElement {
       box.innerHTML = `<div class="ch" data-a="toggle"><span class="chev">›</span><span class="tt"><b>${esc(title)}</b><small>${esc(cam.entity || cam.prefix || '')}</small></span>${i ? `<button data-a="up" title="${L.up}">↑</button>` : ''}<button data-a="rm">${L.remove}</button></div><div class="cb"></div>`;
       const form = document.createElement('ha-form');
       form.hass = this._hass; form.schema = two ? [camSchema[0], camSchema[1], lensField, ...camSchema.slice(2)] : camSchema;
-      form.data = two ? withLens(cam) : cam; form.computeLabel = label;
+      // „In der Rasteransicht zeigen“ ist standardmässig an (gespeichert wird nur grid: false)
+      const shown = (c) => ({ ...c, grid: c.grid !== false });
+      form.data = shown(two ? withLens(cam) : cam); form.computeLabel = label;
       form.addEventListener('value-changed', (e) => {
         const v = { ...e.detail.value };
         const hit = detected.find((d) => d.prefix === v.prefix);
@@ -181,12 +184,13 @@ export class ReolinkAppCardEditor extends HTMLElement {
         if (v.lens !== undefined && v.lens !== '') { const want = +v.lens || 0; if (want === lensOf(v.entity)) delete v.lens; else v.lens = want; }
         Object.keys(v).forEach((k) => { if (v[k] === '' || v[k] === undefined) delete v[k]; });
         // Zoom 1× = ganzes Bild: Mittelpunkt nicht speichern; Mitte (50 %) ist Standard
+        if (v.grid !== false) delete v.grid;
         if (!(+v.zoom > 1)) { delete v.zoom; delete v.zoom_x; delete v.zoom_y; }
         ['zoom_x', 'zoom_y'].forEach((k) => { if (+v[k] === 50) delete v[k]; });
         const list = [...this._config.cameras]; list[i] = v;
         this._changed({ ...this._config, cameras: list });
         if ((hit || other) && v.prefix !== cam.prefix) this._render();
-        else form.data = two ? withLens(v) : v;
+        else form.data = shown(two ? withLens(v) : v);
       });
       const body = box.querySelector('.cb');
       body.appendChild(form);

@@ -77,8 +77,8 @@
     "reset_zoom": "Zoom zurücksetzen",
     "preview_at": "Bild {time}",
     "bat_low": "Akku schwach · {name} {v} %",
-    "temp_high": "Akku zu warm · {name} {v} °C",
-    "temp_low": "Akku zu kalt · {name} {v} °C",
+    "temp_high": "Akku zu warm · {name} {v} {u}",
+    "temp_low": "Akku zu kalt · {name} {v} {u}",
     "sd": "SD {v} % belegt",
     "scene_off": "Aus",
     "scene_disarm": "Deaktiviert",
@@ -245,6 +245,7 @@
     "talk_mode_open": "Mikrofon immer offen (wie Telefon)",
     "media_folder": "Ordner mit Aufnahmen (optional, z. B. /media/kuna/vorne)",
     "talk_app": "Hörer öffnet die Reolink-App (z. B. Akku-Kamera am Hub)",
-    "grid_focus": "Raster: gewählte Kamera gross"
+    "grid_focus": "Raster: gewählte Kamera gross",
+    "grid": "In der Rasteransicht zeigen"
   }
 }

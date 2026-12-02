@@ -539,9 +539,14 @@ export default {
     this._cams.forEach((cam) => {
       const bat = this._batteryIcon(cam);
       if (bat && cfg.battery_warning > 0 && bat.v <= cfg.battery_warning && !bat.charging) warns.push({ icon: 'mdi:battery-alert-variant-outline', text: this._t('bat_low', { name: cam.name, v: bat.v }) });
-      const tmp = this._num(this._e('battery_temp', cam));
-      if (tmp !== null && cfg.temperature_warning !== false && tmp >= cfg.temperature_warning) warns.push({ icon: 'mdi:thermometer-alert', text: this._t('temp_high', { name: cam.name, v: Math.round(tmp) }) });
-      if (tmp !== null && cfg.temperature_low_warning !== false && tmp <= cfg.temperature_low_warning) warns.push({ icon: 'mdi:snowflake-alert', text: this._t('temp_low', { name: cam.name, v: Math.round(tmp) }) });
+      // Akku-Temperatur: Home Assistant zeigt sie in der eingestellten Einheit (°C oder °F). Die Warngrenzen sind in °C,
+      // darum zum Vergleich umrechnen und in der Einheit des Sensors anzeigen
+      const tId = this._e('battery_temp', cam), tmp = this._num(tId);
+      const unit = ((this._st(tId) || {}).attributes || {}).unit_of_measurement || '°C';
+      const tC = tmp === null ? null : /F/i.test(unit) ? (tmp - 32) * 5 / 9 : tmp;
+      const tv = { name: cam.name, v: tmp === null ? '' : Math.round(tmp), u: /F/i.test(unit) ? '°F' : '°C' };
+      if (tC !== null && cfg.temperature_warning !== false && tC >= cfg.temperature_warning) warns.push({ icon: 'mdi:thermometer-alert', text: this._t('temp_high', tv) });
+      if (tC !== null && cfg.temperature_low_warning !== false && tC <= cfg.temperature_low_warning) warns.push({ icon: 'mdi:snowflake-alert', text: this._t('temp_low', tv) });
     });
     // SD-Karte fast voll: eigene Karten der Kameras und die des Hubs
     const SD_FULL = 95;

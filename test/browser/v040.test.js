@@ -250,3 +250,22 @@ test('Ältere Home-Assistant-Versionen: Ton schaltet weiterhin mit Neuaufbau ein
   assert.ok((await c.rec()).connects > before);
   await c.close();
 });
+
+test('grid: false – Kamera bleibt in der Liste, startet im Raster aber keinen Stream', async () => {
+  const states = { ...CAM_STATES, 'camera.hof_standardauflosung': img };
+  const c = await openCard(browser, server, { hass: { states }, config: { cameras: [{ prefix: 'garten', grid: false }, { prefix: 'eingang' }, { prefix: 'hof' }], show_hub: false } });
+  await c.run(() => window.__card._setGrid(true));
+  await wait(300);
+  const r = await c.run(() => { const k = window.__card, g = k.shadowRoot.getElementById('grid');
+    return { cells: [...g.querySelectorAll('.cell')].map((x) => +x.dataset.i), streams: k._pics.filter(Boolean).length, idx: k._idx, tabs: k.shadowRoot.querySelectorAll('#tabs button').length }; });
+  assert.deepEqual(r, { cells: [1, 2], streams: 2, idx: 1, tabs: 3 });
+  await c.close();
+});
+
+test('Akku-Temperatur in °F: umgerechnet verglichen, mit °F angezeigt', async () => {
+  const st = (v) => ({ ...CAM_STATES, 'sensor.garten_batterietemperatur': [String(v), { unit_of_measurement: '°F', device_class: 'temperature' }] });
+  const warn = async (v) => { const c = await openCard(browser, server, { hass: { states: st(v) }, config: ONE }); await wait(200); const t = await c.run(() => window.__card.shadowRoot.getElementById('warns').textContent); await c.close(); return t; };
+  assert.equal((await warn(50)).includes('warm'), false, '50 °F = 10 °C: keine Warnung');
+  assert.match(await warn(120), /120 °F/);
+  assert.match(await warn(5), /kalt.*5 °F/);
+});

@@ -122,7 +122,7 @@ cameras:
 | `playback_preload`        | automatisch   | Aufnahmen vor dem Abspielen ganz laden. Standard: nur auf iPhone/iPad, weil iOS die Wiedergabe-URL der Reolink-Integration sonst nicht abspielt (sie unterstützt keine Range-Anfragen). `true`/`false` erzwingt es |
 | `autoplay_next`           | `true`        | Nach dem Ende eines Clips den nächsten abspielen |
 | `battery_warning`         | `20`          | Akku-Warnung ab diesem Ladestand (%). `0` = aus |
-| `temperature_warning`     | `45`          | Warnung bei Batterietemperatur ab (°C). `false` = aus |
+| `temperature_warning`     | `45`          | Warnung bei Batterietemperatur ab (°C, auch wenn Home Assistant °F anzeigt: der Wert wird umgerechnet). `false` = aus |
 | `temperature_low_warning` | `-10`         | Warnung bei Batterietemperatur bis (°C). `false` = aus |
 | `mode_entity`             | –             | Eigene Modus-Auswahl oben in der Karte, z. B. ein `input_select` mit „Abwesend / Zuhause / Nacht / Aus“ für deine Benachrichtigungs-Automation. Ersetzt dort den Reolink-Szenenmodus |
 | `mode_icons`              | –             | Eigene Symbole je Option, z. B. `{ Nacht: mdi:weather-night }`. Ohne Angabe wählt die Karte passende Symbole für typische Namen |
@@ -158,6 +158,7 @@ cameras:
 | `name`       | Angezeigter Name |
 | `media_name` | Name der Kamera in der Reolink-Medienquelle (Medien → Reolink). Nötig für die Wiedergabe, wenn er vom Gerätenamen abweicht |
 | `live_timeout` | Live-Limit dieser Kamera in Sekunden (`0` = kein Limit), z. B. kurz für Akku-Kameras |
+| `grid`       | `false`: Kamera erscheint nicht in der Rasteransicht und startet dort keinen Stream (z. B. Akku- oder Solarkameras); in der Kameraliste bleibt sie |
 | `talk_app`   | `true`: Der Hörer öffnet bei dieser Kamera immer die Reolink-App (Link aus `talk_url`, sonst automatisch auf Android). Sinnvoll, wenn Home Assistant Zwei-Wege-Audio meldet, der Ton aber nicht an der Kamera ankommt (siehe Hinweise). Auch für die ganze Karte möglich |
 | `talk_prepare` | Gegensprechen für diese Kamera vorbereiten (siehe oben), z. B. nur bei der Klingel |
 | `talk_url`   | Link für den Sprechen-Button dieser Kamera, wenn Gegensprechen nicht verfügbar ist |

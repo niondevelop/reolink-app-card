@@ -124,7 +124,7 @@ cameras:
 | `playback_preload`        | automatic     | Download recordings completely before playing. Default: only on iPhone/iPad, because iOS can't play the Reolink integration's playback URL otherwise (it doesn't support range requests). `true`/`false` forces it |
 | `autoplay_next`           | `true`        | Play the next clip when a clip ends |
 | `battery_warning`         | `20`          | Battery warning at or below this charge (%). `0` = off |
-| `temperature_warning`     | `45`          | Warning at or above this battery temperature (°C). `false` = off |
+| `temperature_warning`     | `45`          | Warning at or above this battery temperature (°C, also when Home Assistant shows °F: the value is converted). `false` = off |
 | `temperature_low_warning` | `-10`         | Warning at or below this battery temperature (°C). `false` = off |
 | `mode_entity`             | –             | Your own mode selector on top of the card, e.g. an `input_select` with “Away / Home / Night / Off” for your notification automation. Replaces the Reolink scene mode there |
 | `mode_icons`              | –             | Custom icons per option, e.g. `{ Night: mdi:weather-night }`. Without it, the card picks fitting icons for common names |
@@ -160,6 +160,7 @@ cameras:
 | `name`       | Display name |
 | `media_name` | Name of the camera in the Reolink media source (Media → Reolink). Needed for playback if it differs from the device name |
 | `live_timeout` | Live limit of this camera in seconds (`0` = no limit), e.g. short for battery cameras |
+| `grid`       | `false`: the camera is left out of the grid view and starts no stream there (e.g. battery or solar cameras); it stays in the camera list |
 | `talk_app`   | `true`: the handset always opens the Reolink app for this camera (link from `talk_url`, otherwise automatic on Android). Useful when Home Assistant reports two-way audio but no sound reaches the camera (see notes). Can also be set for the whole card |
 | `talk_prepare` | Prepare two-way audio for this camera (see above), e.g. only for the doorbell |
 | `talk_url`   | Link for the talk button of this camera when two-way audio is not available |

@@ -126,7 +126,7 @@ export default {
     this._streamType = null;
     if (!this._live) { host.innerHTML = ''; this._renderGrid([]); return; }
     if (this._grid) {
-      const els = await Promise.all(this._cams.map((c) => this._liveEl(c)));
+      const els = await Promise.all(this._cams.map((c, i) => (this._inGrid(i) ? this._liveEl(c) : null)));
       if (token !== this._picToken) return;
       host.innerHTML = '';
       this._pics = els;
@@ -160,7 +160,7 @@ export default {
 
   /* Livebild einer Rasterkachel neu aufbauen (z. B. andere Qualität), die übrigen Kacheln laufen weiter */
   async _swapCell(i) {
-    if (!this._grid || !this._live || !this._cams[i]) return;
+    if (!this._grid || !this._live || !this._inGrid(i)) return;
     const token = this._picToken;
     const el = await this._liveEl(this._cams[i]);
     if (token !== this._picToken || !this._grid) return;
@@ -177,10 +177,12 @@ export default {
     if (!this._grid) return;
     // Spalten: Option grid_columns (1–4), sonst automatisch (bis 4 Kameras 2, darüber 3)
     const gc = Math.round(+this._config.grid_columns);
-    grid.style.setProperty('--cols', gc >= 1 && gc <= 4 ? gc : this._cams.length > 4 ? 3 : 2);
+    const shown = this._cams.filter((_, i) => this._inGrid(i)).length;
+    grid.style.setProperty('--cols', gc >= 1 && gc <= 4 ? gc : shown > 4 ? 3 : shown > 1 ? 2 : 1);
     // Option grid_focus: die gewählte Kamera oben in voller Breite, die übrigen klein darunter
     grid.classList.toggle('focus', this._config.grid_focus === true);
     this._cams.forEach((c, i) => {
+      if (!this._inGrid(i)) return; // grid: false – nicht im Raster, startet dort keinen Stream
       const cell = document.createElement('div');
       cell.className = 'cell';
       cell.dataset.i = i;
@@ -251,7 +253,7 @@ export default {
   _liveTimeout() {
     const of = (c) => { const v = c && c.live_timeout !== undefined && c.live_timeout !== '' ? +c.live_timeout : +this._config.live_timeout; return v > 0 ? v : 0; };
     if (!this._grid) return of(this._cam);
-    const lim = this._cams.map(of).filter((v) => v > 0);
+    const lim = this._cams.filter((_, i) => this._inGrid(i)).map(of).filter((v) => v > 0);
     return lim.length ? Math.min(...lim) : 0;
   },
 

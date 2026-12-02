@@ -77,8 +77,8 @@
     "reset_zoom": "Réinitialiser le zoom",
     "preview_at": "Image {time}",
     "bat_low": "Batterie faible · {name} {v} %",
-    "temp_high": "Batterie trop chaude · {name} {v} °C",
-    "temp_low": "Batterie trop froide · {name} {v} °C",
+    "temp_high": "Batterie trop chaude · {name} {v} {u}",
+    "temp_low": "Batterie trop froide · {name} {v} {u}",
     "sd": "SD {v} % utilisée",
     "scene_off": "Arrêt",
     "scene_disarm": "Désarmé",
@@ -245,6 +245,7 @@
     "talk_mode_open": "Micro toujours ouvert (comme un appel)",
     "media_folder": "Dossier des enregistrements (optionnel, p. ex. /media/kuna/avant)",
     "talk_app": "Le combiné ouvre l’app Reolink (p. ex. caméra sur batterie au hub)",
-    "grid_focus": "Grille : caméra choisie en grand"
+    "grid_focus": "Grille : caméra choisie en grand",
+    "grid": "Afficher dans la grille"
   }
 }

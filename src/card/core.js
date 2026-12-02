@@ -36,7 +36,7 @@ export default {
       const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split('.').pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, '').replace(CAM_SUFFIX, '');
       // Kameras mit zwei Objektiven: welches diese Kachel zeigt (lens: 1 oder Entität „… objektiv 1“ / „… lens 1“)
       const lens = c.lens != null && c.lens !== '' && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-      return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
+      return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
     });
     this._idx = 0;
     this._mode = 'live';
@@ -296,7 +296,7 @@ export default {
       // Direkt eingesetzter Player: aktuellen Zustand der Kamera mitgeben (Zugriffstoken)
       if (p.localName === 'ha-camera-stream' && p.dataset.entity && hass.states[p.dataset.entity]) p.stateObj = hass.states[p.dataset.entity];
     });
-    if (first) { this._cams.forEach((c) => this._devIndex(c)); this._resetZoom(); this._streamReady(); this._loadMediaRoot(); setTimeout(() => this._onLink(), 0); this._renderTabs(); this._renderFilters(); if (this._grid) this._cams.forEach((_, i) => this._loadSnap(i)); else this._loadSnap(this._idx); }
+    if (first) { this._cams.forEach((c) => this._devIndex(c)); this._resetZoom(); this._streamReady(); this._loadMediaRoot(); setTimeout(() => this._onLink(), 0); this._renderTabs(); this._renderFilters(); if (this._grid) { if (!this._inGrid(this._idx)) this._idx = Math.max(0, this._cams.findIndex((_, i) => this._inGrid(i))); this._cams.forEach((_, i) => { if (this._inGrid(i)) this._loadSnap(i); }); } else this._loadSnap(this._idx); }
     if (this._ensureQ() && this._live) this._makePic();
     this._checkDoorbell(old, hass);
     this._checkDetections();
@@ -356,13 +356,18 @@ export default {
     else if (this._live && (!this._visible || document.hidden)) this._stopLive();
   },
 
+  /* Kamera in der Rasteransicht? (Kameraoption grid: false nimmt sie heraus, z. B. Akku-Kameras) */
+  _inGrid(i) { return !!this._cams[i] && this._cams[i].grid !== false; },
+
   _setGrid(on) {
-    if (this._cams.length < 2) on = false;
+    if (this._cams.length < 2 || !this._cams.some((_, i) => this._inGrid(i))) on = false;
+    // Die gewählte Kamera ist nicht im Raster: die erste aus dem Raster wählen
+    if (on && !this._inGrid(this._idx)) this._idx = this._cams.findIndex((_, i) => this._inGrid(i));
     this._grid = on;
     this._qOpen = false;
     this._resetZoom();
     if (on && this._mode !== 'live') this._mode = 'live';
-    if (on) this._cams.forEach((_, i) => this._loadSnap(i));
+    if (on) this._cams.forEach((_, i) => { if (this._inGrid(i)) this._loadSnap(i); });
     // Läuft das Livebild, gilt ab jetzt das Live-Limit der neuen Ansicht
     if (this._live) this._startLive(); else this._makePic();
     this._update();
