@@ -147,8 +147,11 @@ test('Wiedergabe aus einem lokalen Ordner (media_folder), auch für Kameras ande
   const hass = {
     states: { 'camera.kuna_front': img },
     localMedia: {
-      [L]: [f(`${ymd}_14-30-05_person.mp4`), f('20240105_080910.mp4'), { title: '2024-01-06', media_content_id: `${L}/2024-01-06`, can_expand: true }, f('ohne_zeit.mp4')],
+      [L]: [f(`${ymd}_14-30-05_person.mp4`), f('20240105_080910.mp4'), { title: '2024-01-06', media_content_id: `${L}/2024-01-06`, can_expand: true }, { title: '2023', media_content_id: `${L}/2023`, can_expand: true }, f('ohne_zeit.mp4')],
       [`${L}/2024-01-06`]: [f('clip_07-15-00.mp4', '2024-01-06/a')],
+      [`${L}/2023`]: [{ title: '11', media_content_id: `${L}/2023/11`, can_expand: true }],
+      [`${L}/2023/11`]: [{ title: '30', media_content_id: `${L}/2023/11/30`, can_expand: true }],
+      [`${L}/2023/11/30`]: [f('183000.mp4', '2023/11/30/183000.mp4')],
     },
   };
   const c = await openCard(browser, server, { hass, config: { cameras: [{ name: 'Kuna', entity: 'camera.kuna_front', media_folder: '/media/kuna/front' }], show_hub: false, auto_live: false } });
@@ -157,13 +160,17 @@ test('Wiedergabe aus einem lokalen Ordner (media_folder), auch für Kameras ande
   await wait(400);
   const r = await c.run(() => ({ days: window.__card._days.map((d) => (d.date ? d.date.toDateString() : d.node.title)),
     files: window.__card._files.map((x) => [x.time, x.type]) }));
-  assert.equal(r.days.length, 4);
+  assert.equal(r.days.length, 5);
   assert.equal(r.days[0], today.toDateString());
-  assert.equal(r.days[3], 'Ohne Datum');
+  assert.equal(r.days[3], new Date(2023, 10, 30).toDateString());
+  assert.equal(r.days[4], 'Ohne Datum');
   assert.deepEqual(r.files, [['14:30:05', 'person']]);
   // Tagesordner: Uhrzeit aus dem Dateinamen, Datum aus dem Ordner
   await c.run(() => { window.__card._dayIdx = 1; return window.__card._loadFiles(); });
   assert.deepEqual(await c.run(() => window.__card._files.map((x) => x.time)), ['07:15:00']);
+  // Ordner Jahr/Monat/Tag, Uhrzeit ohne Trennzeichen
+  await c.run(() => { window.__card._dayIdx = 3; return window.__card._loadFiles(); });
+  assert.deepEqual(await c.run(() => window.__card._files.map((x) => x.time)), ['18:30:00']);
   assert.deepEqual(c.errors, []);
   await c.close();
 });

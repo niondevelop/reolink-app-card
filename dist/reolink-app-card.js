@@ -2977,19 +2977,24 @@
       m = s.match(/(?:^|\D)(1[5-9]\d{8})(\d{3})?(?:\D|$)/);
       return m ? new Date(+m[1] * 1e3) : null;
     },
+    /* Tag aus verschachtelten Ordnern im Pfad, z. B. …/2026/12/01 */
+    _pathDay(id) {
+      const m = String(id || "").match(/(20\d{2})\/(\d{1,2})\/(\d{1,2})(?:\/|$)/);
+      return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+    },
     async _folderDays() {
       const found = [];
       const walk = async (id, depth, folderDay) => {
         const node = await this._browse(id);
         for (const k of node.children || []) {
           if (k.can_expand) {
-            if (depth < 3) await walk(k.media_content_id, depth + 1, this._dayOf(k) || folderDay);
+            if (depth < 4) await walk(k.media_content_id, depth + 1, this._dayOf(k) || this._pathDay(k.media_content_id) || folderDay);
             continue;
           }
           if (!k.can_play) continue;
           let d = this._stampOf(k.title);
           if (!d && folderDay) {
-            const tm = String(k.title).match(/([0-2]\d)[-_.:h]([0-5]\d)[-_.:m]([0-5]\d)/);
+            const tm = String(k.title).match(/([0-2]\d)[-_.:h]([0-5]\d)[-_.:m]([0-5]\d)/) || String(k.title).match(/(?:^|\D)([0-2]\d)([0-5]\d)([0-5]\d)(?:\D|$)/);
             d = new Date(folderDay.getFullYear(), folderDay.getMonth(), folderDay.getDate(), tm ? +tm[1] : 0, tm ? +tm[2] : 0, tm ? +tm[3] : 0);
           }
           found.push({ k, d });
