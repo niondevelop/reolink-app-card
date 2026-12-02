@@ -2663,10 +2663,72 @@
     }
   };
 
-  // src/card/playback.js
-  var PRELOAD_MAX = 150 * 1024 * 1024;
+  // src/card/thumbnails.js
   var MAX_THUMBNAIL_REQUESTS = 3;
   var THUMBNAIL_SETTLE_MS = 150;
+  function observeThumbnails(images, load, paused) {
+    const requests = /* @__PURE__ */ new Map();
+    const queued = /* @__PURE__ */ new Set();
+    let settleTimer;
+    let disposed = false;
+    const loadQueued = () => {
+      if (disposed || paused || settleTimer) return;
+      for (const image of queued) {
+        if (requests.size >= MAX_THUMBNAIL_REQUESTS) return;
+        if (requests.has(image)) continue;
+        queued.delete(image);
+        const controller = new AbortController();
+        requests.set(image, controller);
+        load(image, controller.signal).finally(() => {
+          requests.delete(image);
+          loadQueued();
+        });
+      }
+    };
+    const schedule = () => {
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => {
+        settleTimer = null;
+        loadQueued();
+      }, THUMBNAIL_SETTLE_MS);
+    };
+    const observer = new IntersectionObserver((entries) => {
+      if (disposed) return;
+      for (const { target, isIntersecting } of entries) {
+        const request = requests.get(target);
+        if (!isIntersecting) {
+          queued.delete(target);
+          request?.abort();
+        } else if (!target.hasAttribute("src") && (!request || request.signal.aborted)) {
+          queued.add(target);
+        }
+      }
+      schedule();
+    });
+    images.forEach((image) => observer.observe(image));
+    return {
+      pause() {
+        paused = true;
+        for (const [image, request] of requests) {
+          if (!request.signal.aborted) queued.add(image);
+          request.abort();
+        }
+      },
+      resume() {
+        paused = false;
+        schedule();
+      },
+      dispose() {
+        disposed = true;
+        observer.disconnect();
+        clearTimeout(settleTimer);
+        requests.forEach((request) => request.abort());
+      }
+    };
+  }
+
+  // src/card/playback.js
+  var PRELOAD_MAX = 150 * 1024 * 1024;
   var playback_default = {
     /* Passende Aufnahme zum Zeitpunkt der Meldung suchen und abspielen */
     _pickEvent() {
@@ -2930,60 +2992,9 @@
       return Array.isArray(this._files) ? this._files.filter((f) => this._filter === "all" || f.types.includes(this._filter)) : [];
     },
     _observeThumbnails() {
-      const list = this.$("list");
-      const images = list.querySelectorAll("img[data-thumbnail]");
-      if (!images.length) return;
-      const requests = /* @__PURE__ */ new Map();
-      const queued = /* @__PURE__ */ new Set();
-      let settleTimer;
-      const loadQueued = () => {
-        if (this._thumbnailObserver !== observer || this._thumbnailHold || settleTimer) return;
-        for (const image of queued) {
-          if (requests.size >= MAX_THUMBNAIL_REQUESTS) return;
-          if (requests.has(image)) continue;
-          queued.delete(image);
-          const controller = new AbortController();
-          requests.set(image, controller);
-          this._loadThumbnail(image, controller.signal).finally(() => {
-            requests.delete(image);
-            loadQueued();
-          });
-        }
-      };
-      const schedule = () => {
-        clearTimeout(settleTimer);
-        settleTimer = setTimeout(() => {
-          settleTimer = null;
-          loadQueued();
-        }, THUMBNAIL_SETTLE_MS);
-      };
-      const observer = new IntersectionObserver((entries) => {
-        if (this._thumbnailObserver !== observer) return;
-        for (const { target, isIntersecting } of entries) {
-          const request = requests.get(target);
-          if (!isIntersecting) {
-            queued.delete(target);
-            request?.abort();
-          } else if (!target.hasAttribute("src") && (!request || request.signal.aborted)) {
-            queued.add(target);
-          }
-        }
-        schedule();
-      });
-      this._thumbnailObserver = observer;
-      this._pauseThumbnailRequests = () => {
-        for (const [image, request] of requests) {
-          if (!request.signal.aborted) queued.add(image);
-          request.abort();
-        }
-      };
-      this._resumeThumbnailRequests = schedule;
-      this._disposeThumbnailRequests = () => {
-        observer.disconnect();
-        clearTimeout(settleTimer);
-        requests.forEach((request) => request.abort());
-      };
-      images.forEach((image) => observer.observe(image));
+      const images = this.$("list").querySelectorAll("img[data-thumbnail]");
+      if (!images.length || this._thumbnailLoader) return;
+      this._thumbnailLoader = observeThumbnails(images, (image, signal) => this._loadThumbnail(image, signal), !!this._thumbnailHold);
     },
     async _loadThumbnail(image, signal) {
       try {
@@ -2996,11 +3007,8 @@
       }
     },
     _clearThumbnails() {
-      this._disposeThumbnailRequests?.();
-      this._thumbnailObserver = null;
-      this._disposeThumbnailRequests = null;
-      this._pauseThumbnailRequests = null;
-      this._resumeThumbnailRequests = null;
+      this._thumbnailLoader?.dispose();
+      this._thumbnailLoader = null;
       this.$("list").querySelectorAll("img[data-thumbnail][src]").forEach((image) => {
         URL.revokeObjectURL(image.src);
         image.removeAttribute("src");
@@ -3010,14 +3018,14 @@
     _holdThumbnails() {
       this._releaseThumbnailHold();
       const hold = this._thumbnailHold = new AbortController();
-      this._pauseThumbnailRequests?.();
+      this._thumbnailLoader?.pause();
       return hold;
     },
     _releaseThumbnailHold(hold = this._thumbnailHold) {
       if (!hold || this._thumbnailHold !== hold) return;
       hold.abort();
       this._thumbnailHold = null;
-      this._resumeThumbnailRequests?.();
+      this._thumbnailLoader?.resume();
     },
     _resumeThumbnailsAfterStart(video, hold) {
       const { signal } = hold;
