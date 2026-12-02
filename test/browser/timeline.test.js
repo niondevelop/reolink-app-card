@@ -82,6 +82,11 @@ test('Vorschaubilder: nur sichtbare Zeilen laden, beim Scrollen abbrechen', asyn
       list.scrollIntoView({ block: 'end' });
     });
     await c.page.locator('reolink-app-card img.loaded[data-thumbnail$="/0"]').waitFor({ state: 'attached', timeout: 5000 });
+    const failed = c.page.locator('reolink-app-card .item').filter({ hasText: '12:01:00' });
+    assert.ok((await c.run(() => window.__thumbs.started)).includes('/api/reolink/thumbnail/test/1'));
+    assert.equal(await failed.locator('.ei img[src]').count(), 0);
+    assert.ok(await failed.locator('.ei ha-icon').getAttribute('icon'));
+    assert.equal(await failed.locator('.ei img').evaluate((image) => getComputedStyle(image).opacity), '0');
     assert.equal(await c.run(() => window.__thumbs.aborted.length), 3);
     assert.deepEqual(c.errors, []);
   } finally { await c.close(); }
