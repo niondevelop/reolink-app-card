@@ -1784,13 +1784,17 @@
       this._autoLive();
     },
     connectedCallback() {
-      if (this._built) this._observe();
+      if (this._built) {
+        this._observe();
+        this._observeThumbnails();
+      }
       window.addEventListener("location-changed", this._onLink);
       window.addEventListener("popstate", this._onLink);
       this._onLink();
       window.addEventListener("webrtc-stream-stopped", this._onAppStop);
     },
     disconnectedCallback() {
+      if (this._built) this._clearThumbnails();
       window.removeEventListener("webrtc-stream-stopped", this._onAppStop);
       window.removeEventListener("location-changed", this._onLink);
       this._endRing(false);
@@ -2660,6 +2664,7 @@
 
   // src/card/playback.js
   var PRELOAD_MAX = 150 * 1024 * 1024;
+  var MAX_THUMBNAIL_REQUESTS = 3;
   var playback_default = {
     /* Passende Aufnahme zum Zeitpunkt der Meldung suchen und abspielen */
     _pickEvent() {
@@ -2921,6 +2926,64 @@
     },
     get _visibleFiles() {
       return Array.isArray(this._files) ? this._files.filter((f) => this._filter === "all" || f.types.includes(this._filter)) : [];
+    },
+    _observeThumbnails() {
+      const list = this.$("list");
+      const images = list.querySelectorAll("img[data-thumbnail]");
+      if (!images.length) return;
+      const requests = /* @__PURE__ */ new Map();
+      const queued = /* @__PURE__ */ new Set();
+      const loadQueued = () => {
+        if (this._thumbnailObserver !== observer) return;
+        for (const image of queued) {
+          if (requests.size >= MAX_THUMBNAIL_REQUESTS) return;
+          if (requests.has(image)) continue;
+          queued.delete(image);
+          const controller = new AbortController();
+          requests.set(image, controller);
+          this._loadThumbnail(image, controller.signal).finally(() => {
+            requests.delete(image);
+            loadQueued();
+          });
+        }
+      };
+      const observer = new IntersectionObserver((entries) => {
+        if (this._thumbnailObserver !== observer) return;
+        for (const { target, isIntersecting } of entries) {
+          const request = requests.get(target);
+          if (!isIntersecting) {
+            queued.delete(target);
+            request?.abort();
+          } else if (!target.hasAttribute("src") && (!request || request.signal.aborted)) {
+            queued.add(target);
+          }
+        }
+        loadQueued();
+      });
+      this._thumbnailObserver = observer;
+      this._thumbnailRequests = requests;
+      images.forEach((image) => observer.observe(image));
+    },
+    async _loadThumbnail(image, signal) {
+      try {
+        const response = await this._hass.fetchWithAuth(image.dataset.thumbnail, { signal });
+        if (!response.ok) return;
+        const blob = await response.blob();
+        if (signal.aborted || !blob.type.startsWith("image/")) return;
+        image.src = URL.createObjectURL(blob);
+      } catch (_) {
+      }
+    },
+    _clearThumbnails() {
+      this._thumbnailObserver?.disconnect();
+      this._thumbnailObserver = null;
+      this._thumbnailRequests?.forEach((request) => request.abort());
+      this._thumbnailRequests = null;
+      this.$("list").querySelectorAll("img[data-thumbnail][src]").forEach((image) => {
+        URL.revokeObjectURL(image.src);
+        image.removeAttribute("src");
+        image.classList.remove("loaded");
+      });
     },
     /* Aktives Videoelement: eigenes <video> oder das im HLS-Player von Home Assistant */
     _vid() {
@@ -3214,7 +3277,9 @@
       this.shadowRoot.querySelectorAll(".chip").forEach((b) => b.classList.toggle("sel", b.dataset.k === this._filter));
       const list = $("list"), bar = $("tlbar");
       const msg = (t) => {
+        this._clearThumbnails();
         list.dataset.sig = "";
+        bar.dataset.sig = "";
         list.innerHTML = `<div class="msg">${t}</div>`;
         bar.innerHTML = "";
       };
@@ -3225,10 +3290,11 @@
       if (this._files === "loading" || this._files === null) return msg(`${spin} ${this._t("loading_day")}`);
       if (this._files.error) return msg(`${this._t("error")}: ${esc(this._files.error)}`);
       const files = this._visibleFiles;
-      const sig = `${this._idx}|${this._dayIdx}|${this._filter}|${files.length}|${this._playing ? this._playing.node.media_content_id : ""}|${this._lang}`;
-      if (list.dataset.sig === sig) return;
-      list.dataset.sig = sig;
       const cur = this._playing && this._playing.node.media_content_id;
+      const sig = `${this._idx}|${this._dayIdx}|${this._filter}|${files.length}|${this._lang}`;
+      const timelineSig = `${sig}|${cur || ""}`;
+      if (bar.dataset.sig === timelineSig) return;
+      bar.dataset.sig = timelineSig;
       bar.innerHTML = files.map((f, i) => {
         const l = (f.start / 864).toFixed(3);
         const w = Math.max(0.35, f.dur / 864).toFixed(3);
@@ -3248,6 +3314,17 @@
         if (f) this._play(f);
       };
       this._updatePlayhead();
+      if (list.dataset.sig === sig) {
+        const previous = list.querySelector(".item.sel");
+        previous?.classList.remove("sel");
+        previous?.querySelector(".ep").setAttribute("icon", "mdi:play-circle-outline");
+        const selected = cur ? list.querySelector(`.item[data-i="${files.findIndex((f) => f.node.media_content_id === cur)}"]`) : null;
+        selected?.classList.add("sel");
+        selected?.querySelector(".ep").setAttribute("icon", "mdi:play-circle");
+        return;
+      }
+      list.dataset.sig = sig;
+      this._clearThumbnails();
       if (!files.length) {
         list.innerHTML = `<div class="msg">${this._t("no_filter")}</div>`;
         return;
@@ -3257,7 +3334,7 @@
         const sel = this._playing && this._playing.node.media_content_id === f.node.media_content_id;
         const d = f.dur ? `${Math.floor(f.dur / 60)}:${String(f.dur % 60).padStart(2, "0")}` : "";
         return `<button class="item${sel ? " sel" : ""}" data-i="${i}">
-        <span class="ei" style="--c:${e.color}"><ha-icon icon="${e.icon}"></ha-icon></span>
+        <span class="ei" style="--c:${e.color}"><ha-icon icon="${e.icon}"></ha-icon>${f.node.thumbnail?.startsWith("/api/reolink/thumbnail/") ? `<img alt="" data-thumbnail="${esc(f.node.thumbnail)}">` : ""}</span>
         <span class="et"><b>${esc(f.time)}</b><small>${f.types.map((t) => this._t(`evt_${t}`)).join(" · ")}</small></span>
         <span class="ed">${d}</span>
         <ha-icon class="ep" icon="${sel ? "mdi:play-circle" : "mdi:play-circle-outline"}"></ha-icon></button>`;
@@ -3265,6 +3342,10 @@
       list.querySelectorAll(".item").forEach((el) => {
         el.onclick = () => this._play(files[+el.dataset.i]);
       });
+      list.querySelectorAll("img[data-thumbnail]").forEach((image) => {
+        image.onload = () => image.classList.toggle("loaded", image.hasAttribute("src"));
+      });
+      this._observeThumbnails();
     }
   };
 
@@ -3562,6 +3643,9 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 6px; border-radius: 10px; text-align: left; }
 .item.sel { background: var(--secondary-background-color); }
 .ei { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); flex: none; }
+.ei { position: relative; }
+.ei img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; opacity: 0; }
+.ei img.loaded { opacity: 1; }
 .et { flex: 1; display: flex; flex-direction: column; } .et small { color: var(--secondary-text-color); font-size: 12px; }
 .ed { font-size: 12px; color: var(--secondary-text-color); }
 .ep { color: var(--ra); }

@@ -329,6 +329,7 @@ The accent colour comes from the CSS variable `--reolink-accent` (default `#1e8b
 
   Tap the handset to talk; the live view starts if needed and stays on while you talk. Tap the red button to hang up. If a requirement is missing, the button is greyed out and tapping it tells you why. With `talk_url`, the button opens that link instead whenever two-way audio is not available, e.g. `app://com.mcu.reolink` to open the Reolink app in the Android Companion app.
 - **Playback:** uses the media source of the Reolink integration. It starts with the low resolution, because it loads faster and saves battery; switch to **High** in the playback tab. The choice is stored in the browser and kept after reloading the card or restarting Home Assistant. The switch only appears if the camera offers both resolutions.
+- **Recording thumbnails:** when Home Assistant provides them (2026.12 or later), the event list loads thumbnails for visible clips. Clips without thumbnails keep their event icon.
 
 ## Known limitations
 

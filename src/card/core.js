@@ -297,7 +297,10 @@ export default {
   },
 
   connectedCallback() {
-    if (this._built) this._observe();
+    if (this._built) {
+      this._observe();
+      this._observeThumbnails();
+    }
     window.addEventListener('location-changed', this._onLink);
     window.addEventListener('popstate', this._onLink);
     this._onLink();
@@ -305,6 +308,7 @@ export default {
   },
 
   disconnectedCallback() {
+    if (this._built) this._clearThumbnails();
     window.removeEventListener('webrtc-stream-stopped', this._onAppStop);
     window.removeEventListener('location-changed', this._onLink);
     this._endRing(false);
