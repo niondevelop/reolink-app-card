@@ -1795,6 +1795,7 @@
     },
     disconnectedCallback() {
       if (this._built) this._clearThumbnails();
+      this._releaseThumbnailHold();
       window.removeEventListener("webrtc-stream-stopped", this._onAppStop);
       window.removeEventListener("location-changed", this._onLink);
       this._endRing(false);
@@ -2665,6 +2666,7 @@
   // src/card/playback.js
   var PRELOAD_MAX = 150 * 1024 * 1024;
   var MAX_THUMBNAIL_REQUESTS = 3;
+  var THUMBNAIL_SETTLE_MS = 150;
   var playback_default = {
     /* Passende Aufnahme zum Zeitpunkt der Meldung suchen und abspielen */
     _pickEvent() {
@@ -2933,8 +2935,9 @@
       if (!images.length) return;
       const requests = /* @__PURE__ */ new Map();
       const queued = /* @__PURE__ */ new Set();
+      let settleTimer;
       const loadQueued = () => {
-        if (this._thumbnailObserver !== observer) return;
+        if (this._thumbnailObserver !== observer || this._thumbnailHold || settleTimer) return;
         for (const image of queued) {
           if (requests.size >= MAX_THUMBNAIL_REQUESTS) return;
           if (requests.has(image)) continue;
@@ -2947,6 +2950,13 @@
           });
         }
       };
+      const schedule = () => {
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(() => {
+          settleTimer = null;
+          loadQueued();
+        }, THUMBNAIL_SETTLE_MS);
+      };
       const observer = new IntersectionObserver((entries) => {
         if (this._thumbnailObserver !== observer) return;
         for (const { target, isIntersecting } of entries) {
@@ -2958,10 +2968,21 @@
             queued.add(target);
           }
         }
-        loadQueued();
+        schedule();
       });
       this._thumbnailObserver = observer;
-      this._thumbnailRequests = requests;
+      this._pauseThumbnailRequests = () => {
+        for (const [image, request] of requests) {
+          if (!request.signal.aborted) queued.add(image);
+          request.abort();
+        }
+      };
+      this._resumeThumbnailRequests = schedule;
+      this._disposeThumbnailRequests = () => {
+        observer.disconnect();
+        clearTimeout(settleTimer);
+        requests.forEach((request) => request.abort());
+      };
       images.forEach((image) => observer.observe(image));
     },
     async _loadThumbnail(image, signal) {
@@ -2975,15 +2996,41 @@
       }
     },
     _clearThumbnails() {
-      this._thumbnailObserver?.disconnect();
+      this._disposeThumbnailRequests?.();
       this._thumbnailObserver = null;
-      this._thumbnailRequests?.forEach((request) => request.abort());
-      this._thumbnailRequests = null;
+      this._disposeThumbnailRequests = null;
+      this._pauseThumbnailRequests = null;
+      this._resumeThumbnailRequests = null;
       this.$("list").querySelectorAll("img[data-thumbnail][src]").forEach((image) => {
         URL.revokeObjectURL(image.src);
         image.removeAttribute("src");
         image.classList.remove("loaded");
       });
+    },
+    _holdThumbnails() {
+      this._releaseThumbnailHold();
+      const hold = this._thumbnailHold = new AbortController();
+      this._pauseThumbnailRequests?.();
+      return hold;
+    },
+    _releaseThumbnailHold(hold = this._thumbnailHold) {
+      if (!hold || this._thumbnailHold !== hold) return;
+      hold.abort();
+      this._thumbnailHold = null;
+      this._resumeThumbnailRequests?.();
+    },
+    _resumeThumbnailsAfterStart(video, hold) {
+      const { signal } = hold;
+      if (signal.aborted) return;
+      if (video && !video.paused && video.readyState >= 3) {
+        this._releaseThumbnailHold(hold);
+        return;
+      }
+      const release = () => this._releaseThumbnailHold(hold);
+      const timer = setTimeout(release, 1e4);
+      signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
+      video?.addEventListener("playing", release, { once: true, signal });
+      video?.addEventListener("error", release, { once: true, signal });
     },
     /* Aktives Videoelement: eigenes <video> oder das im HLS-Player von Home Assistant */
     _vid() {
@@ -3032,6 +3079,7 @@
           if (this._config.autoplay_next) this._playNext(true);
         });
         v.addEventListener("timeupdate", () => this._updatePlayhead());
+        return v;
       }
     },
     _removeHls() {
@@ -3044,6 +3092,7 @@
     async _play(file) {
       if (this._playing === file && this._dlAbort) return;
       const seq = this._playSeq = Symbol("play");
+      const hold = this._holdThumbnails();
       this._stopLive(true);
       this._resetZoom();
       this._playing = file;
@@ -3053,7 +3102,8 @@
         if (seq !== this._playSeq) return;
         this._playUrl = this._hass.hassUrl(r.url);
         if (this._needsHlsPlayer(r)) {
-          await this._playHls(this._playUrl, file);
+          const video = await this._playHls(this._playUrl, file);
+          this._resumeThumbnailsAfterStart(video, hold);
         } else {
           this._removeHls();
           const v = this.$("video");
@@ -3061,11 +3111,12 @@
           if (seq !== this._playSeq) return;
           v.src = src;
           v.playbackRate = this._speed;
+          this._resumeThumbnailsAfterStart(v, hold);
           const p = v.play();
-          if (p && p.catch) p.catch(() => {
-          });
+          if (p && p.catch) p.catch(() => this._releaseThumbnailHold(hold));
         }
       } catch (e) {
+        this._releaseThumbnailHold(hold);
         if (seq !== this._playSeq) return;
         this._playing = null;
         if (e && e.name === "AbortError") {
@@ -3201,6 +3252,7 @@
         }
       }
       this._playSeq = null;
+      this._releaseThumbnailHold();
       this._dropBlob();
       if (this.$) this.$("preload").hidden = true;
       this._removeHls();

@@ -86,3 +86,38 @@ test('Vorschaubilder: nur sichtbare Zeilen laden, beim Scrollen abbrechen', asyn
     assert.deepEqual(c.errors, []);
   } finally { await c.close(); }
 });
+
+test('Vorschaubilder: Clipstart bricht laufende Anfragen ab und hat Vorrang', async () => {
+  const c = await openCard(browser, server, {
+    config: { cameras: [{ prefix: 'garten', media_name: 'Garten' }], auto_live: false, show_hub: false },
+    hass: {
+      states: CAM_STATES, mediaCameras: ['Garten'],
+      files: FILES.map((title, i) => ({ title, thumbnail: `/api/reolink/thumbnail/test/${i}` })),
+    },
+  });
+  try {
+    await c.run(() => {
+      const hass = window.__card._hass;
+      const callWS = hass.callWS.bind(hass);
+      window.__thumbs = { started: 0, aborted: 0 };
+      hass.fetchWithAuth = (_path, { signal }) => {
+        window.__thumbs.started++;
+        return new Promise((_resolve, reject) => signal.addEventListener('abort', () => {
+          window.__thumbs.aborted++;
+          reject(signal.reason);
+        }, { once: true }));
+      };
+      hass.callWS = (args) => args.type === 'media_source/resolve_media'
+        ? new Promise((resolve) => { window.__finishResolve = () => resolve(callWS(args)); }) : callWS(args);
+    });
+    await c.click('#m-play');
+    await c.page.waitForFunction(() => window.__thumbs.started === 3);
+    await c.click('#list .item');
+    assert.deepEqual(await c.run(() => window.__thumbs), { started: 3, aborted: 3 });
+    await wait(250);
+    assert.equal(await c.run(() => window.__thumbs.started), 3);
+    await c.run(() => window.__finishResolve());
+    await c.page.waitForFunction(() => window.__thumbs.started > 3);
+    assert.deepEqual(c.errors, []);
+  } finally { await c.close(); }
+});

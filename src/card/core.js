@@ -309,6 +309,7 @@ export default {
 
   disconnectedCallback() {
     if (this._built) this._clearThumbnails();
+    this._releaseThumbnailHold();
     window.removeEventListener('webrtc-stream-stopped', this._onAppStop);
     window.removeEventListener('location-changed', this._onLink);
     this._endRing(false);
