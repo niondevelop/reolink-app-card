@@ -174,3 +174,52 @@ test('Wiedergabe aus einem lokalen Ordner (media_folder), auch für Kameras ande
   assert.deepEqual(c.errors, []);
   await c.close();
 });
+
+test('talk_app: Hörer öffnet die Reolink-App statt Gegensprechen', async () => {
+  const c = await openCard(browser, server, { hass: { states: CAM_STATES }, config: { ...ONE, cameras: [{ name: 'Garten', prefix: 'garten', talk_app: true, talk_url: 'app://com.mcu.reolink' }] } });
+  await c.run(() => { window.__links = []; window.__card._openLink = (u) => window.__links.push(u); });
+  await c.click('[data-id="talk"]');
+  await wait(200);
+  assert.deepEqual(await c.run(() => ({ links: window.__links, mic: window.__card._mic })), { links: ['app://com.mcu.reolink'], mic: 'off' });
+  await c.close();
+});
+
+test('Manuelle Aufnahme: Name und Hinweis beim Einschalten', async () => {
+  const c = await openCard(browser, server, { hass: { states: { ...CAM_STATES, 'switch.garten_manuelle_aufzeichnung': ['off', {}] } }, config: ONE });
+  const b = await c.run(() => window.__card.shadowRoot.querySelector('[data-id="rec"]').title);
+  assert.equal(b, 'Manuelle Aufnahme');
+  await c.click('[data-id="rec"]');
+  await wait(100);
+  const i = await c.info();
+  assert.match(i.toast, /bis du sie wieder ausschaltest/);
+  assert.ok((await c.rec()).calls.some((x) => x.startsWith('switch.toggle switch.garten_manuelle_aufzeichnung')));
+  await c.close();
+});
+
+test('Wiedergabe: „Reolink playback error“ in hoher Auflösung → niedrige, sonst verständlicher Hinweis', async () => {
+  const c = await openCard(browser, server, { hass: { states: CAM_STATES }, config: ONE });
+  await c.page.route('**/broken*.mp4', (r) => r.fulfill({ status: 400, contentType: 'text/plain', body: 'Reolink playback error while getting mp4: Server disconnected' }));
+  const r = await c.run(() => new Promise((res) => {
+    const k = window.__card, v = k.shadowRoot.getElementById('video');
+    k._playing = { start: 0, node: {} }; k._res = { used: 'high', low: {} };
+    k._setPlayQ = (q) => res({ q });
+    v.src = '/broken1.mp4';
+  }));
+  assert.deepEqual(r, { q: 'low' });
+  const t = await c.run(() => new Promise((res) => {
+    const k = window.__card, v = k.shadowRoot.getElementById('video');
+    k._res = { used: 'low', low: {} };
+    v.src = '/broken2.mp4';
+    setTimeout(() => res(k.shadowRoot.getElementById('toast').textContent), 1500);
+  }));
+  assert.match(t, /Verbindung beendet/);
+  await c.close();
+});
+
+test('Raster: gewählte Kamera gross (grid_focus)', async () => {
+  const c = await openCard(browser, server, { hass: { states: CAM_STATES }, config: { cameras: [{ prefix: 'garten' }, { prefix: 'eingang' }], show_hub: false, start_view: 'grid', grid_focus: true } });
+  await wait(300);
+  const r = await c.run(() => { const g = window.__card.shadowRoot.getElementById('grid'), sel = g.querySelector('.cell.sel'); return { full: Math.abs(sel.getBoundingClientRect().width - g.getBoundingClientRect().width) < 2, first: sel.getBoundingClientRect().top <= Math.min(...[...g.querySelectorAll('.cell')].map((x) => x.getBoundingClientRect().top)) }; });
+  assert.deepEqual(r, { full: true, first: true });
+  await c.close();
+});

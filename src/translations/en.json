@@ -155,7 +155,11 @@
     "lens_switch": "Other lens",
     "ptt_hold": "Hold to talk",
     "ptt_speaking": "Talking …",
-    "no_date": "No date"
+    "no_date": "No date",
+    "manual_record": "Manual recording",
+    "manual_rec_hint": "Manual recording runs until you turn it off",
+    "play_fallback_low": "High resolution recording can’t be loaded – low resolution",
+    "play_failed_hint": "Recording can’t be loaded: the camera closed the connection. Please try again later"
   },
   "editor": {
     "mode_entity": "Mode selector on top (e.g. an input_select for notifications)",
@@ -237,6 +241,8 @@
     "talk_mode": "Two-way audio",
     "talk_mode_ptt": "Hold to talk (push-to-talk)",
     "talk_mode_open": "Microphone always open (like a phone call)",
-    "media_folder": "Folder with recordings (optional, e.g. /media/kuna/front)"
+    "media_folder": "Folder with recordings (optional, e.g. /media/kuna/front)",
+    "talk_app": "Handset opens the Reolink app (e.g. battery camera on a hub)",
+    "grid_focus": "Grid: selected camera large"
   }
 }

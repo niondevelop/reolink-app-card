@@ -67,6 +67,7 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .stage.gridmode .grid { display: grid; grid-template-columns: repeat(var(--cols, 2), 1fr); gap: 2px; }
 .cell { position: relative; aspect-ratio: 16/9; background: #111; overflow: hidden; cursor: pointer; }
 .cell::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; transition: box-shadow .2s; }
+.grid.focus .cell.sel { grid-column: 1 / -1; order: -1; }
 .cell.sel::after { box-shadow: inset 0 0 0 3px var(--primary-color, #1e8bff); }
 .cell.alert::after { box-shadow: inset 0 0 0 3px #ff5b5b; }
 .cell.sel.alert::after { box-shadow: inset 0 0 0 3px #ff5b5b, inset 0 0 0 6px var(--primary-color, #1e8bff); }

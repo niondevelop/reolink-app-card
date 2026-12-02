@@ -399,7 +399,11 @@
       lens_switch: "Anderes Objektiv",
       ptt_hold: "Halten zum Sprechen",
       ptt_speaking: "Sprechen …",
-      no_date: "Ohne Datum"
+      no_date: "Ohne Datum",
+      manual_record: "Manuelle Aufnahme",
+      manual_rec_hint: "Manuelle Aufnahme läuft, bis du sie wieder ausschaltest",
+      play_fallback_low: "Aufnahme in hoher Auflösung lässt sich nicht laden – niedrige Auflösung",
+      play_failed_hint: "Aufnahme lässt sich nicht laden: Die Kamera hat die Verbindung beendet. Bitte später nochmals versuchen"
     },
     editor: {
       mode_entity: "Modus-Auswahl oben (z. B. input_select für Benachrichtigungen)",
@@ -481,7 +485,9 @@
       talk_mode: "Gegensprechen",
       talk_mode_ptt: "Gedrückt halten zum Sprechen (Push-to-Talk)",
       talk_mode_open: "Mikrofon immer offen (wie Telefon)",
-      media_folder: "Ordner mit Aufnahmen (optional, z. B. /media/kuna/vorne)"
+      media_folder: "Ordner mit Aufnahmen (optional, z. B. /media/kuna/vorne)",
+      talk_app: "Hörer öffnet die Reolink-App (z. B. Akku-Kamera am Hub)",
+      grid_focus: "Raster: gewählte Kamera gross"
     }
   };
 
@@ -643,7 +649,11 @@
       lens_switch: "Other lens",
       ptt_hold: "Hold to talk",
       ptt_speaking: "Talking …",
-      no_date: "No date"
+      no_date: "No date",
+      manual_record: "Manual recording",
+      manual_rec_hint: "Manual recording runs until you turn it off",
+      play_fallback_low: "High resolution recording can’t be loaded – low resolution",
+      play_failed_hint: "Recording can’t be loaded: the camera closed the connection. Please try again later"
     },
     editor: {
       mode_entity: "Mode selector on top (e.g. an input_select for notifications)",
@@ -725,7 +735,9 @@
       talk_mode: "Two-way audio",
       talk_mode_ptt: "Hold to talk (push-to-talk)",
       talk_mode_open: "Microphone always open (like a phone call)",
-      media_folder: "Folder with recordings (optional, e.g. /media/kuna/front)"
+      media_folder: "Folder with recordings (optional, e.g. /media/kuna/front)",
+      talk_app: "Handset opens the Reolink app (e.g. battery camera on a hub)",
+      grid_focus: "Grid: selected camera large"
     }
   };
 
@@ -887,7 +899,11 @@
       lens_switch: "Autre objectif",
       ptt_hold: "Maintenir pour parler",
       ptt_speaking: "Parole …",
-      no_date: "Sans date"
+      no_date: "Sans date",
+      manual_record: "Enregistrement manuel",
+      manual_rec_hint: "L’enregistrement manuel continue jusqu’à ce que vous l’arrêtiez",
+      play_fallback_low: "Enregistrement haute résolution impossible à charger – basse résolution",
+      play_failed_hint: "Enregistrement impossible à charger : la caméra a fermé la connexion. Réessayez plus tard"
     },
     editor: {
       mode_entity: "Sélecteur de mode en haut (p. ex. un input_select pour les notifications)",
@@ -969,7 +985,9 @@
       talk_mode: "Interphone",
       talk_mode_ptt: "Maintenir pour parler (push-to-talk)",
       talk_mode_open: "Micro toujours ouvert (comme un appel)",
-      media_folder: "Dossier des enregistrements (optionnel, p. ex. /media/kuna/avant)"
+      media_folder: "Dossier des enregistrements (optionnel, p. ex. /media/kuna/avant)",
+      talk_app: "Le combiné ouvre l’app Reolink (p. ex. caméra sur batterie au hub)",
+      grid_focus: "Grille : caméra choisie en grand"
     }
   };
 
@@ -1018,7 +1036,7 @@
   var DET = ["person", "vehicle", "animal", "motion"];
   var SPEEDS = [1, 1.5, 2, 4, 0.5];
   var BTN_DEFAULT = ["talk", "siren", "light", "rec", "snap", "ptz", "q"];
-  var BTN_LABEL = { talk: "talk", siren: "siren", light: "spotlight", rec: "record", snap: "snapshot", ptz: "ptz", q: "quality" };
+  var BTN_LABEL = { talk: "talk", siren: "siren", light: "spotlight", rec: "manual_record", snap: "snapshot", ptz: "ptz", q: "quality" };
   var DOMAIN_ICON = {
     light: "mdi:lightbulb",
     switch: "mdi:toggle-switch-variant",
@@ -1224,6 +1242,12 @@
     _talkLegacy() {
       return !!(this._cam.talk_url || this._config.talk_url);
     },
+    /* Option talk_app (Karte oder pro Kamera): Der Hörer öffnet immer die Reolink-App, z. B. bei Akku-Kameras am Home Hub,
+       bei denen Home Assistant Zwei-Wege-Audio meldet, der Ton aber nicht an der Kamera ankommt */
+    _talkApp(cam = this._cam) {
+      const v = cam && cam.talk_app !== void 0 ? cam.talk_app : this._config.talk_app;
+      return v === true;
+    },
     /* Kann die Kamera Zwei-Wege-Audio und WebRTC? (undefined = wird noch abgefragt; Antwort 1 Minute zwischengespeichert)
        Wie das Kamerafenster von Home Assistant zählt die Fähigkeit der Kamera, nicht welcher Player gerade sichtbar ist:
        solange WebRTC noch lädt, zeigt Home Assistant HLS an und schaltet das Mikrofon trotzdem auf den WebRTC-Player. */
@@ -1310,6 +1334,10 @@
     async _toggleTalk() {
       if (this._mic !== "off") {
         this._hangUp();
+        return;
+      }
+      if (this._talkApp()) {
+        this._talk();
         return;
       }
       const why = this._talkReason();
@@ -1557,7 +1585,7 @@
         const entity = c.entity || (/^camera\./.test(String(c.prefix || "")) ? c.prefix : void 0);
         const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split(".").pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, "").replace(CAM_SUFFIX, "");
         const lens = c.lens != null && c.lens !== "" && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
+        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
       });
       this._idx = 0;
       this._mode = "live";
@@ -2437,6 +2465,7 @@
       if (!this._grid) return;
       const gc = Math.round(+this._config.grid_columns);
       grid.style.setProperty("--cols", gc >= 1 && gc <= 4 ? gc : this._cams.length > 4 ? 3 : 2);
+      grid.classList.toggle("focus", this._config.grid_focus === true);
       this._cams.forEach((c, i) => {
         const cell = document.createElement("div");
         cell.className = "cell";
@@ -3048,6 +3077,10 @@
        auf die niedrige Auflösung ausweichen, an derselben Stelle weiter. Die gespeicherte Wahl bleibt. */
     _checkVideo(err) {
       const v = this.$ && this.$("video");
+      if (err && v && this._playing && !this._hls && v.error && v.error.code !== 3 && !/NO_SUPPORTED_STREAMS|DECODE|codec/i.test(v.error.message || "")) {
+        this._checkPlayError(v.getAttribute("src"));
+        return;
+      }
       if (!v || !this._playing || this._hls || !this._res || this._res.used !== "high" || !this._res.low) return;
       if (err) {
         const e = v.error;
@@ -3055,6 +3088,25 @@
       } else if (v.videoWidth > 0) return;
       this._toast({ text: this._t("hq_unsupported"), color: "#636366", icon: "mdi:video-off-outline", wrap: true });
       this._setPlayQ("low", false);
+    },
+    /* Antwort von Home Assistant ansehen: bei „Reolink playback error“ in hoher Auflösung auf die niedrige ausweichen,
+       sonst verständlich melden. Andere Fehler bleiben wie bisher still (der Player zeigt sie selbst). */
+    async _checkPlayError(url) {
+      if (!url || /^blob:/.test(url)) return;
+      const playing = this._playing;
+      let text = "";
+      try {
+        const r = await fetch(url, { headers: { Range: "bytes=0-0" }, credentials: "same-origin" });
+        if (r.ok) return;
+        text = await r.text();
+      } catch (_) {
+        return;
+      }
+      if (playing !== this._playing || !/reolink playback/i.test(text)) return;
+      if (this._res && this._res.used === "high" && this._res.low) {
+        this._toast({ text: this._t("play_fallback_low"), color: "#636366", icon: "mdi:video-off-outline", wrap: true });
+        this._setPlayQ("low", false);
+      } else this._toast({ text: this._t("play_failed_hint"), color: "#636366", icon: "mdi:alert-circle-outline", wrap: true });
     },
     /* Nach dem Wechsel der Auflösung denselben Clip an derselben Stelle weiterspielen */
     _resumeClip({ start, at }) {
@@ -3613,6 +3665,7 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .stage.gridmode .grid { display: grid; grid-template-columns: repeat(var(--cols, 2), 1fr); gap: 2px; }
 .cell { position: relative; aspect-ratio: 16/9; background: #111; overflow: hidden; cursor: pointer; }
 .cell::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; transition: box-shadow .2s; }
+.grid.focus .cell.sel { grid-column: 1 / -1; order: -1; }
 .cell.sel::after { box-shadow: inset 0 0 0 3px var(--primary-color, #1e8bff); }
 .cell.alert::after { box-shadow: inset 0 0 0 3px #ff5b5b; }
 .cell.sel.alert::after { box-shadow: inset 0 0 0 3px #ff5b5b, inset 0 0 0 6px var(--primary-color, #1e8bff); }
@@ -4014,7 +4067,9 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       const build = {
         talk: () => {
           if (this._grid) return null;
-          const active = this._mic !== "off", why = active ? null : this._talkReason();
+          const active = this._mic !== "off";
+          if (!active && this._talkApp()) return { icon: "mdi:phone", label: this._t("talk_app"), run: () => this._talk() };
+          const why = active ? null : this._talkReason();
           const legacy = why === "feature" && this._talkLegacy();
           if (active && this._ptt) {
             return {
@@ -4045,7 +4100,17 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           run: async () => this._on(siren) ? this._call("siren", "turn_off", siren) : await this._ask(this._t("siren_confirm", { name: c.name }), this._t("siren_btn"), true) && this._call("siren", "turn_on", siren)
         },
         light: () => this._st(light) && { icon: "mdi:flashlight", label: this._t("spotlight"), on: this._on(light), run: () => this._call("light", "toggle", light) },
-        rec: () => this._st(mrec) && { icon: "mdi:video-outline", label: this._t("record"), on: this._on(mrec), run: () => this._call("switch", "toggle", mrec) },
+        // Manuelle Aufnahme: läuft, bis man sie wieder ausschaltet (unabhängig von den Auslösern der Kamera)
+        rec: () => this._st(mrec) && {
+          icon: "mdi:record-rec",
+          label: this._t("manual_record"),
+          on: this._on(mrec),
+          warn: true,
+          run: () => {
+            if (!this._on(mrec)) this._toast({ text: this._t("manual_rec_hint"), color: "#ff3b30", icon: "mdi:record-rec", wrap: true });
+            this._call("switch", "toggle", mrec);
+          }
+        },
         snap: () => ({ icon: "mdi:camera-outline", label: this._t("snapshot"), run: () => this._snapshot() }),
         ptz: () => this._hasPtz() && {
           icon: "mdi:arrow-all",
@@ -4682,7 +4747,8 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             { name: "show_live_playback", selector: { boolean: {} } },
             { name: "show_controls", selector: { boolean: {} } },
             { name: "show_settings", selector: { boolean: {} } },
-            { name: "show_mode", selector: { boolean: {} } }
+            { name: "show_mode", selector: { boolean: {} } },
+            { name: "grid_focus", selector: { boolean: {} } }
           ] }
         ]),
         group("grp_scene", "mdi:shield-home-outline", [
@@ -4730,6 +4796,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         { name: "doorbell", selector: { entity: { domain: ["binary_sensor", "input_boolean", "input_button", "button", "event", "switch", "sensor"] } } },
         { name: "media_folder", selector: { text: {} } },
         { name: "talk_prepare", selector: { boolean: {} } },
+        { name: "talk_app", selector: { boolean: {} } },
         { name: "live_timeout", selector: { number: { min: 0, max: 3600, step: 30, mode: "box", unit_of_measurement: "s" } } },
         // Voreingestellter Bildausschnitt, z. B. bei Fischaugen-Objektiven
         { type: "expandable", name: "zoom_grp", flatten: true, title: L.zoom_grp, icon: "mdi:magnify-plus-outline", schema: [
@@ -4740,7 +4807,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           ] }
         ] }
       ];
-      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
+      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
       const lensField = { name: "lens", selector: { select: { mode: "dropdown", options: [{ value: "0", label: L.lens_0 }, { value: "1", label: L.lens_1 }] } } };
       const effLens = (c) => c.lens != null && c.lens !== "" ? +c.lens || 0 : lensOf(c.entity);
       const withLens = (c) => ({ ...c, lens: String(effLens(c)) });

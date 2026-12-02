@@ -70,6 +70,10 @@ export default {
 
   _talkLegacy() { return !!(this._cam.talk_url || this._config.talk_url); },
 
+  /* Option talk_app (Karte oder pro Kamera): Der Hörer öffnet immer die Reolink-App, z. B. bei Akku-Kameras am Home Hub,
+     bei denen Home Assistant Zwei-Wege-Audio meldet, der Ton aber nicht an der Kamera ankommt */
+  _talkApp(cam = this._cam) { const v = cam && cam.talk_app !== undefined ? cam.talk_app : this._config.talk_app; return v === true; },
+
   /* Kann die Kamera Zwei-Wege-Audio und WebRTC? (undefined = wird noch abgefragt; Antwort 1 Minute zwischengespeichert)
      Wie das Kamerafenster von Home Assistant zählt die Fähigkeit der Kamera, nicht welcher Player gerade sichtbar ist:
      solange WebRTC noch lädt, zeigt Home Assistant HLS an und schaltet das Mikrofon trotzdem auf den WebRTC-Player. */
@@ -154,6 +158,7 @@ export default {
 
   async _toggleTalk() {
     if (this._mic !== 'off') { this._hangUp(); return; }
+    if (this._talkApp()) { this._talk(); return; }
     const why = this._talkReason();
     if (why) {
       if (why !== 'wait') this._toast({ text: this._t(`talk_na_${why}`), color: '#636366', icon: 'mdi:phone-off', wrap: true });

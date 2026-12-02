@@ -264,6 +264,10 @@ export default {
      auf die niedrige Auflösung ausweichen, an derselben Stelle weiter. Die gespeicherte Wahl bleibt. */
   _checkVideo(err) {
     const v = this.$ && this.$('video');
+    // Ladefehler der Reolink-Integration (z. B. „Server disconnected“: die Kamera hat die Verbindung beim Herunterladen
+    // beendet). Home Assistant antwortet dann mit einem Fehler und dem Text „Reolink playback error …“.
+    if (err && v && this._playing && !this._hls && v.error && v.error.code !== 3
+      && !/NO_SUPPORTED_STREAMS|DECODE|codec/i.test(v.error.message || '')) { this._checkPlayError(v.getAttribute('src')); return; }
     if (!v || !this._playing || this._hls || !this._res || this._res.used !== 'high' || !this._res.low) return;
     if (err) {
       // Nur Codec-Fehler (Clip ohne Tonspur, Video nicht dekodierbar), keine Netzwerk- oder Ladefehler
@@ -272,6 +276,24 @@ export default {
     } else if (v.videoWidth > 0) return;
     this._toast({ text: this._t('hq_unsupported'), color: '#636366', icon: 'mdi:video-off-outline', wrap: true });
     this._setPlayQ('low', false);
+  },
+
+  /* Antwort von Home Assistant ansehen: bei „Reolink playback error“ in hoher Auflösung auf die niedrige ausweichen,
+     sonst verständlich melden. Andere Fehler bleiben wie bisher still (der Player zeigt sie selbst). */
+  async _checkPlayError(url) {
+    if (!url || /^blob:/.test(url)) return;
+    const playing = this._playing;
+    let text = '';
+    try {
+      const r = await fetch(url, { headers: { Range: 'bytes=0-0' }, credentials: 'same-origin' });
+      if (r.ok) return;
+      text = await r.text();
+    } catch (_) { return; }
+    if (playing !== this._playing || !/reolink playback/i.test(text)) return;
+    if (this._res && this._res.used === 'high' && this._res.low) {
+      this._toast({ text: this._t('play_fallback_low'), color: '#636366', icon: 'mdi:video-off-outline', wrap: true });
+      this._setPlayQ('low', false);
+    } else this._toast({ text: this._t('play_failed_hint'), color: '#636366', icon: 'mdi:alert-circle-outline', wrap: true });
   },
 
   /* Nach dem Wechsel der Auflösung denselben Clip an derselben Stelle weiterspielen */

@@ -178,6 +178,8 @@ export default {
     // Spalten: Option grid_columns (1–4), sonst automatisch (bis 4 Kameras 2, darüber 3)
     const gc = Math.round(+this._config.grid_columns);
     grid.style.setProperty('--cols', gc >= 1 && gc <= 4 ? gc : this._cams.length > 4 ? 3 : 2);
+    // Option grid_focus: die gewählte Kamera oben in voller Breite, die übrigen klein darunter
+    grid.classList.toggle('focus', this._config.grid_focus === true);
     this._cams.forEach((c, i) => {
       const cell = document.createElement('div');
       cell.className = 'cell';

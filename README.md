@@ -135,6 +135,7 @@ cameras:
 | `show_controls`           | `true`        | Show the control panel and PTZ pad under the image |
 | `show_settings`           | `true`        | Show the camera settings |
 | `start_view`              | `single`      | Start view: `single` (one camera) or `grid` (all cameras in the grid) |
+| `grid_focus`              | `false`       | Grid: the selected camera on top at full width, the others small below |
 | `grid_columns`            | auto          | Columns in the grid view (`1`–`4`). Automatic: 2, or 3 with more than four cameras |
 | `show_mode`               | `true`        | Show the mode row (your own `mode_entity` or the Reolink scene mode). The SD card usage stays |
 | `talk_prepare`            | `false`       | Prepare two-way audio: the live view opens with a silent talk channel, so talking starts at once instead of after a new connection. The channel is only open while the live view runs; the microphone is not used until you talk. Can also be set per camera |
@@ -158,6 +159,7 @@ cameras:
 | `name`       | Display name |
 | `media_name` | Name of the camera in the Reolink media source (Media → Reolink). Needed for playback if it differs from the device name |
 | `live_timeout` | Live limit of this camera in seconds (`0` = no limit), e.g. short for battery cameras |
+| `talk_app`   | `true`: the handset always opens the Reolink app for this camera (link from `talk_url`, otherwise automatic on Android). Useful when Home Assistant reports two-way audio but no sound reaches the camera (see notes). Can also be set for the whole card |
 | `talk_prepare` | Prepare two-way audio for this camera (see above), e.g. only for the doorbell |
 | `talk_url`   | Link for the talk button of this camera when two-way audio is not available |
 | `doorbell`   | What rings the bell for this camera: any binary sensor, button, switch, input or event entity. Without it, the visitor sensor of a Reolink doorbell is used if there is one. `false` turns it off |
@@ -331,7 +333,7 @@ The accent colour comes from the CSS variable `--reolink-accent` (default `#1e8b
   - Open Home Assistant over **HTTPS** (e.g. from outside via Nabu Casa or your own domain). Browsers only allow the microphone on HTTPS. Over plain HTTP the button is greyed out, unless your Companion app can send the microphone itself.
   - Allow microphone access when your browser or app asks.
 
-  Tap the handset to start the call: the live view starts if needed and the camera sound turns on until you hang up. The handset turns into a **blue talk button**: press and hold it to speak (or the space bar); while you speak the camera sound is muted, so there is no feedback. Release to listen. Hang up with the **red button to its right**. With `talk_mode: open` the microphone stays open for the whole call like a phone call instead, and the handset hangs up with one tap. **Don't hold the phone to your ear while talking**, feedback can get very loud. If a requirement is missing, the button is greyed out and tapping it tells you why. With `talk_url`, the button opens that link instead whenever two-way audio is not available, e.g. `app://com.mcu.reolink` to open the Reolink app in the Android Companion app.
+  Tap the handset to start the call: the live view starts if needed and the camera sound turns on until you hang up. The handset turns into a **blue talk button**: press and hold it to speak (or the space bar); while you speak the camera sound is muted, so there is no feedback. Release to listen. Hang up with the **red button to its right**. With `talk_mode: open` the microphone stays open for the whole call like a phone call instead, and the handset hangs up with one tap. **Don't hold the phone to your ear while talking**, feedback can get very loud. Some cameras report two-way audio in Home Assistant but no sound reaches them, e.g. battery cameras on a Home Hub whose RTSP stream has no backchannel (see [home-assistant/core#190564](https://github.com/home-assistant/core/issues/190564)). Then use `talk_app: true` to open the Reolink app from the handset. If a requirement is missing, the button is greyed out and tapping it tells you why. With `talk_url`, the button opens that link instead whenever two-way audio is not available, e.g. `app://com.mcu.reolink` to open the Reolink app in the Android Companion app.
 - **Playback:** uses the media source of the Reolink integration. It starts with the low resolution, because it loads faster and saves battery; switch to **High** in the playback tab. The choice is stored in the browser and kept after reloading the card or restarting Home Assistant. The switch only appears if the camera offers both resolutions.
 
 ## Known limitations

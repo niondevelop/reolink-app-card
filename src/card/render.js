@@ -161,7 +161,9 @@ export default {
     const build = {
       talk: () => {
         if (this._grid) return null; // Gegensprechen nur in der Einzelansicht (Ton kommt aus dem einen Player)
-        const active = this._mic !== 'off', why = active ? null : this._talkReason();
+        const active = this._mic !== 'off';
+        if (!active && this._talkApp()) return { icon: 'mdi:phone', label: this._t('talk_app'), run: () => this._talk() };
+        const why = active ? null : this._talkReason();
         const legacy = why === 'feature' && this._talkLegacy();
         // Push-to-Talk: im Gespräch wird der Hörer zum blauen Sprechknopf (gedrückt halten), aufgelegt wird rechts daneben
         if (active && this._ptt) {
@@ -177,7 +179,9 @@ export default {
         run: async () => (this._on(siren) ? this._call('siren', 'turn_off', siren)
           : ((await this._ask(this._t('siren_confirm', { name: c.name }), this._t('siren_btn'), true)) && this._call('siren', 'turn_on', siren))) },
       light: () => this._st(light) && { icon: 'mdi:flashlight', label: this._t('spotlight'), on: this._on(light), run: () => this._call('light', 'toggle', light) },
-      rec: () => this._st(mrec) && { icon: 'mdi:video-outline', label: this._t('record'), on: this._on(mrec), run: () => this._call('switch', 'toggle', mrec) },
+      // Manuelle Aufnahme: läuft, bis man sie wieder ausschaltet (unabhängig von den Auslösern der Kamera)
+      rec: () => this._st(mrec) && { icon: 'mdi:record-rec', label: this._t('manual_record'), on: this._on(mrec), warn: true,
+        run: () => { if (!this._on(mrec)) this._toast({ text: this._t('manual_rec_hint'), color: '#ff3b30', icon: 'mdi:record-rec', wrap: true }); this._call('switch', 'toggle', mrec); } },
       snap: () => ({ icon: 'mdi:camera-outline', label: this._t('snapshot'), run: () => this._snapshot() }),
       ptz: () => this._hasPtz() && { icon: 'mdi:arrow-all', label: this._t('ptz'), on: this._ptzOpen,
         run: () => { this._ptzOpen = !this._ptzOpen; this._qOpen = false; this._update(); } },

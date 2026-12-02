@@ -155,7 +155,11 @@
     "lens_switch": "Autre objectif",
     "ptt_hold": "Maintenir pour parler",
     "ptt_speaking": "Parole …",
-    "no_date": "Sans date"
+    "no_date": "Sans date",
+    "manual_record": "Enregistrement manuel",
+    "manual_rec_hint": "L’enregistrement manuel continue jusqu’à ce que vous l’arrêtiez",
+    "play_fallback_low": "Enregistrement haute résolution impossible à charger – basse résolution",
+    "play_failed_hint": "Enregistrement impossible à charger : la caméra a fermé la connexion. Réessayez plus tard"
   },
   "editor": {
     "mode_entity": "Sélecteur de mode en haut (p. ex. un input_select pour les notifications)",
@@ -237,6 +241,8 @@
     "talk_mode": "Interphone",
     "talk_mode_ptt": "Maintenir pour parler (push-to-talk)",
     "talk_mode_open": "Micro toujours ouvert (comme un appel)",
-    "media_folder": "Dossier des enregistrements (optionnel, p. ex. /media/kuna/avant)"
+    "media_folder": "Dossier des enregistrements (optionnel, p. ex. /media/kuna/avant)",
+    "talk_app": "Le combiné ouvre l’app Reolink (p. ex. caméra sur batterie au hub)",
+    "grid_focus": "Grille : caméra choisie en grand"
   }
 }

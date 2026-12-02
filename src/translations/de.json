@@ -155,7 +155,11 @@
     "lens_switch": "Anderes Objektiv",
     "ptt_hold": "Halten zum Sprechen",
     "ptt_speaking": "Sprechen …",
-    "no_date": "Ohne Datum"
+    "no_date": "Ohne Datum",
+    "manual_record": "Manuelle Aufnahme",
+    "manual_rec_hint": "Manuelle Aufnahme läuft, bis du sie wieder ausschaltest",
+    "play_fallback_low": "Aufnahme in hoher Auflösung lässt sich nicht laden – niedrige Auflösung",
+    "play_failed_hint": "Aufnahme lässt sich nicht laden: Die Kamera hat die Verbindung beendet. Bitte später nochmals versuchen"
   },
   "editor": {
     "mode_entity": "Modus-Auswahl oben (z. B. input_select für Benachrichtigungen)",
@@ -237,6 +241,8 @@
     "talk_mode": "Gegensprechen",
     "talk_mode_ptt": "Gedrückt halten zum Sprechen (Push-to-Talk)",
     "talk_mode_open": "Mikrofon immer offen (wie Telefon)",
-    "media_folder": "Ordner mit Aufnahmen (optional, z. B. /media/kuna/vorne)"
+    "media_folder": "Ordner mit Aufnahmen (optional, z. B. /media/kuna/vorne)",
+    "talk_app": "Hörer öffnet die Reolink-App (z. B. Akku-Kamera am Hub)",
+    "grid_focus": "Raster: gewählte Kamera gross"
   }
 }
