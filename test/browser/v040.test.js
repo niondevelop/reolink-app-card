@@ -275,3 +275,26 @@ test('default_view: grid ist ein zweiter Name für start_view', async () => {
   assert.equal(await c.run(() => window.__card._grid), true);
   await c.close();
 });
+
+test('Verbindungsaufbau: Hörer bleibt und pulsiert, erst danach Sprech- und Auflegeknopf; Tipp bricht ab', async () => {
+  const c = await openCard(browser, server, { hass: { states: CAM_STATES }, config: ONE });
+  await c.click('[data-id="talk"]');
+  await wait(60);
+  const conn = await c.run(() => { const r = window.__card.shadowRoot, t = r.querySelector('[data-id="talk"]');
+    return { mic: window.__card._mic, connecting: t.classList.contains('connecting'), icon: t.querySelector('ha-icon').getAttribute('icon'), hangup: !!r.querySelector('[data-id="hangup"]') }; });
+  assert.deepEqual(conn, { mic: 'connecting', connecting: true, icon: 'mdi:phone', hangup: false });
+  await wait(700);
+  const on = await c.run(() => { const r = window.__card.shadowRoot, t = r.querySelector('[data-id="talk"]');
+    return { mic: window.__card._mic, connecting: t.classList.contains('connecting'), ptt: t.classList.contains('ptt'), hangup: !!r.querySelector('[data-id="hangup"]') }; });
+  assert.deepEqual(on, { mic: 'on', connecting: false, ptt: true, hangup: true });
+  await c.click('[data-id="hangup"]');
+  await wait(100);
+  // Abbrechen während des Verbindens
+  await c.click('[data-id="talk"]');
+  await wait(60);
+  await c.click('[data-id="talk"]');
+  await wait(700);
+  assert.equal(await c.run(() => window.__card._mic), 'off');
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});

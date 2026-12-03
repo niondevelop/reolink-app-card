@@ -121,6 +121,9 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .tbn.dis { opacity: .35; }
 .pill.btn.on { background: color-mix(in srgb, var(--ra) 85%, transparent); }
 .tbn.ring { animation: ring 1.2s ease-in-out infinite; }
+/* Gegensprechen verbindet: Hörer pulsiert rot, bis die Verbindung steht */
+.tbn.big.connecting { color: #fff; border-color: transparent; animation: talkpulse 1.1s ease-in-out infinite; }
+@keyframes talkpulse { 0%, 100% { background: rgba(255,59,48,.35); box-shadow: 0 0 0 0 rgba(255,59,48,.45), 0 2px 8px rgba(0,0,0,.35); } 50% { background: #ff3b30; box-shadow: 0 0 0 9px rgba(255,59,48,0), 0 2px 8px rgba(0,0,0,.35); } }
 @keyframes ring { 50% { box-shadow: 0 0 0 7px rgba(255,59,48,.25); } }
 .talk { position: absolute; inset: 0; display: none; pointer-events: none; z-index: 3; }
 .ring { position: absolute; inset: 0; z-index: 6; display: none; flex-direction: column; justify-content: space-between; align-items: center; padding: 18px 12px 16px; color: #fff;

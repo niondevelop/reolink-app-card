@@ -3,7 +3,7 @@ import { BTN_DEFAULT, DOMAIN_ICON, EVT, Q, Q_ORDER } from '../constants.js';
 import { modeIcon } from '../entities.js';
 import { LOCALES, STR } from '../i18n.js';
 import { RAC_CSS } from '../styles.js';
-import { esc, scrollable } from '../util.js';
+import { deepFind, esc, scrollable } from '../util.js';
 import { runningChannel, setTestWanted } from '../channel.js';
 import { RAC_VERSION } from '../version.js';
 
@@ -127,6 +127,12 @@ export default {
       // Meldungen beim Vorbereiten des Sprechkanals (Option talk_prepare) sind kein Gegensprechen
       const src = e.composedPath ? e.composedPath()[0] : null;
       if (src && src.__racPrepping) return;
+      // Nach dem Abbrechen (Tipp auf den pulsierenden Hörer) kann der Player das Mikrofon noch einschalten: wieder aus
+      if (e.detail.state === 'on' && this._mic === 'off' && !this._micStream && !this._appSession) {
+        const s = deepFind(this.$('pic'), 'ha-camera-stream');
+        if (s && typeof s.toggleMicrophone === 'function') s.toggleMicrophone();
+        return;
+      }
       if (!this._appSession && !this._appMic) this._setMic(e.detail.state);
     });
     $('pic').addEventListener('stream-type-changed', (e) => { this._streamType = e.detail.type || null; this._update(); });
@@ -167,9 +173,12 @@ export default {
         if (!active && this._talkApp()) return { icon: 'mdi:phone', label: this._t('talk_app'), run: () => this._talk() };
         const why = active ? null : this._talkReason();
         const legacy = why === 'feature' && this._talkLegacy();
+        // Verbindungsaufbau: der Hörer bleibt und pulsiert rot; ein Tipp bricht ab. Erst wenn die Verbindung steht,
+        // erscheinen Sprech- und Auflegeknopf
+        if (this._mic === 'connecting') return { icon: 'mdi:phone', connecting: true, label: this._t('talk_connecting'), run: () => this._toggleTalk() };
         // Push-to-Talk: im Gespräch wird der Hörer zum blauen Sprechknopf (gedrückt halten), aufgelegt wird rechts daneben
         if (active && this._ptt) {
-          return { icon: 'mdi:microphone', ptt: true, speaking: !!this._pttDown, ring: this._mic === 'connecting',
+          return { icon: 'mdi:microphone', ptt: true, speaking: !!this._pttDown,
             label: this._t(this._pttDown ? 'ptt_speaking' : 'ptt_hold'), run: () => {} };
         }
         return { icon: active ? 'mdi:phone-hangup' : 'mdi:phone', on: active, warn: active,
@@ -598,6 +607,7 @@ export default {
       b.classList.toggle('ring', !!x.ring);
       b.classList.toggle('ptt', !!x.ptt);
       b.classList.toggle('speaking', !!x.speaking);
+      b.classList.toggle('connecting', !!x.connecting);
     });
 
     // Qualitätsmenü

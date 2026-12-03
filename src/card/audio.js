@@ -38,7 +38,7 @@ export default {
         // Nur beim Einschalten neu verbinden, und nur wenn der Player schon ohne Ton verbunden ist.
         // Ab Home Assistant 2026.12 hat der Player die Tonspur immer (erkennbar an videoElement): kein Neuaufbau nötig.
         if (!want && p && p.entityid && !('videoElement' in p)) {
-          const talking = this._mic !== 'off' && !this._appSession;
+          const talking = this._mic !== 'off' && !this._appSession && !this._talkStarting;
           await s.updateComplete;
           const id = p.entityid;
           p.entityid = undefined;
@@ -169,11 +169,13 @@ export default {
     if (!this._sound) { this._sound = true; this._talkSoundOn = true; }
     // Erst das Livebild starten (ersetzt den Player), dann das Mikrofon zuschalten
     if (!this._live) { this._expired = false; this._startLive(); }
-    if (!this._appMic) await this._applySound();
-    if (this._mic !== 'off') return;
+    // Gleich „verbindet“ zeigen (Hörer pulsiert), auch während der Ton noch eingeschaltet wird
     const req = ++this._micReq;
     this._setMic('connecting');
     if (this._appMic) { this._startAppMic(req); return; }
+    this._talkStarting = true;
+    try { await this._applySound(); } finally { this._talkStarting = false; }
+    if (req !== this._micReq) return; // inzwischen abgebrochen
     const stream = await this._findStream(req);
     if (req !== this._micReq) return;
     if (!stream) {

@@ -1219,7 +1219,7 @@
           s.muted = want;
           const p = s.shadowRoot && s.shadowRoot.querySelector("ha-web-rtc-player");
           if (!want && p && p.entityid && !("videoElement" in p)) {
-            const talking = this._mic !== "off" && !this._appSession;
+            const talking = this._mic !== "off" && !this._appSession && !this._talkStarting;
             await s.updateComplete;
             const id = p.entityid;
             p.entityid = void 0;
@@ -1365,14 +1365,19 @@
         this._expired = false;
         this._startLive();
       }
-      if (!this._appMic) await this._applySound();
-      if (this._mic !== "off") return;
       const req = ++this._micReq;
       this._setMic("connecting");
       if (this._appMic) {
         this._startAppMic(req);
         return;
       }
+      this._talkStarting = true;
+      try {
+        await this._applySound();
+      } finally {
+        this._talkStarting = false;
+      }
+      if (req !== this._micReq) return;
       const stream = await this._findStream(req);
       if (req !== this._micReq) return;
       if (!stream) {
@@ -3921,6 +3926,9 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .tbn.dis { opacity: .35; }
 .pill.btn.on { background: color-mix(in srgb, var(--ra) 85%, transparent); }
 .tbn.ring { animation: ring 1.2s ease-in-out infinite; }
+/* Gegensprechen verbindet: Hörer pulsiert rot, bis die Verbindung steht */
+.tbn.big.connecting { color: #fff; border-color: transparent; animation: talkpulse 1.1s ease-in-out infinite; }
+@keyframes talkpulse { 0%, 100% { background: rgba(255,59,48,.35); box-shadow: 0 0 0 0 rgba(255,59,48,.45), 0 2px 8px rgba(0,0,0,.35); } 50% { background: #ff3b30; box-shadow: 0 0 0 9px rgba(255,59,48,0), 0 2px 8px rgba(0,0,0,.35); } }
 @keyframes ring { 50% { box-shadow: 0 0 0 7px rgba(255,59,48,.25); } }
 .talk { position: absolute; inset: 0; display: none; pointer-events: none; z-index: 3; }
 .ring { position: absolute; inset: 0; z-index: 6; display: none; flex-direction: column; justify-content: space-between; align-items: center; padding: 18px 12px 16px; color: #fff;
@@ -4229,6 +4237,11 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("pic").addEventListener("microphone-changed", (e) => {
         const src = e.composedPath ? e.composedPath()[0] : null;
         if (src && src.__racPrepping) return;
+        if (e.detail.state === "on" && this._mic === "off" && !this._micStream && !this._appSession) {
+          const s = deepFind(this.$("pic"), "ha-camera-stream");
+          if (s && typeof s.toggleMicrophone === "function") s.toggleMicrophone();
+          return;
+        }
         if (!this._appSession && !this._appMic) this._setMic(e.detail.state);
       });
       $("pic").addEventListener("stream-type-changed", (e) => {
@@ -4280,12 +4293,12 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           if (!active && this._talkApp()) return { icon: "mdi:phone", label: this._t("talk_app"), run: () => this._talk() };
           const why = active ? null : this._talkReason();
           const legacy = why === "feature" && this._talkLegacy();
+          if (this._mic === "connecting") return { icon: "mdi:phone", connecting: true, label: this._t("talk_connecting"), run: () => this._toggleTalk() };
           if (active && this._ptt) {
             return {
               icon: "mdi:microphone",
               ptt: true,
               speaking: !!this._pttDown,
-              ring: this._mic === "connecting",
               label: this._t(this._pttDown ? "ptt_speaking" : "ptt_hold"),
               run: () => {
               }
@@ -4762,6 +4775,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         b.classList.toggle("ring", !!x.ring);
         b.classList.toggle("ptt", !!x.ptt);
         b.classList.toggle("speaking", !!x.speaking);
+        b.classList.toggle("connecting", !!x.connecting);
       });
       const qm = $("qmenu");
       qm.classList.toggle("open", this._qOpen);
