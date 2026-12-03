@@ -2,6 +2,7 @@
 import { DET, EVT, EVT_ORDER, PANEL_STORE, PLAY_Q_STORE, SPEEDS } from '../constants.js';
 import { LOCALES } from '../i18n.js';
 import { esc } from '../util.js';
+import { observeThumbnails } from './thumbnails.js';
 
 /* Höchstgröße beim Vorladen (iPhone/iPad), der ganze Clip liegt im Speicher */
 const PRELOAD_MAX = 150 * 1024 * 1024;
@@ -97,7 +98,10 @@ export default {
 
   /* Hat die Kamera Aufnahmen in Home Assistant? Direkt eingebundene Klingeln z. B. erscheinen nicht in der Reolink-Medienquelle */
   _hasPlayback(cam = this._cam) {
-    if (this._config.playback === false || cam.playback === false || this._foreign(cam)) return false;
+    if (this._config.playback === false || cam.playback === false) return false;
+    // Eigener Ordner mit Aufnahmen: auch bei Kameras anderer Hersteller
+    if (cam.media_folder) return true;
+    if (this._foreign(cam)) return false;
     if (!Array.isArray(this._mediaKids)) return true;
     return !!this._mediaNodeOf(this._mediaKids, cam);
   },
@@ -133,14 +137,24 @@ export default {
     const camIdx = this._idx;
     this._days = 'loading'; this._files = null; this._update();
     try {
+      // Aufnahmen aus einem eigenen Ordner (media_folder), z. B. heruntergeladene Clips einer anderen Kamera
+      if (this._cam.media_folder) {
+        const days = await this._folderDays();
+        if (camIdx !== this._idx) return;
+        this._res = null;
+        await this._setDays(days, opts, camIdx);
+        return;
+      }
       const camNode = await this._findCameraNode();
       if (!camNode) throw new Error(this._t('cam_not_found'));
       // Direkt eingebundene TrackMix/Duo: zweites Objektiv als eigener Eintrag „Name lens 1“
       const lens1 = this._mediaNodeOf(this._mediaKids || [], this._cam, 1);
       // Kachel für ein weiteres Objektiv (lens: 1): immer dessen Aufnahmen, ohne Umschalter zum anderen Objektiv
-      const own = this._cam.lens ? this._mediaNodeOf(this._mediaKids || [], this._cam, this._cam.lens) : null;
+      // Aufnahmen des gerade gezeigten Objektivs (Startobjektiv lens, ggf. mit dem Pfeil gewechselt)
+      const curLens = this._cam._lensNow !== undefined ? this._cam._lensNow : this._cam.lens;
+      const own = curLens ? this._mediaNodeOf(this._mediaKids || [], this._cam, curLens) : null;
       // TrackMix an Hub/NVR: kein eigener Eintrag fürs 2. Objektiv, sondern ein Tele-Ordner unter der Kamera
-      const teleOwn = !own && this._cam.lens === 1;
+      const teleOwn = !own && curLens === 1;
       const useLens1 = !own && !teleOwn && !this._lensSplit(this._cam) && this._playQ === 'tele' && lens1;
       let node = await this._browse((own || (useLens1 ? lens1 : camNode)).media_content_id);
       let kids = node.children || [];
@@ -162,23 +176,7 @@ export default {
       this._res = res;
       const days = kids.filter((k) => k.can_expand).map((k) => ({ node: k, date: this._dayOf(k) }))
         .sort((a, b) => (b.date ? b.date.getTime() : 0) - (a.date ? a.date.getTime() : 0));
-      if (camIdx !== this._idx) return;
-      this._days = days;
-      this._dayIdx = 0;
-      if (opts.day) {
-        const k = days.findIndex((d) => d.date && d.date.toDateString() === opts.day.toDateString());
-        if (k >= 0) this._dayIdx = k;
-      }
-      if (this._pendingEvent) {
-        const want = new Date(this._pendingEvent * 1000).toDateString();
-        const k = days.findIndex((d) => d.date && d.date.toDateString() === want);
-        if (k >= 0) this._dayIdx = k;
-      }
-      this._renderDays();
-      if (days.length) await this._loadFiles();
-      else this._update();
-      if (opts.resume && camIdx === this._idx) this._resumeClip(opts.resume);
-      if (this._pendingEvent && camIdx === this._idx) this._pickEvent();
+      await this._setDays(days, opts, camIdx);
     } catch (e) {
       if (camIdx !== this._idx) return;
       this._days = { error: e.message || String(e) };
@@ -186,10 +184,91 @@ export default {
     }
   },
 
+  /* ---------- Aufnahmen aus einem lokalen Ordner (Kameraoption media_folder) ----------
+     Home Assistant stellt Ordner unter /media als Medienquelle bereit („Meine Medien“). Datum und Uhrzeit eines Clips
+     kommen aus dem Dateinamen (z. B. 2026-12-01_14-30-05.mp4, 20261201_143005.mp4 oder Unix-Zeit), sonst aus dem
+     Ordnernamen (Tagesordner 2026-12-01). Clips ohne erkennbares Datum stehen unter „Ohne Datum“. */
+  _folderId(f) {
+    const s = String(f || '').trim();
+    if (/^media-source:\/\//.test(s)) return s;
+    return `media-source://media_source/local/${s.replace(/^\/?media\//, '').replace(/^\/+|\/+$/g, '')}`;
+  },
+
+  _stampOf(name) {
+    const s = String(name || '');
+    let m = s.match(/(20\d{2})[-_.]?([01]\d)[-_.]?([0-3]\d)[T _-]?([0-2]\d)[-_.:h]?([0-5]\d)[-_.:m]?([0-5]\d)/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+    m = s.match(/(?:^|\D)(1[5-9]\d{8})(\d{3})?(?:\D|$)/);
+    return m ? new Date(+m[1] * 1000) : null;
+  },
+
+  /* Tag aus verschachtelten Ordnern im Pfad, z. B. …/2026/12/01 */
+  _pathDay(id) {
+    const m = String(id || '').match(/(20\d{2})\/(\d{1,2})\/(\d{1,2})(?:\/|$)/);
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+  },
+
+  async _folderDays() {
+    const found = [];
+    const walk = async (id, depth, folderDay) => {
+      const node = await this._browse(id);
+      for (const k of node.children || []) {
+        if (k.can_expand) { if (depth < 4) await walk(k.media_content_id, depth + 1, this._dayOf(k) || this._pathDay(k.media_content_id) || folderDay); continue; }
+        if (!k.can_play) continue;
+        let d = this._stampOf(k.title);
+        if (!d && folderDay) {
+          // Uhrzeit im Dateinamen: 14-30-05, 14_30_05, 14.30.05, 14:30:05, 14h30m05 oder 143005
+          const tm = String(k.title).match(/([0-2]\d)[-_.:h]([0-5]\d)[-_.:m]([0-5]\d)/) || String(k.title).match(/(?:^|\D)([0-2]\d)([0-5]\d)([0-5]\d)(?:\D|$)/);
+          d = new Date(folderDay.getFullYear(), folderDay.getMonth(), folderDay.getDate(), tm ? +tm[1] : 0, tm ? +tm[2] : 0, tm ? +tm[3] : 0);
+        }
+        found.push({ k, d });
+      }
+    };
+    await walk(this._folderId(this._cam.media_folder), 0, null);
+    const byDay = new Map();
+    found.forEach((x) => { const key = x.d ? x.d.toDateString() : ''; if (!byDay.has(key)) byDay.set(key, []); byDay.get(key).push(x); });
+    const pad = (n) => String(n).padStart(2, '0');
+    return [...byDay.entries()].map(([key, list]) => ({
+      node: { title: key ? '' : this._t('no_date') },
+      date: key ? new Date(key) : null,
+      local: list.map(({ k, d }) => {
+        const types = EVT_ORDER.filter((t) => t !== 'other' && EVT[t].re.test(k.title));
+        return { node: k, start: d ? d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() : 0, dur: 0,
+          type: types[0] || 'other', types: types.length ? types : ['other'],
+          time: d ? `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` : String(k.title) };
+      }),
+    })).sort((a, b) => (b.date ? b.date.getTime() : -1) - (a.date ? a.date.getTime() : -1));
+  },
+
+  /* Tage übernehmen, den gewünschten Tag wählen und dessen Clips laden */
+  async _setDays(days, opts, camIdx) {
+    if (camIdx !== this._idx) return;
+    this._days = days;
+    this._dayIdx = 0;
+    if (opts.day) {
+      const k = days.findIndex((d) => d.date && d.date.toDateString() === opts.day.toDateString());
+      if (k >= 0) this._dayIdx = k;
+    }
+    if (this._pendingEvent) {
+      const want = new Date(this._pendingEvent * 1000).toDateString();
+      const k = days.findIndex((d) => d.date && d.date.toDateString() === want);
+      if (k >= 0) this._dayIdx = k;
+    }
+    this._renderDays();
+    if (days.length) await this._loadFiles();
+    else this._update();
+    if (opts.resume && camIdx === this._idx) this._resumeClip(opts.resume);
+    if (this._pendingEvent && camIdx === this._idx) this._pickEvent();
+  },
+
   /* Hohe Auflösung ohne Bild (z. B. H.265 in Chrome unter Linux: nur der Ton läuft):
      auf die niedrige Auflösung ausweichen, an derselben Stelle weiter. Die gespeicherte Wahl bleibt. */
   _checkVideo(err) {
     const v = this.$ && this.$('video');
+    // Ladefehler der Reolink-Integration (z. B. „Server disconnected“: die Kamera hat die Verbindung beim Herunterladen
+    // beendet). Home Assistant antwortet dann mit einem Fehler und dem Text „Reolink playback error …“.
+    if (err && v && this._playing && !this._hls && v.error && v.error.code !== 3
+      && !/NO_SUPPORTED_STREAMS|DECODE|codec/i.test(v.error.message || '')) { this._checkPlayError(v.getAttribute('src')); return; }
     if (!v || !this._playing || this._hls || !this._res || this._res.used !== 'high' || !this._res.low) return;
     if (err) {
       // Nur Codec-Fehler (Clip ohne Tonspur, Video nicht dekodierbar), keine Netzwerk- oder Ladefehler
@@ -198,6 +277,24 @@ export default {
     } else if (v.videoWidth > 0) return;
     this._toast({ text: this._t('hq_unsupported'), color: '#636366', icon: 'mdi:video-off-outline', wrap: true });
     this._setPlayQ('low', false);
+  },
+
+  /* Antwort von Home Assistant ansehen: bei „Reolink playback error“ in hoher Auflösung auf die niedrige ausweichen,
+     sonst verständlich melden. Andere Fehler bleiben wie bisher still (der Player zeigt sie selbst). */
+  async _checkPlayError(url) {
+    if (!url || /^blob:/.test(url)) return;
+    const playing = this._playing;
+    let text = '';
+    try {
+      const r = await fetch(url, { headers: { Range: 'bytes=0-0' }, credentials: 'same-origin' });
+      if (r.ok) return;
+      text = await r.text();
+    } catch (_) { return; }
+    if (playing !== this._playing || !/reolink playback/i.test(text)) return;
+    if (this._res && this._res.used === 'high' && this._res.low) {
+      this._toast({ text: this._t('play_fallback_low'), color: '#636366', icon: 'mdi:video-off-outline', wrap: true });
+      this._setPlayQ('low', false);
+    } else this._toast({ text: this._t('play_failed_hint'), color: '#636366', icon: 'mdi:alert-circle-outline', wrap: true });
   },
 
   /* Nach dem Wechsel der Auflösung denselben Clip an derselben Stelle weiterspielen */
@@ -223,6 +320,8 @@ export default {
   async _loadFiles() {
     const day = this._days[this._dayIdx];
     const token = (this._filesToken = Symbol());
+    // Ordner (media_folder): die Clips des Tages sind schon gelesen
+    if (day.local) { this._files = [...day.local].sort((a, b) => b.start - a.start); this._renderDays(); this._update(); return; }
     this._files = 'loading'; this._renderDays(); this._update();
     try {
       const node = await this._browse(day.node.media_content_id);
@@ -251,6 +350,61 @@ export default {
 
   get _visibleFiles() {
     return Array.isArray(this._files) ? this._files.filter((f) => this._filter === 'all' || f.types.includes(this._filter)) : [];
+  },
+
+  _observeThumbnails() {
+    const images = this.$('list').querySelectorAll('img[data-thumbnail]');
+    if (!images.length || this._thumbnailLoader) return;
+    this._thumbnailLoader = observeThumbnails(images, (image, signal) => this._loadThumbnail(image, signal), !!this._thumbnailHold);
+  },
+
+  async _loadThumbnail(image, signal) {
+    try {
+      const response = await this._hass.fetchWithAuth(image.dataset.thumbnail, { signal });
+      if (!response.ok) return;
+      const blob = await response.blob();
+      if (signal.aborted || !blob.type.startsWith('image/')) return;
+      image.src = URL.createObjectURL(blob);
+    } catch (_) { /* Bei Fehlern oder Abbruch bleibt das Ereignissymbol sichtbar. */ }
+  },
+
+  _clearThumbnails() {
+    this._thumbnailLoader?.dispose();
+    this._thumbnailLoader = null;
+    this.$('list').querySelectorAll('img[data-thumbnail][src]').forEach((image) => {
+      URL.revokeObjectURL(image.src);
+      image.removeAttribute('src');
+      image.classList.remove('loaded');
+      image.parentElement.classList.remove('thumb');
+    });
+  },
+
+  _holdThumbnails() {
+    this._releaseThumbnailHold();
+    const hold = (this._thumbnailHold = new AbortController());
+    this._thumbnailLoader?.pause();
+    return hold;
+  },
+
+  _releaseThumbnailHold(hold = this._thumbnailHold) {
+    if (!hold || this._thumbnailHold !== hold) return;
+    hold.abort();
+    this._thumbnailHold = null;
+    this._thumbnailLoader?.resume();
+  },
+
+  _resumeThumbnailsAfterStart(video, hold) {
+    const { signal } = hold;
+    if (signal.aborted) return;
+    if (video && !video.paused && video.readyState >= 3) {
+      this._releaseThumbnailHold(hold);
+      return;
+    }
+    const release = () => this._releaseThumbnailHold(hold);
+    const timer = setTimeout(release, 10000);
+    signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
+    video?.addEventListener('playing', release, { once: true, signal });
+    video?.addEventListener('error', release, { once: true, signal });
   },
 
   /* Aktives Videoelement: eigenes <video> oder das im HLS-Player von Home Assistant */
@@ -297,6 +451,7 @@ export default {
       v.addEventListener('loadedmetadata', () => { v.playbackRate = this._speed; });
       v.addEventListener('ended', () => { if (this._config.autoplay_next) this._playNext(true); });
       v.addEventListener('timeupdate', () => this._updatePlayhead());
+      return v;
     }
   },
 
@@ -310,6 +465,7 @@ export default {
     if (this._playing === file && this._dlAbort) return;
     // Jeder Aufruf hat ein eigenes Kennzeichen: ein späterer Aufruf (auch für denselben Clip) oder Beenden macht ihn ungültig
     const seq = (this._playSeq = Symbol('play'));
+    const hold = this._holdThumbnails();
     this._stopLive(true);
     this._resetZoom();
     this._playing = file;
@@ -319,7 +475,8 @@ export default {
       if (seq !== this._playSeq) return;
       this._playUrl = this._hass.hassUrl(r.url);
       if (this._needsHlsPlayer(r)) {
-        await this._playHls(this._playUrl, file);
+        const video = await this._playHls(this._playUrl, file);
+        this._resumeThumbnailsAfterStart(video, hold);
       } else {
         this._removeHls();
         const v = this.$('video');
@@ -329,10 +486,12 @@ export default {
         if (seq !== this._playSeq) return;
         v.src = src;
         v.playbackRate = this._speed;
+        this._resumeThumbnailsAfterStart(v, hold);
         const p = v.play();
-        if (p && p.catch) p.catch(() => {});
+        if (p && p.catch) p.catch(() => this._releaseThumbnailHold(hold));
       }
     } catch (e) {
+      this._releaseThumbnailHold(hold);
       if (seq !== this._playSeq) return; // inzwischen anderer Clip oder beendet (Laden abgebrochen)
       this._playing = null;
       if (e && e.name === 'AbortError') { if (this.$) this.$('preload').hidden = true; this._update(); return; }
@@ -448,6 +607,7 @@ export default {
     const v = this.$ && this._vid();
     if (v) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) { /* ignorieren */ } }
     this._playSeq = null;
+    this._releaseThumbnailHold();
     this._dropBlob();
     if (this.$) this.$('preload').hidden = true;
     this._removeHls();
@@ -515,7 +675,7 @@ export default {
     this._renderFilters();
     this.shadowRoot.querySelectorAll('.chip').forEach((b) => b.classList.toggle('sel', b.dataset.k === this._filter));
     const list = $('list'), bar = $('tlbar');
-    const msg = (t) => { list.dataset.sig = ''; list.innerHTML = `<div class="msg">${t}</div>`; bar.innerHTML = ''; };
+    const msg = (t) => { this._clearThumbnails(); list.dataset.sig = ''; bar.dataset.sig = ''; list.innerHTML = `<div class="msg">${t}</div>`; bar.innerHTML = ''; };
     const spin = '<ha-circular-progress indeterminate size="small"></ha-circular-progress>';
     if (this._days === 'loading' || this._days === null) return msg(`${spin} ${this._t('loading')}`);
     if (this._days.error) return msg(`${this._t('error')}: ${esc(this._days.error)}`);
@@ -524,11 +684,11 @@ export default {
     if (this._files.error) return msg(`${this._t('error')}: ${esc(this._files.error)}`);
 
     const files = this._visibleFiles;
-    const sig = `${this._idx}|${this._dayIdx}|${this._filter}|${files.length}|${this._playing ? this._playing.node.media_content_id : ''}|${this._lang}`;
-    if (list.dataset.sig === sig) return;
-    list.dataset.sig = sig;
-
     const cur = this._playing && this._playing.node.media_content_id;
+    const sig = `${this._idx}|${this._dayIdx}|${this._filter}|${files.length}|${this._lang}`;
+    const timelineSig = `${sig}|${cur || ''}`;
+    if (bar.dataset.sig === timelineSig) return;
+    bar.dataset.sig = timelineSig;
     bar.innerHTML = files.map((f, i) => {
       const l = (f.start / 864).toFixed(3);
       const w = Math.max(0.35, f.dur / 864).toFixed(3);
@@ -545,17 +705,36 @@ export default {
     };
     this._updatePlayhead();
 
+    // Clipwechsel behalten die Zeilen, die Scrollposition und bereits geladene Vorschaubilder.
+    if (list.dataset.sig === sig) {
+      const previous = list.querySelector('.item.sel');
+      previous?.classList.remove('sel');
+      previous?.querySelector('.ep').setAttribute('icon', 'mdi:play-circle-outline');
+      const selected = cur ? list.querySelector(`.item[data-i="${files.findIndex((f) => f.node.media_content_id === cur)}"]`) : null;
+      selected?.classList.add('sel');
+      selected?.querySelector('.ep').setAttribute('icon', 'mdi:play-circle');
+      return;
+    }
+    list.dataset.sig = sig;
+    this._clearThumbnails();
     if (!files.length) { list.innerHTML = `<div class="msg">${this._t('no_filter')}</div>`; return; }
+    // Vorschaubilder der Aufnahmen (ab Home Assistant 2026.12); Option thumbnails: false zeigt nur die Symbole
+    const thumbs = this._config.thumbnails !== false;
     list.innerHTML = files.map((f, i) => {
       const e = EVT[f.type];
       const sel = this._playing && this._playing.node.media_content_id === f.node.media_content_id;
       const d = f.dur ? `${Math.floor(f.dur / 60)}:${String(f.dur % 60).padStart(2, '0')}` : '';
       return `<button class="item${sel ? ' sel' : ''}" data-i="${i}">
-        <span class="ei" style="--c:${e.color}"><ha-icon icon="${e.icon}"></ha-icon></span>
+        <span class="ei" style="--c:${e.color}"><ha-icon icon="${e.icon}"></ha-icon>${thumbs && f.node.thumbnail?.startsWith('/api/reolink/thumbnail/') ? `<img alt="" data-thumbnail="${esc(f.node.thumbnail)}">` : ''}</span>
         <span class="et"><b>${esc(f.time)}</b><small>${f.types.map((t) => this._t(`evt_${t}`)).join(' · ')}</small></span>
         <span class="ed">${d}</span>
         <ha-icon class="ep" icon="${sel ? 'mdi:play-circle' : 'mdi:play-circle-outline'}"></ha-icon></button>`;
     }).join('');
     list.querySelectorAll('.item').forEach((el) => { el.onclick = () => this._play(files[+el.dataset.i]); });
+    list.querySelectorAll('img[data-thumbnail]').forEach((image) => {
+      // Mit Vorschaubild bleibt das farbige Ereignissymbol klein unten rechts im Bild
+      image.onload = () => { const on = image.hasAttribute('src'); image.classList.toggle('loaded', on); image.parentElement.classList.toggle('thumb', on); };
+    });
+    this._observeThumbnails();
   },
 };

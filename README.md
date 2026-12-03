@@ -49,7 +49,7 @@ A Lovelace card for Home Assistant that feels like the official Reolink app: liv
 - **Two-way audio:** talk through the camera right from the card, with a handset button and a call screen like in the Reolink app (Home Assistant Labs feature, see notes).
 - **Doorbell:** for a Reolink doorbell or any camera you use as one: when the bell is pressed, a call screen with Decline and Answer appears. Answer starts two-way audio.
 - **Pan & tilt (PTZ):** direction pad, zoom and saved positions for cameras that can move. On a TrackMix without zoom buttons, + and − use the optical zoom entity.
-- **Two lenses:** for the TrackMix, Duo and other cameras with two lenses (e.g. OMVI), the second lens (telephoto) is an extra quality level in the quality menu and in playback. To show each lens as a camera of its own, add the camera twice, the second time with `entity: camera.<…>_lens_1` (or `lens: 1`): that camera then shows the live view and recordings of the second lens. This also works for a TrackMix on a Hub/NVR. The quality level is the lighter option: with two tiles the grid runs two live streams of the device through Home Assistant (unselected tiles in “fluent”).
+- **Two lenses:** for the TrackMix, Duo and other cameras with two lenses (e.g. OMVI), the second lens (telephoto) is an extra quality level in the quality menu and in playback. The arrow in the image switches to the other lens with one tap. To show each lens as a camera of its own, add the camera twice, the second time with `entity: camera.<…>_lens_1` (or `lens: 1`): that camera then shows the live view and recordings of the second lens. This also works for a TrackMix on a Hub/NVR. The quality level is the lighter option: with two tiles the grid runs two live streams of the device through Home Assistant (unselected tiles in “fluent”).
 - **Wide screens:** on a wide card the live view keeps running and a side panel sits next to it (right or left, option `layout`; or everything below). The panel shows the **events** – tap one to play it in the image. **Settings** open as their own panel only when you want them. The panel can be collapsed and reopened with the handle at the image edge; the device remembers the choice. The control buttons sit compact under the image.
 - **Open from a notification:** a link in your push notification opens the right camera live or plays the matching recording.
 - **Control bar like the Reolink app:** talk, siren, spotlight, record, snapshot and quality (fluent, balanced, clear). The chosen quality is remembered per device.
@@ -59,6 +59,7 @@ A Lovelace card for Home Assistant that feels like the official Reolink app: liv
 - **Jump on detection:** when a camera detects a person, vehicle or animal, the card switches to it and shows the detection in the image. A notice appears only for a camera that is not on screen. This includes the zones and lines of smart detection (line crossing, intrusion, loitering …); the notice then names the zone, e.g. “Person crossline Garden detected”.
 - **All cameras at once:** grid view with every live stream. Tap a camera to select it (blue frame); the control bar, pan & tilt and the quality then apply to it. Tap it again to open it. A detection marks its tile red but doesn’t change the selection.
 - **Digital zoom:** pinch with two fingers, double-tap to zoom in, or ctrl + mouse wheel. Per camera you can also set a starting crop (`zoom`), e.g. for a fisheye lens.
+- **Picture in picture:** the button at the bottom of the live view opens the camera in a small floating window, so you can keep an eye on the front door while doing something else. From Home Assistant 2026.12 for every stream type (also MJPEG); there the card also turns the sound on without reconnecting, which makes sound and two-way audio faster.
 - **Grouped settings:** general, detection (PIR and AI sensitivity), image (brightness, contrast, saturation, sharpness), floodlight, audio & recording – with sliders and dropdowns.
 - **Playback:** day picker, event type filter (person, vehicle, animal, motion, plus doorbell, package, face and smart events when they occur), coloured 24-hour timeline (tap an empty spot to jump to the next clip; on a PC: space = pause, ←/→ = previous/next clip, shift + ←/→ = 10 s), speed (0.5× to 4×), autoplay next clip, clip download, and a **Low / High** resolution switch that is remembered on each device (independent of the live view quality).
 - **Battery warnings** for low charge and for battery temperature that is too high or too low. Tap the battery level in the image to open its history.
@@ -114,7 +115,8 @@ cameras:
 | `cameras`                 | –             | **Required.** List of cameras (see below) |
 | `audio`                   | `manual`      | Audio output: `manual` (live view starts muted, sound with the speaker button) or `auto` (sound on as soon as the live view runs; browsers only allow this after you tapped the page once) |
 | `default_quality`         | `fluent`      | Start quality: `fluent`, `balanced` or `clear` |
-| `live_timeout`            | `300`         | Seconds after which the live view pauses. `0` = no limit |
+| `live_timeout`            | `300`         | Seconds after which the live view pauses. `0` = no limit. Can also be set per camera; in the grid the shortest applies |
+| `talk_mode`               | `ptt`         | Two-way audio: `ptt` (press and hold to talk, the camera sound is muted meanwhile) or `open` (microphone open for the whole call) |
 | `auto_live`               | `true`        | Start the live view automatically when the card becomes visible |
 | `auto_switch`             | `true`        | Jump to the camera that detected something |
 | `alert_seconds`           | `8`           | How long the detection notice stays visible |
@@ -122,7 +124,7 @@ cameras:
 | `playback_preload`        | automatic     | Download recordings completely before playing. Default: only on iPhone/iPad, because iOS can't play the Reolink integration's playback URL otherwise (it doesn't support range requests). `true`/`false` forces it |
 | `autoplay_next`           | `true`        | Play the next clip when a clip ends |
 | `battery_warning`         | `20`          | Battery warning at or below this charge (%). `0` = off |
-| `temperature_warning`     | `45`          | Warning at or above this battery temperature (°C). `false` = off |
+| `temperature_warning`     | `45`          | Warning at or above this battery temperature (°C, also when Home Assistant shows °F: the value is converted). `false` = off |
 | `temperature_low_warning` | `-10`         | Warning at or below this battery temperature (°C). `false` = off |
 | `mode_entity`             | –             | Your own mode selector on top of the card, e.g. an `input_select` with “Away / Home / Night / Off” for your notification automation. Replaces the Reolink scene mode there |
 | `mode_icons`              | –             | Custom icons per option, e.g. `{ Night: mdi:weather-night }`. Without it, the card picks fitting icons for common names |
@@ -133,6 +135,9 @@ cameras:
 | `show_live_playback`      | `true`        | Show the Live / Playback switch |
 | `show_controls`           | `true`        | Show the control panel and PTZ pad under the image |
 | `show_settings`           | `true`        | Show the camera settings |
+| `start_view`              | `single`      | Start view: `single` (one camera) or `grid` (all cameras in the grid) |
+| `thumbnails`              | `true`        | Recording thumbnails in the event list (Home Assistant 2026.12 and later); the coloured event icon then sits small in the bottom right corner. `false` shows icons only |
+| `grid_focus`              | `false`       | Grid: the selected camera on top at full width, the others small below |
 | `grid_columns`            | auto          | Columns in the grid view (`1`–`4`). Automatic: 2, or 3 with more than four cameras |
 | `show_mode`               | `true`        | Show the mode row (your own `mode_entity` or the Reolink scene mode). The SD card usage stays |
 | `talk_prepare`            | `false`       | Prepare two-way audio: the live view opens with a silent talk channel, so talking starts at once instead of after a new connection. The channel is only open while the live view runs; the microphone is not used until you talk. Can also be set per camera |
@@ -155,12 +160,16 @@ cameras:
 | `prefix`     | Alternative to `entity`: the common part of the entity IDs, e.g. `front_door` for `camera.front_door_fluent` |
 | `name`       | Display name |
 | `media_name` | Name of the camera in the Reolink media source (Media → Reolink). Needed for playback if it differs from the device name |
+| `live_timeout` | Live limit of this camera in seconds (`0` = no limit), e.g. short for battery cameras |
+| `grid`       | `false`: the camera is left out of the grid view and starts no stream there (e.g. battery or solar cameras); it stays in the camera list |
+| `talk_app`   | `true`: the handset always opens the Reolink app for this camera (link from `talk_url`, otherwise automatic on Android). Useful when Home Assistant reports two-way audio but no sound reaches the camera (see notes). Can also be set for the whole card |
 | `talk_prepare` | Prepare two-way audio for this camera (see above), e.g. only for the doorbell |
 | `talk_url`   | Link for the talk button of this camera when two-way audio is not available |
 | `doorbell`   | What rings the bell for this camera: any binary sensor, button, switch, input or event entity. Without it, the visitor sensor of a Reolink doorbell is used if there is one. `false` turns it off |
-| `lens`       | Cameras with two lenses only: `1` shows the live view and recordings of the second lens. Set automatically when `entity` is a stream of the second lens (`…_lens_1`, `…_objektiv_1`). For a TrackMix on a Hub/NVR the second lens is the telephoto (telephoto stream and recordings); the high-resolution telephoto stream is only used if it is enabled in Home Assistant |
+| `lens`       | Cameras with two lenses only: `1` starts with the live view and recordings of the second lens; the arrow in the image switches to the first lens and back. Set automatically when `entity` is a stream of the second lens (`…_lens_1`, `…_objektiv_1`). For a TrackMix on a Hub/NVR the second lens is the telephoto (telephoto stream and recordings); the high-resolution telephoto stream is only used if it is enabled in Home Assistant |
 | `entities`   | Override single entities, e.g. `entities: { light: light.my_floodlight }` |
 | `playback`   | `false` hides the playback tab for this camera |
+| `media_folder` | Play recordings from a folder of your own, e.g. `/media/kuna/front` (under *Media → My media*). Also works for cameras from other makers. Date and time come from the file name (e.g. `2026-12-01_14-30-05.mp4`, `20261201_143005.mp4` or Unix time) or from day folders (`2026-12-01/…` or `2026/12/01/…`, then the time in the name is enough, e.g. `14-30-05.mp4` or `143005.mp4`); clips without a date are listed under “No date” |
 | `buttons`    | Own control panel for this camera, see [Control panel](#control-panel) |
 | `zoom`       | Start with this crop of the image, e.g. `1.5` for a fisheye lens (1 to 4). Zooming out shows the whole image |
 | `zoom_x`, `zoom_y` | Centre of the crop in % of the image width and height (default `50`) |
@@ -327,8 +336,9 @@ The accent colour comes from the CSS variable `--reolink-accent` (default `#1e8b
   - Open Home Assistant over **HTTPS** (e.g. from outside via Nabu Casa or your own domain). Browsers only allow the microphone on HTTPS. Over plain HTTP the button is greyed out, unless your Companion app can send the microphone itself.
   - Allow microphone access when your browser or app asks.
 
-  Tap the handset to talk; the live view starts if needed and stays on while you talk. Tap the red button to hang up. If a requirement is missing, the button is greyed out and tapping it tells you why. With `talk_url`, the button opens that link instead whenever two-way audio is not available, e.g. `app://com.mcu.reolink` to open the Reolink app in the Android Companion app.
+  Tap the handset to start the call: the live view starts if needed and the camera sound turns on until you hang up. The handset turns into a **blue talk button**: press and hold it to speak (or the space bar); while you speak the camera sound is muted, so there is no feedback. Release to listen. Hang up with the **red button to its right**. With `talk_mode: open` the microphone stays open for the whole call like a phone call instead, and the handset hangs up with one tap. **Don't hold the phone to your ear while talking**, feedback can get very loud. Some cameras report two-way audio in Home Assistant but no sound reaches them, e.g. battery cameras on a Home Hub whose RTSP stream has no backchannel (see [home-assistant/core#190564](https://github.com/home-assistant/core/issues/190564)). Then use `talk_app: true` to open the Reolink app from the handset. If a requirement is missing, the button is greyed out and tapping it tells you why. With `talk_url`, the button opens that link instead whenever two-way audio is not available, e.g. `app://com.mcu.reolink` to open the Reolink app in the Android Companion app.
 - **Playback:** uses the media source of the Reolink integration. It starts with the low resolution, because it loads faster and saves battery; switch to **High** in the playback tab. The choice is stored in the browser and kept after reloading the card or restarting Home Assistant. The switch only appears if the camera offers both resolutions.
+- **Recording thumbnails:** when Home Assistant provides them (2026.12 or later), the event list loads thumbnails for visible clips. Clips without thumbnails keep their event icon.
 
 ## Known limitations
 

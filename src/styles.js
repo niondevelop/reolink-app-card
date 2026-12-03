@@ -67,6 +67,7 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .stage.gridmode .grid { display: grid; grid-template-columns: repeat(var(--cols, 2), 1fr); gap: 2px; }
 .cell { position: relative; aspect-ratio: 16/9; background: #111; overflow: hidden; cursor: pointer; }
 .cell::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; transition: box-shadow .2s; }
+.grid.focus .cell.sel { grid-column: 1 / -1; order: -1; }
 .cell.sel::after { box-shadow: inset 0 0 0 3px var(--primary-color, #1e8bff); }
 .cell.alert::after { box-shadow: inset 0 0 0 3px #ff5b5b; }
 .cell.sel.alert::after { box-shadow: inset 0 0 0 3px #ff5b5b, inset 0 0 0 6px var(--primary-color, #1e8bff); }
@@ -120,6 +121,9 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .tbn.dis { opacity: .35; }
 .pill.btn.on { background: color-mix(in srgb, var(--ra) 85%, transparent); }
 .tbn.ring { animation: ring 1.2s ease-in-out infinite; }
+/* Gegensprechen verbindet: Hörer pulsiert rot, bis die Verbindung steht */
+.tbn.big.connecting { color: #fff; border-color: transparent; animation: talkpulse 1.1s ease-in-out infinite; }
+@keyframes talkpulse { 0%, 100% { background: rgba(255,59,48,.35); box-shadow: 0 0 0 0 rgba(255,59,48,.45), 0 2px 8px rgba(0,0,0,.35); } 50% { background: #ff3b30; box-shadow: 0 0 0 9px rgba(255,59,48,0), 0 2px 8px rgba(0,0,0,.35); } }
 @keyframes ring { 50% { box-shadow: 0 0 0 7px rgba(255,59,48,.25); } }
 .talk { position: absolute; inset: 0; display: none; pointer-events: none; z-index: 3; }
 .ring { position: absolute; inset: 0; z-index: 6; display: none; flex-direction: column; justify-content: space-between; align-items: center; padding: 18px 12px 16px; color: #fff;
@@ -166,6 +170,10 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .talk.lvl .tw i { transition: height .08s; height: calc(4px + var(--lvl, 0) * 8px); }
 .talk.lvl .tw i:nth-child(2), .talk.lvl .tw i:nth-child(3) { height: calc(4px + var(--lvl, 0) * 12px); }
 @keyframes tw { 50% { height: 14px; } }
+/* Push-to-Talk: im Gespräch ist der Hörer der blaue Sprechknopf (gedrückt halten), daneben rot auflegen */
+.tbn.big.ptt { background: var(--ra); color: #fff; border-color: transparent; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tbn.big.ptt.speaking { transform: scale(1.08); box-shadow: 0 0 0 calc(4px + var(--lvl, 0) * 12px) color-mix(in srgb, var(--ra) 35%, transparent), 0 2px 8px rgba(0,0,0,.35); }
+.talk.pttmode:not(.speaking) .tpill { background: rgba(0,0,0,.6); }
 .qmenu { position: absolute; right: 14px; bottom: calc(100% - 4px); min-width: 190px; padding: 6px; border-radius: 14px; background: #1f1f21; color: #f2f2f2; box-shadow: 0 8px 24px rgba(0,0,0,.4); z-index: 5; display: none; }
 .qmenu.open { display: block; }
 .qopt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border-radius: 10px; font-size: 14px; text-align: left; }
@@ -220,6 +228,11 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 6px; border-radius: 10px; text-align: left; }
 .item.sel { background: var(--secondary-background-color); }
 .ei { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); flex: none; }
+.ei { position: relative; }
+.ei img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; opacity: 0; }
+.ei img.loaded { opacity: 1; }
+/* Mit Vorschaubild: Ereignissymbol als kleines farbiges Abzeichen unten rechts */
+.ei.thumb ha-icon { position: absolute; right: -3px; bottom: -3px; z-index: 1; --mdc-icon-size: 12px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--c); color: #fff; box-shadow: 0 0 0 2px var(--card-background-color, #1c1c1e); }
 .et { flex: 1; display: flex; flex-direction: column; } .et small { color: var(--secondary-text-color); font-size: 12px; }
 .ed { font-size: 12px; color: var(--secondary-text-color); }
 .ep { color: var(--ra); }

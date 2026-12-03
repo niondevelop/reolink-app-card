@@ -35,9 +35,10 @@ export default {
         if (s.muted === want) return;
         s.muted = want;
         const p = s.shadowRoot && s.shadowRoot.querySelector('ha-web-rtc-player');
-        // Nur beim Einschalten neu verbinden, und nur wenn der Player schon ohne Ton verbunden ist
-        if (!want && p && p.entityid) {
-          const talking = this._mic !== 'off' && !this._appSession;
+        // Nur beim Einschalten neu verbinden, und nur wenn der Player schon ohne Ton verbunden ist.
+        // Ab Home Assistant 2026.12 hat der Player die Tonspur immer (erkennbar an videoElement): kein Neuaufbau nötig.
+        if (!want && p && p.entityid && !('videoElement' in p)) {
+          const talking = this._mic !== 'off' && !this._appSession && !this._talkStarting;
           await s.updateComplete;
           const id = p.entityid;
           p.entityid = undefined;
@@ -69,6 +70,10 @@ export default {
   },
 
   _talkLegacy() { return !!(this._cam.talk_url || this._config.talk_url); },
+
+  /* Option talk_app (Karte oder pro Kamera): Der Hörer öffnet immer die Reolink-App, z. B. bei Akku-Kameras am Home Hub,
+     bei denen Home Assistant Zwei-Wege-Audio meldet, der Ton aber nicht an der Kamera ankommt */
+  _talkApp(cam = this._cam) { const v = cam && cam.talk_app !== undefined ? cam.talk_app : this._config.talk_app; return v === true; },
 
   /* Kann die Kamera Zwei-Wege-Audio und WebRTC? (undefined = wird noch abgefragt; Antwort 1 Minute zwischengespeichert)
      Wie das Kamerafenster von Home Assistant zählt die Fähigkeit der Kamera, nicht welcher Player gerade sichtbar ist:
@@ -154,16 +159,23 @@ export default {
 
   async _toggleTalk() {
     if (this._mic !== 'off') { this._hangUp(); return; }
+    if (this._talkApp()) { this._talk(); return; }
     const why = this._talkReason();
     if (why) {
       if (why !== 'wait') this._toast({ text: this._t(`talk_na_${why}`), color: '#636366', icon: 'mdi:phone-off', wrap: true });
       return;
     }
+    // Gespräch mit Ton: den Ton der Kamera einschalten, beim Auflegen wieder wie vorher
+    if (!this._sound) { this._sound = true; this._talkSoundOn = true; }
     // Erst das Livebild starten (ersetzt den Player), dann das Mikrofon zuschalten
     if (!this._live) { this._expired = false; this._startLive(); }
+    // Gleich „verbindet“ zeigen (Hörer pulsiert), auch während der Ton noch eingeschaltet wird
     const req = ++this._micReq;
     this._setMic('connecting');
     if (this._appMic) { this._startAppMic(req); return; }
+    this._talkStarting = true;
+    try { await this._applySound(); } finally { this._talkStarting = false; }
+    if (req !== this._micReq) return; // inzwischen abgebrochen
     const stream = await this._findStream(req);
     if (req !== this._micReq) return;
     if (!stream) {
@@ -212,6 +224,7 @@ export default {
 
   _hangUp() {
     if (this._appSession || this._appMic) { this._micReset(); return; }
+    this._pttEnd();
     const s = this._micStream;
     this._micReq++;
     this._micStream = null;
@@ -227,8 +240,44 @@ export default {
       try { this._hass.auth.external.fireMessage({ type: 'webrtc/stream/stop', payload: { session_id: this._appSession } }); } catch (_) { /* ignorieren */ }
       this._appSession = null;
     }
+    this._pttEnd();
     this._micStream = null;
     if (this._mic && this._mic !== 'off') this._setMic('off');
+  },
+
+  /* ---------- Push-to-Talk (Option talk_mode, Standard ptt) ----------
+     Während des Gesprächs ist das Mikrofon stumm; gedrückt halten zum Sprechen, loslassen zum Zuhören.
+     Beim Sprechen ist der Ton der Kamera stumm: so kann sich nichts aufschaukeln (Rückkopplung). */
+  /* Video des Livebilds: ab Home Assistant 2026.12 über videoElement, sonst im Player suchen */
+  _liveVideo() {
+    if (!this.$) return null;
+    const s = deepFind(this.$('pic'), 'ha-camera-stream');
+    return (s && 'videoElement' in s ? s.videoElement : null) || deepFind(this.$('pic'), 'video');
+  },
+
+  get _ptt() { return this._config.talk_mode !== 'open' && !this._appSession && !this._appMic; },
+
+  _pttSet(on) {
+    this._pttDown = !!on;
+    this._pttApply();
+    if (this._built) this._update();
+  },
+
+  /* Mikrofon und Ton der Kamera passend zu „gedrückt“ bzw. „losgelassen“ schalten */
+  _pttApply() {
+    const s = this._micStream, tr = s && s.microphoneTrack;
+    const speak = !this._ptt || !!this._pttDown;
+    if (tr) tr.enabled = speak;
+    const v = this._liveVideo();
+    if (v && this._ptt) v.muted = speak || !this._sound;
+  },
+
+  /* Gespräch vorbei: Mikrofon wieder freigeben, Ton wie vorher (automatisch eingeschalteten Ton wieder aus) */
+  _pttEnd() {
+    this._pttDown = false;
+    const v = this._liveVideo();
+    if (v && this._ptt) v.muted = !this._sound;
+    if (this._talkSoundOn) { this._talkSoundOn = false; this._sound = false; this._applySound(); }
   },
 
   _setMic(state) {
@@ -239,6 +288,7 @@ export default {
     const prev = this._mic;
     this._mic = state;
     if (state === 'on' && prev !== 'on') {
+      this._pttApply();
       this._talkSince = Date.now();
       clearInterval(this._talkTick);
       this._talkTick = setInterval(() => this._talkLabel(), 1000);
@@ -255,7 +305,9 @@ export default {
     if (!l) return;
     if (this._mic === 'connecting') { l.textContent = this._t('talk_connecting'); return; }
     const sec = Math.max(0, Math.floor((Date.now() - (this._talkSince || Date.now())) / 1000));
-    l.textContent = `${this._t('talking')} · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+    // Push-to-Talk: oben steht, was zu tun ist („Halten zum Sprechen“) bzw. dass gerade gesprochen wird
+    const what = this._ptt ? this._t(this._pttDown ? 'ptt_speaking' : 'ptt_hold') : this._t('talking');
+    l.textContent = `${what} · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   },
 
   /* Pegelanzeige des eigenen Mikrofons */

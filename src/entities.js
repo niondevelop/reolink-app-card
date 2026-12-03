@@ -2,9 +2,9 @@
 
 /* Entity-Suffixe der Reolink-Integration: [deutsch, englisch, Alternativen] */
 export const ENT = {
-  cam_sd: ['camera', 'standardauflosung', 'fluent', 'fliessend'],
-  cam_bal: ['camera', 'ausgewogen', 'balanced'],
-  cam_hd: ['camera', 'hochauflosung', 'clear'],
+  cam_sd: ['camera', 'standardauflosung', 'fluent', 'fliessend', 'fliessendes'],
+  cam_bal: ['camera', 'ausgewogen', 'balanced', 'ausgewogenes'],
+  cam_hd: ['camera', 'hochauflosung', 'clear', 'klar', 'klares'],
   snap: ['camera', 'schnappschusse_in_standardauflosung', 'snapshots_fluent', 'schnappschusse_fliessend'],
   cam_tele: ['camera', 'tele_standardauflosung', 'telephoto_fluent'],
   snap_hd: ['camera', 'schnappschusse_in_hochauflosung', 'snapshots_clear'],
@@ -113,7 +113,7 @@ export function modeIcon(o) {
 
 /* Gemeinsamen Teil der Entity-IDs aus einer Kamera-Entität ableiten, z. B. camera.kamera_eingang_standardauflosung → kamera_eingang */
 /* Kameras mit zwei Objektiven (direkt eingebundene TrackMix, Duo): Streams heissen „… lens 0“ / „… lens 1“ */
-export const CAM_SUFFIX = /_(standardauflosung|ausgewogen|hochauflosung|fluent|balanced|clear|fliessend|schnappschusse_in_(standard|hoch)auflosung|schnappschusse_fliessend|snapshots_(fluent|clear|balanced))(_(lens|objektiv|linse)_\d)?$/;
+export const CAM_SUFFIX = /_(standardauflosung|ausgewogen(es)?|hochauflosung|fluent|balanced|clear|klar(es)?|fliessend(es)?|schnappschusse_in_(standard|hoch)auflosung|schnappschusse_fliessend|snapshots_(fluent|clear|balanced))(_(lens|objektiv|linse)_\d)?$/;
 
 /* Interner Schlüssel einer Kamera-Entität ohne Objektiv-Zusatz: sub_lens_0 → sub */
 export const baseKey = (tk) => String(tk || '').replace(/_lens_\d$/, '');
@@ -164,19 +164,19 @@ export function detectCameras(hass) {
   };
   // 1. Über die Namensendung (deutsche/englische Entity-IDs)
   Object.keys(hass.states).forEach((id) => {
-    const m = id.match(/^camera\.(.+)_(standardauflosung|fluent|fliessend)(_(lens|objektiv|linse)_0)?$/);
+    const m = id.match(/^camera\.(.+)_(standardauflosung|fluent|fliessend|fliessendes)(_(lens|objektiv|linse)_0)?$/);
     if (!m) return;
     const reg = hass.entities && hass.entities[id];
     if (reg && reg.platform && reg.platform !== 'reolink') return;
     add(id, m[1], String(hass.states[id].attributes.friendly_name || m[1]).replace(/\s*(Standardauflösung|Fluent)(\s+(lens|Objektiv|Linse)\s+0)?$/i, '').trim());
   });
-  // 2. Über das Geräteregister: Fluent-Stream jeder Reolink-Kamera (andere Sprachen, umbenannte IDs),
-  //    gleich ob über einen Hub/NVR oder direkt in Home Assistant eingebunden
-  Object.keys(hass.entities || {}).forEach((id) => {
+  // 2. Über das Geräteregister: zuerst der Stream „Flüssig“ jeder Reolink-Kamera (andere Sprachen, umbenannte IDs),
+  //    gleich ob über einen Hub/NVR oder direkt eingebunden; ist er deaktiviert, „Ausgewogen“ oder „Klar“
+  [['sub', 'sub_lens_0'], ['ext', 'ext_lens_0', 'main', 'main_lens_0']].forEach((keys) => Object.keys(hass.entities || {}).forEach((id) => {
     const r = hass.entities[id];
-    if (!id.startsWith('camera.') || r.platform !== 'reolink' || !['sub', 'sub_lens_0'].includes(r.translation_key) || !hass.states[id]) return;
+    if (!id.startsWith('camera.') || r.platform !== 'reolink' || !keys.includes(r.translation_key) || !hass.states[id]) return;
     add(id, prefixOf(id) || id.slice(7), String(hass.states[id].attributes.friendly_name || '').trim());
-  });
+  }));
   // 3. Kameras ohne Video-Stream, nur mit Schnappschüssen (z. B. direkt eingebundene Akku-Klingel)
   Object.keys(hass.entities || {}).forEach((id) => {
     const r = hass.entities[id];

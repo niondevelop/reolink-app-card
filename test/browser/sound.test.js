@@ -41,6 +41,10 @@ test('Ton während des Gegensprechens legt nicht auf', async () => {
   const c = await openCard(browser, server, { hass: { states: CAM_STATES } });
   await c.click('[data-id="talk"]');
   await wait(800);
+  // Der Hörer schaltet den Ton automatisch ein; aus- und wieder einschalten legt nicht auf
+  assert.equal((await c.info()).sound, true);
+  await c.click('#snd');
+  await wait(300);
   await c.click('#snd');
   await wait(1500);
   const i = await c.info();

@@ -15,12 +15,30 @@ test('Gegensprechen: Hörer an und auflegen', async () => {
   await wait(500);
   const on = await c.info();
   assert.equal(on.mic, 'on');
-  assert.match(on.talkClass, /warn/);
+  // Push-to-Talk (Standard): Hörer wird zum blauen Sprechknopf, aufgelegt wird mit dem roten Knopf daneben
+  assert.match(on.talkClass, /ptt/);
   await c.click('[data-id="talk"]');
+  await wait(100);
+  assert.equal((await c.info()).mic, 'on', 'Tippen auf den Sprechknopf legt nicht auf');
+  await c.click('[data-id="hangup"]');
   await wait(100);
   assert.equal((await c.info()).mic, 'off');
   assert.equal((await c.rec()).toggles, 2);
   assert.deepEqual(c.errors, []);
+  await c.close();
+});
+
+test('Gegensprechen mit talk_mode: open – Hörer legt auf wie ein Telefon', async () => {
+  const c = await openCard(browser, server, { hass: { states: CAM_STATES }, config: { cameras: [{ name: 'Garten', prefix: 'garten' }, { name: 'Eingang', prefix: 'eingang' }], auto_live: true, show_hub: false, talk_mode: 'open' } });
+  await c.click('[data-id="talk"]');
+  await wait(600);
+  const on = await c.info();
+  assert.equal(on.mic, 'on');
+  assert.match(on.talkClass, /warn/);
+  assert.equal(await c.run(() => !!window.__card.shadowRoot.querySelector('[data-id="hangup"]')), false);
+  await c.click('[data-id="talk"]');
+  await wait(100);
+  assert.equal((await c.info()).mic, 'off');
   await c.close();
 });
 

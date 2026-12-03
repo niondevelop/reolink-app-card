@@ -3,7 +3,7 @@ import { BTN_DEFAULT, DOMAIN_ICON, EVT, Q, Q_ORDER } from '../constants.js';
 import { modeIcon } from '../entities.js';
 import { LOCALES, STR } from '../i18n.js';
 import { RAC_CSS } from '../styles.js';
-import { esc, scrollable } from '../util.js';
+import { deepFind, esc, scrollable } from '../util.js';
 import { runningChannel, setTestWanted } from '../channel.js';
 import { RAC_VERSION } from '../version.js';
 
@@ -51,9 +51,11 @@ export default {
             <button class="pill btn" id="speed"></button>
             <button class="pill btn icon" id="next"><ha-icon icon="mdi:skip-next"></ha-icon></button>
             <button class="pill btn icon" id="dl"><ha-icon icon="mdi:download"></ha-icon></button>
+            <button class="pill btn icon" id="lens"><ha-icon icon="mdi:swap-horizontal"></ha-icon></button>
             <button class="pill btn icon" id="unzoom"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon></button>
             <button class="pill btn icon" id="snd"><ha-icon icon="mdi:volume-off"></ha-icon></button>
             <button class="pill btn icon" id="stop"><ha-icon icon="mdi:stop"></ha-icon></button>
+            <button class="pill btn icon" id="pip"><ha-icon icon="mdi:picture-in-picture-bottom-right"></ha-icon></button>
             <button class="pill btn icon" id="fs"><ha-icon icon="mdi:fullscreen"></ha-icon></button>
           </div>
         </div>
@@ -108,7 +110,9 @@ export default {
     $('next').onclick = () => this._playNext();
     $('dl').onclick = () => this._download();
     $('unzoom').onclick = () => this._unzoom();
-    $('snd').onclick = () => { this._sound = !this._sound; this._sndCheck = this._sound; this._applySound(); this._update(); };
+    $('lens').onclick = () => this._toggleLens();
+    $('pip').onclick = () => this._pip();
+    $('snd').onclick = () => { this._talkSoundOn = false; this._sound = !this._sound; this._sndCheck = this._sound; this._applySound(); this._update(); };
     // Ohne Tonspur im WebRTC-Stream einmal darauf hinweisen
     $('pic').addEventListener('streams', (e) => {
       const src = e.composedPath()[0];
@@ -123,6 +127,12 @@ export default {
       // Meldungen beim Vorbereiten des Sprechkanals (Option talk_prepare) sind kein Gegensprechen
       const src = e.composedPath ? e.composedPath()[0] : null;
       if (src && src.__racPrepping) return;
+      // Nach dem Abbrechen (Tipp auf den pulsierenden Hörer) kann der Player das Mikrofon noch einschalten: wieder aus
+      if (e.detail.state === 'on' && this._mic === 'off' && !this._micStream && !this._appSession) {
+        const s = deepFind(this.$('pic'), 'ha-camera-stream');
+        if (s && typeof s.toggleMicrophone === 'function') s.toggleMicrophone();
+        return;
+      }
       if (!this._appSession && !this._appMic) this._setMic(e.detail.state);
     });
     $('pic').addEventListener('stream-type-changed', (e) => { this._streamType = e.detail.type || null; this._update(); });
@@ -159,8 +169,18 @@ export default {
     const build = {
       talk: () => {
         if (this._grid) return null; // Gegensprechen nur in der Einzelansicht (Ton kommt aus dem einen Player)
-        const active = this._mic !== 'off', why = active ? null : this._talkReason();
+        const active = this._mic !== 'off';
+        if (!active && this._talkApp()) return { icon: 'mdi:phone', label: this._t('talk_app'), run: () => this._talk() };
+        const why = active ? null : this._talkReason();
         const legacy = why === 'feature' && this._talkLegacy();
+        // Verbindungsaufbau: der Hörer bleibt und pulsiert rot; ein Tipp bricht ab. Erst wenn die Verbindung steht,
+        // erscheinen Sprech- und Auflegeknopf
+        if (this._mic === 'connecting') return { icon: 'mdi:phone', connecting: true, label: this._t('talk_connecting'), run: () => this._toggleTalk() };
+        // Push-to-Talk: im Gespräch wird der Hörer zum blauen Sprechknopf (gedrückt halten), aufgelegt wird rechts daneben
+        if (active && this._ptt) {
+          return { icon: 'mdi:microphone', ptt: true, speaking: !!this._pttDown,
+            label: this._t(this._pttDown ? 'ptt_speaking' : 'ptt_hold'), run: () => {} };
+        }
         return { icon: active ? 'mdi:phone-hangup' : 'mdi:phone', on: active, warn: active,
           ring: this._mic === 'connecting', dis: !!why && !legacy,
           label: active ? this._t('hang_up') : legacy ? this._t('talk_app') : this._t('talk'),
@@ -170,7 +190,9 @@ export default {
         run: async () => (this._on(siren) ? this._call('siren', 'turn_off', siren)
           : ((await this._ask(this._t('siren_confirm', { name: c.name }), this._t('siren_btn'), true)) && this._call('siren', 'turn_on', siren))) },
       light: () => this._st(light) && { icon: 'mdi:flashlight', label: this._t('spotlight'), on: this._on(light), run: () => this._call('light', 'toggle', light) },
-      rec: () => this._st(mrec) && { icon: 'mdi:video-outline', label: this._t('record'), on: this._on(mrec), run: () => this._call('switch', 'toggle', mrec) },
+      // Manuelle Aufnahme: läuft, bis man sie wieder ausschaltet (unabhängig von den Auslösern der Kamera)
+      rec: () => this._st(mrec) && { icon: 'mdi:record-rec', label: this._t('manual_record'), on: this._on(mrec), warn: true,
+        run: () => { if (!this._on(mrec)) this._toast({ text: this._t('manual_rec_hint'), color: '#ff3b30', icon: 'mdi:record-rec', wrap: true }); this._call('switch', 'toggle', mrec); } },
       snap: () => ({ icon: 'mdi:camera-outline', label: this._t('snapshot'), run: () => this._snapshot() }),
       ptz: () => this._hasPtz() && { icon: 'mdi:arrow-all', label: this._t('ptz'), on: this._ptzOpen,
         run: () => { this._ptzOpen = !this._ptzOpen; this._qOpen = false; this._update(); } },
@@ -182,8 +204,20 @@ export default {
     this._btnList().list.forEach((b, i) => {
       const x = typeof b === 'string' ? (build[b] ? build[b]() : null) : this._customBtn(b);
       if (x) items.push({ ...x, id: typeof b === 'string' ? b : `x${i}` });
+      if (x && x.ptt) items.push({ id: 'hangup', icon: 'mdi:phone-hangup', on: true, warn: true, label: this._t('hang_up'), run: () => this._toggleTalk() });
     });
     return items;
+  },
+
+  /* Sprechknopf (Push-to-Talk): gedrückt halten zum Sprechen – Finger, Maus oder Leertaste/Enter */
+  _wirePtt(b) {
+    if (!b) return;
+    const up = () => { if (this._pttDown) this._pttSet(false); };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) { /* ältere Browser */ } this._pttSet(true); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => b.addEventListener(t, up));
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+    b.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); this._pttSet(true); } });
+    b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); up(); } });
   },
 
   /* Eigener Knopf für eine beliebige Entität (Licht, Schalter, Türöffner, Taster, Skript …) */
@@ -309,6 +343,8 @@ export default {
     const talking = this._mic !== 'off' && !this._grid && !playing;
     $('stage').classList.toggle('talking', talking);
     $('talk').classList.toggle('conn', this._mic === 'connecting');
+    $('talk').classList.toggle('pttmode', talking && this._ptt);
+    $('talk').classList.toggle('speaking', talking && this._ptt && !!this._pttDown);
     $('talk').classList.toggle('lvl', !!this._meterCtx);
     $('snd').style.display = this._live && !this._grid && !playing && !this._snapOnly() ? '' : 'none';
     $('snd').classList.toggle('on', this._sound);
@@ -380,6 +416,12 @@ export default {
     $('dl').style.display = playing && this._playUrl && !this._hls ? '' : 'none';
     $('dl').title = this._t('download');
     $('unzoom').title = this._t('reset_zoom');
+    $('pip').style.display = this._pipAvailable() ? '' : 'none';
+    $('pip').title = this._t('pip');
+    // Kamera mit zwei Objektiven: Pfeil zum anderen Objektiv (Stufe „Tele“/„2. Objektiv“ oder eigene Kachel)
+    const alt = this._lensAlt();
+    $('lens').style.display = alt ? '' : 'none';
+    if (alt) $('lens').title = this._t('lens_switch');
     this._applyZoom();
 
     // Modus
@@ -506,9 +548,14 @@ export default {
     this._cams.forEach((cam) => {
       const bat = this._batteryIcon(cam);
       if (bat && cfg.battery_warning > 0 && bat.v <= cfg.battery_warning && !bat.charging) warns.push({ icon: 'mdi:battery-alert-variant-outline', text: this._t('bat_low', { name: cam.name, v: bat.v }) });
-      const tmp = this._num(this._e('battery_temp', cam));
-      if (tmp !== null && cfg.temperature_warning !== false && tmp >= cfg.temperature_warning) warns.push({ icon: 'mdi:thermometer-alert', text: this._t('temp_high', { name: cam.name, v: Math.round(tmp) }) });
-      if (tmp !== null && cfg.temperature_low_warning !== false && tmp <= cfg.temperature_low_warning) warns.push({ icon: 'mdi:snowflake-alert', text: this._t('temp_low', { name: cam.name, v: Math.round(tmp) }) });
+      // Akku-Temperatur: Home Assistant zeigt sie in der eingestellten Einheit (°C oder °F). Die Warngrenzen sind in °C,
+      // darum zum Vergleich umrechnen und in der Einheit des Sensors anzeigen
+      const tId = this._e('battery_temp', cam), tmp = this._num(tId);
+      const unit = ((this._st(tId) || {}).attributes || {}).unit_of_measurement || '°C';
+      const tC = tmp === null ? null : /F/i.test(unit) ? (tmp - 32) * 5 / 9 : tmp;
+      const tv = { name: cam.name, v: tmp === null ? '' : Math.round(tmp), u: /F/i.test(unit) ? '°F' : '°C' };
+      if (tC !== null && cfg.temperature_warning !== false && tC >= cfg.temperature_warning) warns.push({ icon: 'mdi:thermometer-alert', text: this._t('temp_high', tv) });
+      if (tC !== null && cfg.temperature_low_warning !== false && tC <= cfg.temperature_low_warning) warns.push({ icon: 'mdi:snowflake-alert', text: this._t('temp_low', tv) });
     });
     // SD-Karte fast voll: eigene Karten der Kameras und die des Hubs
     const SD_FULL = 95;
@@ -533,15 +580,19 @@ export default {
     if ($('ctrls').dataset.sig !== sig) {
       $('ctrls').dataset.sig = sig;
       const btn = (x) => `<button class="tbn${x.id === 'talk' ? ' big' : ''}" data-id="${x.id}"><ha-icon></ha-icon></button>`;
-      const mid = ctrls.find((x) => x.id === 'talk'), rest = ctrls.filter((x) => x !== mid);
+      const mid = ctrls.find((x) => x.id === 'talk'), hang = ctrls.find((x) => x.id === 'hangup');
+      const rest = ctrls.filter((x) => x !== mid && x !== hang);
       // Hörer in die Mitte; ohne eigene Reihenfolge die übrigen Buttons gleichmässig links und rechts,
-      // mit eigener Reihenfolge links, was vor dem Hörer steht, und rechts, was danach kommt
-      const at = this._btnList().custom ? ctrls.indexOf(mid) : Math.ceil(rest.length / 2);
+      // mit eigener Reihenfolge links, was vor dem Hörer steht, und rechts, was danach kommt.
+      // Im Gespräch mit Push-to-Talk steht der Auflegeknopf direkt rechts neben dem Sprechknopf.
+      const at = this._btnList().custom ? ctrls.filter((x) => x !== hang).indexOf(mid) : Math.ceil(rest.length / 2);
+      if (hang) rest.splice(at, 0, hang);
       $('ctrls').classList.toggle('split', !!mid);
       $('ctrls').innerHTML = mid
         ? `<div class="side">${rest.slice(0, at).map(btn).join('')}</div>${btn(mid)}<div class="side">${rest.slice(at).map(btn).join('')}</div>`
         : ctrls.map(btn).join('');
       ctrls.forEach((x) => { $('ctrls').querySelector(`[data-id="${x.id}"]`).onclick = () => this._controls().find((y) => y.id === x.id).run(); });
+      if (mid && mid.ptt) this._wirePtt($('ctrls').querySelector('[data-id="talk"]'));
     }
     ctrls.forEach((x) => {
       const b = $('ctrls').querySelector(`[data-id="${x.id}"]`);
@@ -554,6 +605,9 @@ export default {
       b.classList.toggle('warn', !!x.on && !!x.warn);
       b.classList.toggle('dis', !!x.dis);
       b.classList.toggle('ring', !!x.ring);
+      b.classList.toggle('ptt', !!x.ptt);
+      b.classList.toggle('speaking', !!x.speaking);
+      b.classList.toggle('connecting', !!x.connecting);
     });
 
     // Qualitätsmenü

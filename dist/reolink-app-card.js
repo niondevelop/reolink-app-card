@@ -3,9 +3,9 @@
 (() => {
   // src/entities.js
   var ENT = {
-    cam_sd: ["camera", "standardauflosung", "fluent", "fliessend"],
-    cam_bal: ["camera", "ausgewogen", "balanced"],
-    cam_hd: ["camera", "hochauflosung", "clear"],
+    cam_sd: ["camera", "standardauflosung", "fluent", "fliessend", "fliessendes"],
+    cam_bal: ["camera", "ausgewogen", "balanced", "ausgewogenes"],
+    cam_hd: ["camera", "hochauflosung", "clear", "klar", "klares"],
     snap: ["camera", "schnappschusse_in_standardauflosung", "snapshots_fluent", "schnappschusse_fliessend"],
     cam_tele: ["camera", "tele_standardauflosung", "telephoto_fluent"],
     snap_hd: ["camera", "schnappschusse_in_hochauflosung", "snapshots_clear"],
@@ -156,7 +156,7 @@
     if (/^(aus|off|arr[eê]t)$|stumm|mute|deaktiv|disarm|silence/.test(s)) return "mdi:bell-off-outline";
     return "mdi:circle-medium";
   }
-  var CAM_SUFFIX = /_(standardauflosung|ausgewogen|hochauflosung|fluent|balanced|clear|fliessend|schnappschusse_in_(standard|hoch)auflosung|schnappschusse_fliessend|snapshots_(fluent|clear|balanced))(_(lens|objektiv|linse)_\d)?$/;
+  var CAM_SUFFIX = /_(standardauflosung|ausgewogen(es)?|hochauflosung|fluent|balanced|clear|klar(es)?|fliessend(es)?|schnappschusse_in_(standard|hoch)auflosung|schnappschusse_fliessend|snapshots_(fluent|clear|balanced))(_(lens|objektiv|linse)_\d)?$/;
   var baseKey = (tk) => String(tk || "").replace(/_lens_\d$/, "");
   var lensOf = (entityId) => {
     const m = String(entityId || "").match(/_(lens|objektiv|linse)_(\d)$/);
@@ -198,17 +198,17 @@
       out.push({ prefix, name, entity: id, device_id: reg ? reg.device_id : void 0 });
     };
     Object.keys(hass.states).forEach((id) => {
-      const m = id.match(/^camera\.(.+)_(standardauflosung|fluent|fliessend)(_(lens|objektiv|linse)_0)?$/);
+      const m = id.match(/^camera\.(.+)_(standardauflosung|fluent|fliessend|fliessendes)(_(lens|objektiv|linse)_0)?$/);
       if (!m) return;
       const reg = hass.entities && hass.entities[id];
       if (reg && reg.platform && reg.platform !== "reolink") return;
       add(id, m[1], String(hass.states[id].attributes.friendly_name || m[1]).replace(/\s*(Standardauflösung|Fluent)(\s+(lens|Objektiv|Linse)\s+0)?$/i, "").trim());
     });
-    Object.keys(hass.entities || {}).forEach((id) => {
+    [["sub", "sub_lens_0"], ["ext", "ext_lens_0", "main", "main_lens_0"]].forEach((keys) => Object.keys(hass.entities || {}).forEach((id) => {
       const r = hass.entities[id];
-      if (!id.startsWith("camera.") || r.platform !== "reolink" || !["sub", "sub_lens_0"].includes(r.translation_key) || !hass.states[id]) return;
+      if (!id.startsWith("camera.") || r.platform !== "reolink" || !keys.includes(r.translation_key) || !hass.states[id]) return;
       add(id, prefixOf(id) || id.slice(7), String(hass.states[id].attributes.friendly_name || "").trim());
-    });
+    }));
     Object.keys(hass.entities || {}).forEach((id) => {
       const r = hass.entities[id];
       if (!id.startsWith("camera.") || r.platform !== "reolink" || r.translation_key !== "snapshots_sub" || !hass.states[id]) return;
@@ -321,8 +321,8 @@
       reset_zoom: "Zoom zurücksetzen",
       preview_at: "Bild {time}",
       bat_low: "Akku schwach · {name} {v} %",
-      temp_high: "Akku zu warm · {name} {v} °C",
-      temp_low: "Akku zu kalt · {name} {v} °C",
+      temp_high: "Akku zu warm · {name} {v} {u}",
+      temp_low: "Akku zu kalt · {name} {v} {u}",
       sd: "SD {v} % belegt",
       scene_off: "Aus",
       scene_disarm: "Deaktiviert",
@@ -395,7 +395,17 @@
       confirm_btn: "Ausführen",
       sd_full: "SD-Karte {name} fast voll ({v} %)",
       hub: "Hub",
-      battery_history: "Verlauf des Ladestands"
+      battery_history: "Verlauf des Ladestands",
+      lens_switch: "Anderes Objektiv",
+      ptt_hold: "Halten zum Sprechen",
+      ptt_speaking: "Sprechen …",
+      no_date: "Ohne Datum",
+      manual_record: "Manuelle Aufnahme",
+      manual_rec_hint: "Manuelle Aufnahme läuft, bis du sie wieder ausschaltest",
+      play_fallback_low: "Aufnahme in hoher Auflösung lässt sich nicht laden – niedrige Auflösung",
+      play_failed_hint: "Aufnahme lässt sich nicht laden: Die Kamera hat die Verbindung beendet. Bitte später nochmals versuchen",
+      pip: "Bild im Bild",
+      pip_failed: "Bild im Bild geht hier nicht"
     },
     editor: {
       mode_entity: "Modus-Auswahl oben (z. B. input_select für Benachrichtigungen)",
@@ -416,7 +426,7 @@
       doorbell_sound: "Klingelton abspielen",
       name: "Anzeigename",
       media_name: "Name in der Medienquelle (für Wiedergabe)",
-      lens: "Objektiv",
+      lens: "Objektiv beim Start",
       lens_0: "1. Objektiv",
       lens_1: "2. Objektiv (Tele)",
       cameras: "Kameras",
@@ -470,7 +480,18 @@
       show_settings: "Einstellungen anzeigen",
       show_mode: "Modus-Zeile anzeigen",
       talk_prepare: "Gegensprechen vorbereiten (schnellerer Start, Sprechkanal offen solange live)",
-      grid_columns: "Spalten in der Rasteransicht"
+      grid_columns: "Spalten in der Rasteransicht",
+      start_view: "Startansicht",
+      start_single: "Eine Kamera",
+      start_grid: "Alle Kameras (Raster)",
+      talk_mode: "Gegensprechen",
+      talk_mode_ptt: "Gedrückt halten zum Sprechen (Push-to-Talk)",
+      talk_mode_open: "Mikrofon immer offen (wie Telefon)",
+      media_folder: "Ordner mit Aufnahmen (optional, z. B. /media/kuna/vorne)",
+      talk_app: "Hörer öffnet die Reolink-App (z. B. Akku-Kamera am Hub)",
+      grid_focus: "Raster: gewählte Kamera gross",
+      grid: "In der Rasteransicht zeigen",
+      thumbnails: "Vorschaubilder in der Ereignisliste"
     }
   };
 
@@ -554,8 +575,8 @@
       reset_zoom: "Reset zoom",
       preview_at: "Image {time}",
       bat_low: "Battery low · {name} {v} %",
-      temp_high: "Battery too hot · {name} {v} °C",
-      temp_low: "Battery too cold · {name} {v} °C",
+      temp_high: "Battery too hot · {name} {v} {u}",
+      temp_low: "Battery too cold · {name} {v} {u}",
       sd: "SD {v} % used",
       scene_off: "Off",
       scene_disarm: "Disarmed",
@@ -628,7 +649,17 @@
       confirm_btn: "Run",
       sd_full: "SD card {name} almost full ({v} %)",
       hub: "Hub",
-      battery_history: "Battery level history"
+      battery_history: "Battery level history",
+      lens_switch: "Other lens",
+      ptt_hold: "Hold to talk",
+      ptt_speaking: "Talking …",
+      no_date: "No date",
+      manual_record: "Manual recording",
+      manual_rec_hint: "Manual recording runs until you turn it off",
+      play_fallback_low: "High resolution recording can’t be loaded – low resolution",
+      play_failed_hint: "Recording can’t be loaded: the camera closed the connection. Please try again later",
+      pip: "Picture in picture",
+      pip_failed: "Picture in picture is not available here"
     },
     editor: {
       mode_entity: "Mode selector on top (e.g. an input_select for notifications)",
@@ -649,7 +680,7 @@
       doorbell_sound: "Play ring tone",
       name: "Display name",
       media_name: "Name in the media source (for playback)",
-      lens: "Lens",
+      lens: "Lens at start",
       lens_0: "First lens",
       lens_1: "Second lens (telephoto)",
       cameras: "Cameras",
@@ -703,7 +734,18 @@
       show_settings: "Show settings",
       show_mode: "Show mode row",
       talk_prepare: "Prepare two-way audio (faster start, talk channel open while live)",
-      grid_columns: "Columns in grid view"
+      grid_columns: "Columns in grid view",
+      start_view: "Start view",
+      start_single: "One camera",
+      start_grid: "All cameras (grid)",
+      talk_mode: "Two-way audio",
+      talk_mode_ptt: "Hold to talk (push-to-talk)",
+      talk_mode_open: "Microphone always open (like a phone call)",
+      media_folder: "Folder with recordings (optional, e.g. /media/kuna/front)",
+      talk_app: "Handset opens the Reolink app (e.g. battery camera on a hub)",
+      grid_focus: "Grid: selected camera large",
+      grid: "Show in grid view",
+      thumbnails: "Thumbnails in the event list"
     }
   };
 
@@ -787,8 +829,8 @@
       reset_zoom: "Réinitialiser le zoom",
       preview_at: "Image {time}",
       bat_low: "Batterie faible · {name} {v} %",
-      temp_high: "Batterie trop chaude · {name} {v} °C",
-      temp_low: "Batterie trop froide · {name} {v} °C",
+      temp_high: "Batterie trop chaude · {name} {v} {u}",
+      temp_low: "Batterie trop froide · {name} {v} {u}",
       sd: "SD {v} % utilisée",
       scene_off: "Arrêt",
       scene_disarm: "Désarmé",
@@ -861,7 +903,17 @@
       confirm_btn: "Exécuter",
       sd_full: "Carte SD {name} presque pleine ({v} %)",
       hub: "Hub",
-      battery_history: "Historique de la batterie"
+      battery_history: "Historique de la batterie",
+      lens_switch: "Autre objectif",
+      ptt_hold: "Maintenir pour parler",
+      ptt_speaking: "Parole …",
+      no_date: "Sans date",
+      manual_record: "Enregistrement manuel",
+      manual_rec_hint: "L’enregistrement manuel continue jusqu’à ce que vous l’arrêtiez",
+      play_fallback_low: "Enregistrement haute résolution impossible à charger – basse résolution",
+      play_failed_hint: "Enregistrement impossible à charger : la caméra a fermé la connexion. Réessayez plus tard",
+      pip: "Image dans l’image",
+      pip_failed: "Image dans l’image indisponible ici"
     },
     editor: {
       mode_entity: "Sélecteur de mode en haut (p. ex. un input_select pour les notifications)",
@@ -882,7 +934,7 @@
       doorbell_sound: "Jouer une sonnerie",
       name: "Nom affiché",
       media_name: "Nom dans la source multimédia (pour la lecture)",
-      lens: "Objectif",
+      lens: "Objectif au démarrage",
       lens_0: "1er objectif",
       lens_1: "2e objectif (télé)",
       cameras: "Caméras",
@@ -936,7 +988,18 @@
       show_settings: "Afficher les réglages",
       show_mode: "Afficher la ligne de mode",
       talk_prepare: "Préparer l’interphone (démarrage rapide, canal ouvert pendant le direct)",
-      grid_columns: "Colonnes de la vue grille"
+      grid_columns: "Colonnes de la vue grille",
+      start_view: "Vue au démarrage",
+      start_single: "Une caméra",
+      start_grid: "Toutes les caméras (grille)",
+      talk_mode: "Interphone",
+      talk_mode_ptt: "Maintenir pour parler (push-to-talk)",
+      talk_mode_open: "Micro toujours ouvert (comme un appel)",
+      media_folder: "Dossier des enregistrements (optionnel, p. ex. /media/kuna/avant)",
+      talk_app: "Le combiné ouvre l’app Reolink (p. ex. caméra sur batterie au hub)",
+      grid_focus: "Grille : caméra choisie en grand",
+      grid: "Afficher dans la grille",
+      thumbnails: "Miniatures dans la liste des événements"
     }
   };
 
@@ -985,7 +1048,7 @@
   var DET = ["person", "vehicle", "animal", "motion"];
   var SPEEDS = [1, 1.5, 2, 4, 0.5];
   var BTN_DEFAULT = ["talk", "siren", "light", "rec", "snap", "ptz", "q"];
-  var BTN_LABEL = { talk: "talk", siren: "siren", light: "spotlight", rec: "record", snap: "snapshot", ptz: "ptz", q: "quality" };
+  var BTN_LABEL = { talk: "talk", siren: "siren", light: "spotlight", rec: "manual_record", snap: "snapshot", ptz: "ptz", q: "quality" };
   var DOMAIN_ICON = {
     light: "mdi:lightbulb",
     switch: "mdi:toggle-switch-variant",
@@ -1155,8 +1218,8 @@
           if (s.muted === want) return;
           s.muted = want;
           const p = s.shadowRoot && s.shadowRoot.querySelector("ha-web-rtc-player");
-          if (!want && p && p.entityid) {
-            const talking = this._mic !== "off" && !this._appSession;
+          if (!want && p && p.entityid && !("videoElement" in p)) {
+            const talking = this._mic !== "off" && !this._appSession && !this._talkStarting;
             await s.updateComplete;
             const id = p.entityid;
             p.entityid = void 0;
@@ -1190,6 +1253,12 @@
     },
     _talkLegacy() {
       return !!(this._cam.talk_url || this._config.talk_url);
+    },
+    /* Option talk_app (Karte oder pro Kamera): Der Hörer öffnet immer die Reolink-App, z. B. bei Akku-Kameras am Home Hub,
+       bei denen Home Assistant Zwei-Wege-Audio meldet, der Ton aber nicht an der Kamera ankommt */
+    _talkApp(cam = this._cam) {
+      const v = cam && cam.talk_app !== void 0 ? cam.talk_app : this._config.talk_app;
+      return v === true;
     },
     /* Kann die Kamera Zwei-Wege-Audio und WebRTC? (undefined = wird noch abgefragt; Antwort 1 Minute zwischengespeichert)
        Wie das Kamerafenster von Home Assistant zählt die Fähigkeit der Kamera, nicht welcher Player gerade sichtbar ist:
@@ -1279,10 +1348,18 @@
         this._hangUp();
         return;
       }
+      if (this._talkApp()) {
+        this._talk();
+        return;
+      }
       const why = this._talkReason();
       if (why) {
         if (why !== "wait") this._toast({ text: this._t(`talk_na_${why}`), color: "#636366", icon: "mdi:phone-off", wrap: true });
         return;
+      }
+      if (!this._sound) {
+        this._sound = true;
+        this._talkSoundOn = true;
       }
       if (!this._live) {
         this._expired = false;
@@ -1294,6 +1371,13 @@
         this._startAppMic(req);
         return;
       }
+      this._talkStarting = true;
+      try {
+        await this._applySound();
+      } finally {
+        this._talkStarting = false;
+      }
+      if (req !== this._micReq) return;
       const stream = await this._findStream(req);
       if (req !== this._micReq) return;
       if (!stream) {
@@ -1344,6 +1428,7 @@
         this._micReset();
         return;
       }
+      this._pttEnd();
       const s = this._micStream;
       this._micReq++;
       this._micStream = null;
@@ -1361,8 +1446,45 @@
         }
         this._appSession = null;
       }
+      this._pttEnd();
       this._micStream = null;
       if (this._mic && this._mic !== "off") this._setMic("off");
+    },
+    /* ---------- Push-to-Talk (Option talk_mode, Standard ptt) ----------
+       Während des Gesprächs ist das Mikrofon stumm; gedrückt halten zum Sprechen, loslassen zum Zuhören.
+       Beim Sprechen ist der Ton der Kamera stumm: so kann sich nichts aufschaukeln (Rückkopplung). */
+    /* Video des Livebilds: ab Home Assistant 2026.12 über videoElement, sonst im Player suchen */
+    _liveVideo() {
+      if (!this.$) return null;
+      const s = deepFind(this.$("pic"), "ha-camera-stream");
+      return (s && "videoElement" in s ? s.videoElement : null) || deepFind(this.$("pic"), "video");
+    },
+    get _ptt() {
+      return this._config.talk_mode !== "open" && !this._appSession && !this._appMic;
+    },
+    _pttSet(on) {
+      this._pttDown = !!on;
+      this._pttApply();
+      if (this._built) this._update();
+    },
+    /* Mikrofon und Ton der Kamera passend zu „gedrückt“ bzw. „losgelassen“ schalten */
+    _pttApply() {
+      const s = this._micStream, tr = s && s.microphoneTrack;
+      const speak = !this._ptt || !!this._pttDown;
+      if (tr) tr.enabled = speak;
+      const v = this._liveVideo();
+      if (v && this._ptt) v.muted = speak || !this._sound;
+    },
+    /* Gespräch vorbei: Mikrofon wieder freigeben, Ton wie vorher (automatisch eingeschalteten Ton wieder aus) */
+    _pttEnd() {
+      this._pttDown = false;
+      const v = this._liveVideo();
+      if (v && this._ptt) v.muted = !this._sound;
+      if (this._talkSoundOn) {
+        this._talkSoundOn = false;
+        this._sound = false;
+        this._applySound();
+      }
     },
     _setMic(state) {
       if (state === "denied") {
@@ -1372,6 +1494,7 @@
       const prev = this._mic;
       this._mic = state;
       if (state === "on" && prev !== "on") {
+        this._pttApply();
         this._talkSince = Date.now();
         clearInterval(this._talkTick);
         this._talkTick = setInterval(() => this._talkLabel(), 1e3);
@@ -1390,7 +1513,8 @@
         return;
       }
       const sec = Math.max(0, Math.floor((Date.now() - (this._talkSince || Date.now())) / 1e3));
-      l.textContent = `${this._t("talking")} · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+      const what = this._ptt ? this._t(this._pttDown ? "ptt_speaking" : "ptt_hold") : this._t("talking");
+      l.textContent = `${what} · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
     },
     /* Pegelanzeige des eigenen Mikrofons */
     _startMeter() {
@@ -1482,13 +1606,13 @@
           if (c[k]) over[v] = c[k];
         });
         const entity = c.entity || (/^camera\./.test(String(c.prefix || "")) ? c.prefix : void 0);
-        const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split(".").pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, "");
+        const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split(".").pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, "").replace(CAM_SUFFIX, "");
         const lens = c.lens != null && c.lens !== "" && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_prepare: c.talk_prepare, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
+        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
       });
       this._idx = 0;
       this._mode = "live";
-      this._grid = false;
+      this._grid = (config.start_view || config.default_view) === "grid" && this._cams.length > 1;
       let saved = null;
       try {
         saved = localStorage.getItem(Q_STORE);
@@ -1562,7 +1686,8 @@
       const [domain, ...suf] = ENT[key];
       if (this._foreign(cam)) return key === "cam_sd" ? cam.entity : `${domain}.rac_none_${key}`;
       const dev = this._devIndex(cam);
-      const lens = domain === "camera" && cam.lens && LENS_KEYS.includes(key) ? cam.lens : 0;
+      const curLens = cam._lensNow !== void 0 ? cam._lensNow : cam.lens;
+      const lens = domain === "camera" && curLens && LENS_KEYS.includes(key) ? curLens : 0;
       if (key === "cam_tele" && (cam.lens || this._lensSplit(cam))) return `${domain}.rac_none_${key}`;
       if (dev) {
         for (const tk of [].concat(TK[key] || [])) {
@@ -1570,10 +1695,12 @@
           if (id) return id;
         }
       }
+      const reg = this._hass && this._hass.entities || {};
+      const otherDev = (id) => !!(dev && cam._devId && reg[id] && reg[id].device_id && reg[id].device_id !== cam._devId);
       if (lens) {
         for (const s of suf) for (const w of ["objektiv", "lens", "linse"]) {
           const id = `${domain}.${cam.prefix}_${s}_${w}_${lens}`;
-          if (this._st(id)) return id;
+          if (this._st(id) && !otherDev(id)) return id;
         }
         const tele = lens === 1 && TELE[key];
         if (tele) {
@@ -1583,22 +1710,23 @@
           }
           for (const n of tele.ent) {
             const id = `camera.${cam.prefix}_${n}`;
-            if (this._st(id)) return id;
+            if (this._st(id) && !otherDev(id)) return id;
           }
         }
-        return `${domain}.${cam.prefix}_${suf[0]}_objektiv_${lens}`;
+        const fb = `${domain}.${cam.prefix}_${suf[0]}_objektiv_${lens}`;
+        return otherDev(fb) ? `${domain}.rac_none_${key}` : fb;
       }
-      const reg = this._hass && this._hass.entities || {};
       const wrongKey = (id) => {
         const tk = reg[id] && reg[id].translation_key;
         return !!(dev && domain === "camera" && tk && TK[key] && ![].concat(TK[key]).some((k) => baseKey(tk) === baseKey(k)));
       };
       for (const s of suf) {
         const id = `${domain}.${cam.prefix}_${s}`;
-        if (this._st(id) && !wrongKey(id)) return id;
+        if (this._st(id) && !wrongKey(id) && !otherDev(id)) return id;
       }
       if (dev && DC[key] && dev[`${domain}:dc:${DC[key]}`]) return dev[`${domain}:dc:${DC[key]}`];
-      return `${domain}.${cam.prefix}_${suf[0]}`;
+      const fallback = `${domain}.${cam.prefix}_${suf[0]}`;
+      return otherDev(fallback) ? `${domain}.rac_none_${key}` : fallback;
     },
     /* Ist das zweite Objektiv dieses Geräts schon als eigene Kamera eingetragen? Dann bietet die Kamera
        für Objektiv 0 „2. Objektiv“ weder im Livebild noch in der Wiedergabe an */
@@ -1775,7 +1903,12 @@
         setTimeout(() => this._onLink(), 0);
         this._renderTabs();
         this._renderFilters();
-        this._loadSnap(this._idx);
+        if (this._grid) {
+          if (!this._inGrid(this._idx)) this._idx = Math.max(0, this._cams.findIndex((_, i) => this._inGrid(i)));
+          this._cams.forEach((_, i) => {
+            if (this._inGrid(i)) this._loadSnap(i);
+          });
+        } else this._loadSnap(this._idx);
       }
       if (this._ensureQ() && this._live) this._makePic();
       this._checkDoorbell(old, hass);
@@ -1784,13 +1917,18 @@
       this._autoLive();
     },
     connectedCallback() {
-      if (this._built) this._observe();
+      if (this._built) {
+        this._observe();
+        this._observeThumbnails();
+      }
       window.addEventListener("location-changed", this._onLink);
       window.addEventListener("popstate", this._onLink);
       this._onLink();
       window.addEventListener("webrtc-stream-stopped", this._onAppStop);
     },
     disconnectedCallback() {
+      if (this._built) this._clearThumbnails();
+      this._releaseThumbnailHold();
       window.removeEventListener("webrtc-stream-stopped", this._onAppStop);
       window.removeEventListener("location-changed", this._onLink);
       this._endRing(false);
@@ -1836,14 +1974,22 @@
         if (!this._live) this._startLive();
       } else if (this._live && (!this._visible || document.hidden)) this._stopLive();
     },
+    /* Kamera in der Rasteransicht? (Kameraoption grid: false nimmt sie heraus, z. B. Akku-Kameras) */
+    _inGrid(i) {
+      return !!this._cams[i] && this._cams[i].grid !== false;
+    },
     _setGrid(on) {
-      if (this._cams.length < 2) on = false;
+      if (this._cams.length < 2 || !this._cams.some((_, i) => this._inGrid(i))) on = false;
+      if (on && !this._inGrid(this._idx)) this._idx = this._cams.findIndex((_, i) => this._inGrid(i));
       this._grid = on;
       this._qOpen = false;
       this._resetZoom();
       if (on && this._mode !== "live") this._mode = "live";
-      if (on) this._cams.forEach((_, i) => this._loadSnap(i));
-      this._makePic();
+      if (on) this._cams.forEach((_, i) => {
+        if (this._inGrid(i)) this._loadSnap(i);
+      });
+      if (this._live) this._startLive();
+      else this._makePic();
       this._update();
       this._autoLive();
     },
@@ -2306,7 +2452,7 @@
         return;
       }
       if (this._grid) {
-        const els = await Promise.all(this._cams.map((c) => this._liveEl(c)));
+        const els = await Promise.all(this._cams.map((c, i) => this._inGrid(i) ? this._liveEl(c) : null));
         if (token !== this._picToken) return;
         host.innerHTML = "";
         this._pics = els;
@@ -2342,7 +2488,7 @@
     },
     /* Livebild einer Rasterkachel neu aufbauen (z. B. andere Qualität), die übrigen Kacheln laufen weiter */
     async _swapCell(i) {
-      if (!this._grid || !this._live || !this._cams[i]) return;
+      if (!this._grid || !this._live || !this._inGrid(i)) return;
       const token = this._picToken;
       const el = await this._liveEl(this._cams[i]);
       if (token !== this._picToken || !this._grid) return;
@@ -2357,8 +2503,11 @@
       grid.innerHTML = "";
       if (!this._grid) return;
       const gc = Math.round(+this._config.grid_columns);
-      grid.style.setProperty("--cols", gc >= 1 && gc <= 4 ? gc : this._cams.length > 4 ? 3 : 2);
+      const shown = this._cams.filter((_, i) => this._inGrid(i)).length;
+      grid.style.setProperty("--cols", gc >= 1 && gc <= 4 ? gc : shown > 4 ? 3 : shown > 1 ? 2 : 1);
+      grid.classList.toggle("focus", this._config.grid_focus === true);
       this._cams.forEach((c, i) => {
+        if (!this._inGrid(i)) return;
         const cell = document.createElement("div");
         cell.className = "cell";
         cell.dataset.i = i;
@@ -2403,7 +2552,49 @@
         cell.classList.add("ok");
       }
     },
+    /* ---------- Zweites Objektiv ---------- */
+    /* Wohin der Objektiv-Pfeil im Bild wechselt: zur Kachel des anderen Objektivs desselben Geräts (lens),
+       sonst zwischen der Stufe „Tele“/„2. Objektiv“ und der zuletzt gewählten Stufe des ersten Objektivs */
+    _lensAlt() {
+      if (this._grid || this._playing || this._mode !== "live" || this._foreign()) return null;
+      const c = this._cam, key = this._devKey(c);
+      const other = this._cams.findIndex((x, j) => j !== this._idx && this._devKey(x) === key && (x.lens || 0) !== (c.lens || 0));
+      if (other >= 0) return { idx: other };
+      if (c.lens) return { flip: true };
+      const avail = this._qAvail();
+      if (!avail.includes("tele")) return null;
+      if (this._quality !== "tele") return { q: "tele" };
+      const back = this._lensBackQ && avail.includes(this._lensBackQ) ? this._lensBackQ : avail.find((q) => q !== "tele");
+      return back ? { q: back } : null;
+    },
+    _toggleLens() {
+      const a = this._lensAlt();
+      if (!a) return;
+      if (a.idx !== void 0) {
+        this._select(a.idx);
+        return;
+      }
+      if (a.flip) {
+        const c = this._cam, cur = c._lensNow !== void 0 ? c._lensNow : c.lens;
+        c._lensNow = cur === c.lens ? 0 : c.lens;
+        this._rebuildCamera();
+        return;
+      }
+      if (a.q === "tele") this._lensBackQ = this._quality;
+      this._setQuality(a.q);
+    },
     /* ---------- Live ---------- */
+    /* Live-Limit in Sekunden (0 = keins): pro Kamera (live_timeout bei der Kamera), sonst das der Karte.
+       Im Raster gilt das kürzeste Limit der Kameras, damit Akku-Kameras nicht länger laufen als gewollt. */
+    _liveTimeout() {
+      const of = (c) => {
+        const v = c && c.live_timeout !== void 0 && c.live_timeout !== "" ? +c.live_timeout : +this._config.live_timeout;
+        return v > 0 ? v : 0;
+      };
+      if (!this._grid) return of(this._cam);
+      const lim = this._cams.filter((_, i) => this._inGrid(i)).map(of).filter((v) => v > 0);
+      return lim.length ? Math.min(...lim) : 0;
+    },
     _startLive() {
       this._linkLive = false;
       if (this._linkTalk) {
@@ -2412,7 +2603,7 @@
       }
       if (this._playing) this._stopPlayback(true);
       this._live = true;
-      const t = +this._config.live_timeout || 0;
+      const t = this._liveTimeout();
       this._liveEnds = t > 0 ? Date.now() + t * 1e3 : 0;
       clearInterval(this._tick);
       if (this._liveEnds) {
@@ -2465,7 +2656,7 @@
       this._fsFallback();
     },
     _fsFallback() {
-      const v = this._playing ? this._vid() : findVideo(this.$("pic"));
+      const v = this._playing ? this._vid() : this._liveVideo() || findVideo(this.$("pic"));
       if (v && v.webkitEnterFullscreen && v.readyState > 0) {
         try {
           v.webkitEnterFullscreen();
@@ -2519,6 +2710,30 @@
       this._setPseudoFs(false);
       if (this._fsListen) ["fullscreenchange", "webkitfullscreenchange"].forEach((t) => document.removeEventListener(t, this._fsListen));
       this._fsListen = null;
+    },
+    /* ---------- Bild im Bild ----------
+       Ab Home Assistant 2026.12 öffnet der Player jeden Stream (auch MJPEG) im Bild-im-Bild-Fenster;
+       sonst das Video selbst, wo der Browser es kann. */
+    _pipAvailable() {
+      if (!this._live || this._grid || this._playing || !document.pictureInPictureEnabled) return false;
+      const s = deepFind(this.$("pic"), "ha-camera-stream");
+      return !!(s && (typeof s.requestPictureInPicture === "function" || this._liveVideo()));
+    },
+    async _pip() {
+      try {
+        if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+          return;
+        }
+        const s = deepFind(this.$("pic"), "ha-camera-stream");
+        if (s && typeof s.requestPictureInPicture === "function") await s.requestPictureInPicture();
+        else {
+          const v = this._liveVideo();
+          if (v) await v.requestPictureInPicture();
+        }
+      } catch (e) {
+        this._toast({ text: `${this._t("pip_failed")}${e && e.message ? `: ${e.message}` : ""}`, color: "#636366", icon: "mdi:picture-in-picture-bottom-right", wrap: true });
+      }
     },
     /* ---------- Digitaler Zoom ---------- */
     _setupZoom() {
@@ -2658,6 +2873,70 @@
     }
   };
 
+  // src/card/thumbnails.js
+  var MAX_THUMBNAIL_REQUESTS = 3;
+  var THUMBNAIL_SETTLE_MS = 150;
+  function observeThumbnails(images, load, paused) {
+    const requests = /* @__PURE__ */ new Map();
+    const queued = /* @__PURE__ */ new Set();
+    let settleTimer;
+    let disposed = false;
+    const loadQueued = () => {
+      if (disposed || paused || settleTimer) return;
+      for (const image of queued) {
+        if (requests.size >= MAX_THUMBNAIL_REQUESTS) return;
+        if (requests.has(image)) continue;
+        queued.delete(image);
+        const controller = new AbortController();
+        requests.set(image, controller);
+        load(image, controller.signal).finally(() => {
+          requests.delete(image);
+          loadQueued();
+        });
+      }
+    };
+    const schedule = () => {
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => {
+        settleTimer = null;
+        loadQueued();
+      }, THUMBNAIL_SETTLE_MS);
+    };
+    const observer = new IntersectionObserver((entries) => {
+      if (disposed) return;
+      for (const { target, isIntersecting } of entries) {
+        const request = requests.get(target);
+        if (!isIntersecting) {
+          queued.delete(target);
+          request?.abort();
+        } else if (!target.hasAttribute("src") && (!request || request.signal.aborted)) {
+          queued.add(target);
+        }
+      }
+      schedule();
+    });
+    images.forEach((image) => observer.observe(image));
+    return {
+      pause() {
+        paused = true;
+        for (const [image, request] of requests) {
+          if (!request.signal.aborted) queued.add(image);
+          request.abort();
+        }
+      },
+      resume() {
+        paused = false;
+        schedule();
+      },
+      dispose() {
+        disposed = true;
+        observer.disconnect();
+        clearTimeout(settleTimer);
+        requests.forEach((request) => request.abort());
+      }
+    };
+  }
+
   // src/card/playback.js
   var PRELOAD_MAX = 150 * 1024 * 1024;
   var playback_default = {
@@ -2754,7 +3033,9 @@
     },
     /* Hat die Kamera Aufnahmen in Home Assistant? Direkt eingebundene Klingeln z. B. erscheinen nicht in der Reolink-Medienquelle */
     _hasPlayback(cam = this._cam) {
-      if (this._config.playback === false || cam.playback === false || this._foreign(cam)) return false;
+      if (this._config.playback === false || cam.playback === false) return false;
+      if (cam.media_folder) return true;
+      if (this._foreign(cam)) return false;
       if (!Array.isArray(this._mediaKids)) return true;
       return !!this._mediaNodeOf(this._mediaKids, cam);
     },
@@ -2796,11 +3077,19 @@
       this._files = null;
       this._update();
       try {
+        if (this._cam.media_folder) {
+          const days2 = await this._folderDays();
+          if (camIdx !== this._idx) return;
+          this._res = null;
+          await this._setDays(days2, opts, camIdx);
+          return;
+        }
         const camNode = await this._findCameraNode();
         if (!camNode) throw new Error(this._t("cam_not_found"));
         const lens1 = this._mediaNodeOf(this._mediaKids || [], this._cam, 1);
-        const own = this._cam.lens ? this._mediaNodeOf(this._mediaKids || [], this._cam, this._cam.lens) : null;
-        const teleOwn = !own && this._cam.lens === 1;
+        const curLens = this._cam._lensNow !== void 0 ? this._cam._lensNow : this._cam.lens;
+        const own = curLens ? this._mediaNodeOf(this._mediaKids || [], this._cam, curLens) : null;
+        const teleOwn = !own && curLens === 1;
         const useLens1 = !own && !teleOwn && !this._lensSplit(this._cam) && this._playQ === "tele" && lens1;
         let node = await this._browse((own || (useLens1 ? lens1 : camNode)).media_content_id);
         let kids = node.children || [];
@@ -2823,33 +3112,104 @@
         if (camIdx !== this._idx) return;
         this._res = res;
         const days = kids.filter((k) => k.can_expand).map((k) => ({ node: k, date: this._dayOf(k) })).sort((a, b) => (b.date ? b.date.getTime() : 0) - (a.date ? a.date.getTime() : 0));
-        if (camIdx !== this._idx) return;
-        this._days = days;
-        this._dayIdx = 0;
-        if (opts.day) {
-          const k = days.findIndex((d) => d.date && d.date.toDateString() === opts.day.toDateString());
-          if (k >= 0) this._dayIdx = k;
-        }
-        if (this._pendingEvent) {
-          const want = new Date(this._pendingEvent * 1e3).toDateString();
-          const k = days.findIndex((d) => d.date && d.date.toDateString() === want);
-          if (k >= 0) this._dayIdx = k;
-        }
-        this._renderDays();
-        if (days.length) await this._loadFiles();
-        else this._update();
-        if (opts.resume && camIdx === this._idx) this._resumeClip(opts.resume);
-        if (this._pendingEvent && camIdx === this._idx) this._pickEvent();
+        await this._setDays(days, opts, camIdx);
       } catch (e) {
         if (camIdx !== this._idx) return;
         this._days = { error: e.message || String(e) };
         this._update();
       }
     },
+    /* ---------- Aufnahmen aus einem lokalen Ordner (Kameraoption media_folder) ----------
+       Home Assistant stellt Ordner unter /media als Medienquelle bereit („Meine Medien“). Datum und Uhrzeit eines Clips
+       kommen aus dem Dateinamen (z. B. 2026-12-01_14-30-05.mp4, 20261201_143005.mp4 oder Unix-Zeit), sonst aus dem
+       Ordnernamen (Tagesordner 2026-12-01). Clips ohne erkennbares Datum stehen unter „Ohne Datum“. */
+    _folderId(f) {
+      const s = String(f || "").trim();
+      if (/^media-source:\/\//.test(s)) return s;
+      return `media-source://media_source/local/${s.replace(/^\/?media\//, "").replace(/^\/+|\/+$/g, "")}`;
+    },
+    _stampOf(name) {
+      const s = String(name || "");
+      let m = s.match(/(20\d{2})[-_.]?([01]\d)[-_.]?([0-3]\d)[T _-]?([0-2]\d)[-_.:h]?([0-5]\d)[-_.:m]?([0-5]\d)/);
+      if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+      m = s.match(/(?:^|\D)(1[5-9]\d{8})(\d{3})?(?:\D|$)/);
+      return m ? new Date(+m[1] * 1e3) : null;
+    },
+    /* Tag aus verschachtelten Ordnern im Pfad, z. B. …/2026/12/01 */
+    _pathDay(id) {
+      const m = String(id || "").match(/(20\d{2})\/(\d{1,2})\/(\d{1,2})(?:\/|$)/);
+      return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+    },
+    async _folderDays() {
+      const found = [];
+      const walk = async (id, depth, folderDay) => {
+        const node = await this._browse(id);
+        for (const k of node.children || []) {
+          if (k.can_expand) {
+            if (depth < 4) await walk(k.media_content_id, depth + 1, this._dayOf(k) || this._pathDay(k.media_content_id) || folderDay);
+            continue;
+          }
+          if (!k.can_play) continue;
+          let d = this._stampOf(k.title);
+          if (!d && folderDay) {
+            const tm = String(k.title).match(/([0-2]\d)[-_.:h]([0-5]\d)[-_.:m]([0-5]\d)/) || String(k.title).match(/(?:^|\D)([0-2]\d)([0-5]\d)([0-5]\d)(?:\D|$)/);
+            d = new Date(folderDay.getFullYear(), folderDay.getMonth(), folderDay.getDate(), tm ? +tm[1] : 0, tm ? +tm[2] : 0, tm ? +tm[3] : 0);
+          }
+          found.push({ k, d });
+        }
+      };
+      await walk(this._folderId(this._cam.media_folder), 0, null);
+      const byDay = /* @__PURE__ */ new Map();
+      found.forEach((x) => {
+        const key = x.d ? x.d.toDateString() : "";
+        if (!byDay.has(key)) byDay.set(key, []);
+        byDay.get(key).push(x);
+      });
+      const pad = (n) => String(n).padStart(2, "0");
+      return [...byDay.entries()].map(([key, list]) => ({
+        node: { title: key ? "" : this._t("no_date") },
+        date: key ? new Date(key) : null,
+        local: list.map(({ k, d }) => {
+          const types = EVT_ORDER.filter((t) => t !== "other" && EVT[t].re.test(k.title));
+          return {
+            node: k,
+            start: d ? d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() : 0,
+            dur: 0,
+            type: types[0] || "other",
+            types: types.length ? types : ["other"],
+            time: d ? `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` : String(k.title)
+          };
+        })
+      })).sort((a, b) => (b.date ? b.date.getTime() : -1) - (a.date ? a.date.getTime() : -1));
+    },
+    /* Tage übernehmen, den gewünschten Tag wählen und dessen Clips laden */
+    async _setDays(days, opts, camIdx) {
+      if (camIdx !== this._idx) return;
+      this._days = days;
+      this._dayIdx = 0;
+      if (opts.day) {
+        const k = days.findIndex((d) => d.date && d.date.toDateString() === opts.day.toDateString());
+        if (k >= 0) this._dayIdx = k;
+      }
+      if (this._pendingEvent) {
+        const want = new Date(this._pendingEvent * 1e3).toDateString();
+        const k = days.findIndex((d) => d.date && d.date.toDateString() === want);
+        if (k >= 0) this._dayIdx = k;
+      }
+      this._renderDays();
+      if (days.length) await this._loadFiles();
+      else this._update();
+      if (opts.resume && camIdx === this._idx) this._resumeClip(opts.resume);
+      if (this._pendingEvent && camIdx === this._idx) this._pickEvent();
+    },
     /* Hohe Auflösung ohne Bild (z. B. H.265 in Chrome unter Linux: nur der Ton läuft):
        auf die niedrige Auflösung ausweichen, an derselben Stelle weiter. Die gespeicherte Wahl bleibt. */
     _checkVideo(err) {
       const v = this.$ && this.$("video");
+      if (err && v && this._playing && !this._hls && v.error && v.error.code !== 3 && !/NO_SUPPORTED_STREAMS|DECODE|codec/i.test(v.error.message || "")) {
+        this._checkPlayError(v.getAttribute("src"));
+        return;
+      }
       if (!v || !this._playing || this._hls || !this._res || this._res.used !== "high" || !this._res.low) return;
       if (err) {
         const e = v.error;
@@ -2857,6 +3217,25 @@
       } else if (v.videoWidth > 0) return;
       this._toast({ text: this._t("hq_unsupported"), color: "#636366", icon: "mdi:video-off-outline", wrap: true });
       this._setPlayQ("low", false);
+    },
+    /* Antwort von Home Assistant ansehen: bei „Reolink playback error“ in hoher Auflösung auf die niedrige ausweichen,
+       sonst verständlich melden. Andere Fehler bleiben wie bisher still (der Player zeigt sie selbst). */
+    async _checkPlayError(url) {
+      if (!url || /^blob:/.test(url)) return;
+      const playing = this._playing;
+      let text = "";
+      try {
+        const r = await fetch(url, { headers: { Range: "bytes=0-0" }, credentials: "same-origin" });
+        if (r.ok) return;
+        text = await r.text();
+      } catch (_) {
+        return;
+      }
+      if (playing !== this._playing || !/reolink playback/i.test(text)) return;
+      if (this._res && this._res.used === "high" && this._res.low) {
+        this._toast({ text: this._t("play_fallback_low"), color: "#636366", icon: "mdi:video-off-outline", wrap: true });
+        this._setPlayQ("low", false);
+      } else this._toast({ text: this._t("play_failed_hint"), color: "#636366", icon: "mdi:alert-circle-outline", wrap: true });
     },
     /* Nach dem Wechsel der Auflösung denselben Clip an derselben Stelle weiterspielen */
     _resumeClip({ start, at }) {
@@ -2888,6 +3267,12 @@
     async _loadFiles() {
       const day = this._days[this._dayIdx];
       const token = this._filesToken = Symbol();
+      if (day.local) {
+        this._files = [...day.local].sort((a, b) => b.start - a.start);
+        this._renderDays();
+        this._update();
+        return;
+      }
       this._files = "loading";
       this._renderDays();
       this._update();
@@ -2921,6 +3306,56 @@
     },
     get _visibleFiles() {
       return Array.isArray(this._files) ? this._files.filter((f) => this._filter === "all" || f.types.includes(this._filter)) : [];
+    },
+    _observeThumbnails() {
+      const images = this.$("list").querySelectorAll("img[data-thumbnail]");
+      if (!images.length || this._thumbnailLoader) return;
+      this._thumbnailLoader = observeThumbnails(images, (image, signal) => this._loadThumbnail(image, signal), !!this._thumbnailHold);
+    },
+    async _loadThumbnail(image, signal) {
+      try {
+        const response = await this._hass.fetchWithAuth(image.dataset.thumbnail, { signal });
+        if (!response.ok) return;
+        const blob = await response.blob();
+        if (signal.aborted || !blob.type.startsWith("image/")) return;
+        image.src = URL.createObjectURL(blob);
+      } catch (_) {
+      }
+    },
+    _clearThumbnails() {
+      this._thumbnailLoader?.dispose();
+      this._thumbnailLoader = null;
+      this.$("list").querySelectorAll("img[data-thumbnail][src]").forEach((image) => {
+        URL.revokeObjectURL(image.src);
+        image.removeAttribute("src");
+        image.classList.remove("loaded");
+        image.parentElement.classList.remove("thumb");
+      });
+    },
+    _holdThumbnails() {
+      this._releaseThumbnailHold();
+      const hold = this._thumbnailHold = new AbortController();
+      this._thumbnailLoader?.pause();
+      return hold;
+    },
+    _releaseThumbnailHold(hold = this._thumbnailHold) {
+      if (!hold || this._thumbnailHold !== hold) return;
+      hold.abort();
+      this._thumbnailHold = null;
+      this._thumbnailLoader?.resume();
+    },
+    _resumeThumbnailsAfterStart(video, hold) {
+      const { signal } = hold;
+      if (signal.aborted) return;
+      if (video && !video.paused && video.readyState >= 3) {
+        this._releaseThumbnailHold(hold);
+        return;
+      }
+      const release = () => this._releaseThumbnailHold(hold);
+      const timer = setTimeout(release, 1e4);
+      signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
+      video?.addEventListener("playing", release, { once: true, signal });
+      video?.addEventListener("error", release, { once: true, signal });
     },
     /* Aktives Videoelement: eigenes <video> oder das im HLS-Player von Home Assistant */
     _vid() {
@@ -2969,6 +3404,7 @@
           if (this._config.autoplay_next) this._playNext(true);
         });
         v.addEventListener("timeupdate", () => this._updatePlayhead());
+        return v;
       }
     },
     _removeHls() {
@@ -2981,6 +3417,7 @@
     async _play(file) {
       if (this._playing === file && this._dlAbort) return;
       const seq = this._playSeq = Symbol("play");
+      const hold = this._holdThumbnails();
       this._stopLive(true);
       this._resetZoom();
       this._playing = file;
@@ -2990,7 +3427,8 @@
         if (seq !== this._playSeq) return;
         this._playUrl = this._hass.hassUrl(r.url);
         if (this._needsHlsPlayer(r)) {
-          await this._playHls(this._playUrl, file);
+          const video = await this._playHls(this._playUrl, file);
+          this._resumeThumbnailsAfterStart(video, hold);
         } else {
           this._removeHls();
           const v = this.$("video");
@@ -2998,11 +3436,12 @@
           if (seq !== this._playSeq) return;
           v.src = src;
           v.playbackRate = this._speed;
+          this._resumeThumbnailsAfterStart(v, hold);
           const p = v.play();
-          if (p && p.catch) p.catch(() => {
-          });
+          if (p && p.catch) p.catch(() => this._releaseThumbnailHold(hold));
         }
       } catch (e) {
+        this._releaseThumbnailHold(hold);
         if (seq !== this._playSeq) return;
         this._playing = null;
         if (e && e.name === "AbortError") {
@@ -3138,6 +3577,7 @@
         }
       }
       this._playSeq = null;
+      this._releaseThumbnailHold();
       this._dropBlob();
       if (this.$) this.$("preload").hidden = true;
       this._removeHls();
@@ -3214,7 +3654,9 @@
       this.shadowRoot.querySelectorAll(".chip").forEach((b) => b.classList.toggle("sel", b.dataset.k === this._filter));
       const list = $("list"), bar = $("tlbar");
       const msg = (t) => {
+        this._clearThumbnails();
         list.dataset.sig = "";
+        bar.dataset.sig = "";
         list.innerHTML = `<div class="msg">${t}</div>`;
         bar.innerHTML = "";
       };
@@ -3225,10 +3667,11 @@
       if (this._files === "loading" || this._files === null) return msg(`${spin} ${this._t("loading_day")}`);
       if (this._files.error) return msg(`${this._t("error")}: ${esc(this._files.error)}`);
       const files = this._visibleFiles;
-      const sig = `${this._idx}|${this._dayIdx}|${this._filter}|${files.length}|${this._playing ? this._playing.node.media_content_id : ""}|${this._lang}`;
-      if (list.dataset.sig === sig) return;
-      list.dataset.sig = sig;
       const cur = this._playing && this._playing.node.media_content_id;
+      const sig = `${this._idx}|${this._dayIdx}|${this._filter}|${files.length}|${this._lang}`;
+      const timelineSig = `${sig}|${cur || ""}`;
+      if (bar.dataset.sig === timelineSig) return;
+      bar.dataset.sig = timelineSig;
       bar.innerHTML = files.map((f, i) => {
         const l = (f.start / 864).toFixed(3);
         const w = Math.max(0.35, f.dur / 864).toFixed(3);
@@ -3248,16 +3691,28 @@
         if (f) this._play(f);
       };
       this._updatePlayhead();
+      if (list.dataset.sig === sig) {
+        const previous = list.querySelector(".item.sel");
+        previous?.classList.remove("sel");
+        previous?.querySelector(".ep").setAttribute("icon", "mdi:play-circle-outline");
+        const selected = cur ? list.querySelector(`.item[data-i="${files.findIndex((f) => f.node.media_content_id === cur)}"]`) : null;
+        selected?.classList.add("sel");
+        selected?.querySelector(".ep").setAttribute("icon", "mdi:play-circle");
+        return;
+      }
+      list.dataset.sig = sig;
+      this._clearThumbnails();
       if (!files.length) {
         list.innerHTML = `<div class="msg">${this._t("no_filter")}</div>`;
         return;
       }
+      const thumbs = this._config.thumbnails !== false;
       list.innerHTML = files.map((f, i) => {
         const e = EVT[f.type];
         const sel = this._playing && this._playing.node.media_content_id === f.node.media_content_id;
         const d = f.dur ? `${Math.floor(f.dur / 60)}:${String(f.dur % 60).padStart(2, "0")}` : "";
         return `<button class="item${sel ? " sel" : ""}" data-i="${i}">
-        <span class="ei" style="--c:${e.color}"><ha-icon icon="${e.icon}"></ha-icon></span>
+        <span class="ei" style="--c:${e.color}"><ha-icon icon="${e.icon}"></ha-icon>${thumbs && f.node.thumbnail?.startsWith("/api/reolink/thumbnail/") ? `<img alt="" data-thumbnail="${esc(f.node.thumbnail)}">` : ""}</span>
         <span class="et"><b>${esc(f.time)}</b><small>${f.types.map((t) => this._t(`evt_${t}`)).join(" · ")}</small></span>
         <span class="ed">${d}</span>
         <ha-icon class="ep" icon="${sel ? "mdi:play-circle" : "mdi:play-circle-outline"}"></ha-icon></button>`;
@@ -3265,6 +3720,14 @@
       list.querySelectorAll(".item").forEach((el) => {
         el.onclick = () => this._play(files[+el.dataset.i]);
       });
+      list.querySelectorAll("img[data-thumbnail]").forEach((image) => {
+        image.onload = () => {
+          const on = image.hasAttribute("src");
+          image.classList.toggle("loaded", on);
+          image.parentElement.classList.toggle("thumb", on);
+        };
+      });
+      this._observeThumbnails();
     }
   };
 
@@ -3409,6 +3872,7 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .stage.gridmode .grid { display: grid; grid-template-columns: repeat(var(--cols, 2), 1fr); gap: 2px; }
 .cell { position: relative; aspect-ratio: 16/9; background: #111; overflow: hidden; cursor: pointer; }
 .cell::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; transition: box-shadow .2s; }
+.grid.focus .cell.sel { grid-column: 1 / -1; order: -1; }
 .cell.sel::after { box-shadow: inset 0 0 0 3px var(--primary-color, #1e8bff); }
 .cell.alert::after { box-shadow: inset 0 0 0 3px #ff5b5b; }
 .cell.sel.alert::after { box-shadow: inset 0 0 0 3px #ff5b5b, inset 0 0 0 6px var(--primary-color, #1e8bff); }
@@ -3462,6 +3926,9 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .tbn.dis { opacity: .35; }
 .pill.btn.on { background: color-mix(in srgb, var(--ra) 85%, transparent); }
 .tbn.ring { animation: ring 1.2s ease-in-out infinite; }
+/* Gegensprechen verbindet: Hörer pulsiert rot, bis die Verbindung steht */
+.tbn.big.connecting { color: #fff; border-color: transparent; animation: talkpulse 1.1s ease-in-out infinite; }
+@keyframes talkpulse { 0%, 100% { background: rgba(255,59,48,.35); box-shadow: 0 0 0 0 rgba(255,59,48,.45), 0 2px 8px rgba(0,0,0,.35); } 50% { background: #ff3b30; box-shadow: 0 0 0 9px rgba(255,59,48,0), 0 2px 8px rgba(0,0,0,.35); } }
 @keyframes ring { 50% { box-shadow: 0 0 0 7px rgba(255,59,48,.25); } }
 .talk { position: absolute; inset: 0; display: none; pointer-events: none; z-index: 3; }
 .ring { position: absolute; inset: 0; z-index: 6; display: none; flex-direction: column; justify-content: space-between; align-items: center; padding: 18px 12px 16px; color: #fff;
@@ -3508,6 +3975,10 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .talk.lvl .tw i { transition: height .08s; height: calc(4px + var(--lvl, 0) * 8px); }
 .talk.lvl .tw i:nth-child(2), .talk.lvl .tw i:nth-child(3) { height: calc(4px + var(--lvl, 0) * 12px); }
 @keyframes tw { 50% { height: 14px; } }
+/* Push-to-Talk: im Gespräch ist der Hörer der blaue Sprechknopf (gedrückt halten), daneben rot auflegen */
+.tbn.big.ptt { background: var(--ra); color: #fff; border-color: transparent; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tbn.big.ptt.speaking { transform: scale(1.08); box-shadow: 0 0 0 calc(4px + var(--lvl, 0) * 12px) color-mix(in srgb, var(--ra) 35%, transparent), 0 2px 8px rgba(0,0,0,.35); }
+.talk.pttmode:not(.speaking) .tpill { background: rgba(0,0,0,.6); }
 .qmenu { position: absolute; right: 14px; bottom: calc(100% - 4px); min-width: 190px; padding: 6px; border-radius: 14px; background: #1f1f21; color: #f2f2f2; box-shadow: 0 8px 24px rgba(0,0,0,.4); z-index: 5; display: none; }
 .qmenu.open { display: block; }
 .qopt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border-radius: 10px; font-size: 14px; text-align: left; }
@@ -3562,6 +4033,11 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 6px; border-radius: 10px; text-align: left; }
 .item.sel { background: var(--secondary-background-color); }
 .ei { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); flex: none; }
+.ei { position: relative; }
+.ei img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; opacity: 0; }
+.ei img.loaded { opacity: 1; }
+/* Mit Vorschaubild: Ereignissymbol als kleines farbiges Abzeichen unten rechts */
+.ei.thumb ha-icon { position: absolute; right: -3px; bottom: -3px; z-index: 1; --mdc-icon-size: 12px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--c); color: #fff; box-shadow: 0 0 0 2px var(--card-background-color, #1c1c1e); }
 .et { flex: 1; display: flex; flex-direction: column; } .et small { color: var(--secondary-text-color); font-size: 12px; }
 .ed { font-size: 12px; color: var(--secondary-text-color); }
 .ep { color: var(--ra); }
@@ -3623,7 +4099,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
 `;
 
   // src/version.js
-  var RAC_VERSION = "0.3.6";
+  var RAC_VERSION = "0.4.0";
 
   // src/card/render.js
   var render_default = {
@@ -3670,9 +4146,11 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             <button class="pill btn" id="speed"></button>
             <button class="pill btn icon" id="next"><ha-icon icon="mdi:skip-next"></ha-icon></button>
             <button class="pill btn icon" id="dl"><ha-icon icon="mdi:download"></ha-icon></button>
+            <button class="pill btn icon" id="lens"><ha-icon icon="mdi:swap-horizontal"></ha-icon></button>
             <button class="pill btn icon" id="unzoom"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon></button>
             <button class="pill btn icon" id="snd"><ha-icon icon="mdi:volume-off"></ha-icon></button>
             <button class="pill btn icon" id="stop"><ha-icon icon="mdi:stop"></ha-icon></button>
+            <button class="pill btn icon" id="pip"><ha-icon icon="mdi:picture-in-picture-bottom-right"></ha-icon></button>
             <button class="pill btn icon" id="fs"><ha-icon icon="mdi:fullscreen"></ha-icon></button>
           </div>
         </div>
@@ -3739,7 +4217,10 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("next").onclick = () => this._playNext();
       $("dl").onclick = () => this._download();
       $("unzoom").onclick = () => this._unzoom();
+      $("lens").onclick = () => this._toggleLens();
+      $("pip").onclick = () => this._pip();
       $("snd").onclick = () => {
+        this._talkSoundOn = false;
         this._sound = !this._sound;
         this._sndCheck = this._sound;
         this._applySound();
@@ -3756,6 +4237,11 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("pic").addEventListener("microphone-changed", (e) => {
         const src = e.composedPath ? e.composedPath()[0] : null;
         if (src && src.__racPrepping) return;
+        if (e.detail.state === "on" && this._mic === "off" && !this._micStream && !this._appSession) {
+          const s = deepFind(this.$("pic"), "ha-camera-stream");
+          if (s && typeof s.toggleMicrophone === "function") s.toggleMicrophone();
+          return;
+        }
         if (!this._appSession && !this._appMic) this._setMic(e.detail.state);
       });
       $("pic").addEventListener("stream-type-changed", (e) => {
@@ -3803,8 +4289,21 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       const build = {
         talk: () => {
           if (this._grid) return null;
-          const active = this._mic !== "off", why = active ? null : this._talkReason();
+          const active = this._mic !== "off";
+          if (!active && this._talkApp()) return { icon: "mdi:phone", label: this._t("talk_app"), run: () => this._talk() };
+          const why = active ? null : this._talkReason();
           const legacy = why === "feature" && this._talkLegacy();
+          if (this._mic === "connecting") return { icon: "mdi:phone", connecting: true, label: this._t("talk_connecting"), run: () => this._toggleTalk() };
+          if (active && this._ptt) {
+            return {
+              icon: "mdi:microphone",
+              ptt: true,
+              speaking: !!this._pttDown,
+              label: this._t(this._pttDown ? "ptt_speaking" : "ptt_hold"),
+              run: () => {
+              }
+            };
+          }
           return {
             icon: active ? "mdi:phone-hangup" : "mdi:phone",
             on: active,
@@ -3823,7 +4322,17 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           run: async () => this._on(siren) ? this._call("siren", "turn_off", siren) : await this._ask(this._t("siren_confirm", { name: c.name }), this._t("siren_btn"), true) && this._call("siren", "turn_on", siren)
         },
         light: () => this._st(light) && { icon: "mdi:flashlight", label: this._t("spotlight"), on: this._on(light), run: () => this._call("light", "toggle", light) },
-        rec: () => this._st(mrec) && { icon: "mdi:video-outline", label: this._t("record"), on: this._on(mrec), run: () => this._call("switch", "toggle", mrec) },
+        // Manuelle Aufnahme: läuft, bis man sie wieder ausschaltet (unabhängig von den Auslösern der Kamera)
+        rec: () => this._st(mrec) && {
+          icon: "mdi:record-rec",
+          label: this._t("manual_record"),
+          on: this._on(mrec),
+          warn: true,
+          run: () => {
+            if (!this._on(mrec)) this._toast({ text: this._t("manual_rec_hint"), color: "#ff3b30", icon: "mdi:record-rec", wrap: true });
+            this._call("switch", "toggle", mrec);
+          }
+        },
         snap: () => ({ icon: "mdi:camera-outline", label: this._t("snapshot"), run: () => this._snapshot() }),
         ptz: () => this._hasPtz() && {
           icon: "mdi:arrow-all",
@@ -3850,8 +4359,38 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       this._btnList().list.forEach((b, i) => {
         const x = typeof b === "string" ? build[b] ? build[b]() : null : this._customBtn(b);
         if (x) items.push({ ...x, id: typeof b === "string" ? b : `x${i}` });
+        if (x && x.ptt) items.push({ id: "hangup", icon: "mdi:phone-hangup", on: true, warn: true, label: this._t("hang_up"), run: () => this._toggleTalk() });
       });
       return items;
+    },
+    /* Sprechknopf (Push-to-Talk): gedrückt halten zum Sprechen – Finger, Maus oder Leertaste/Enter */
+    _wirePtt(b) {
+      if (!b) return;
+      const up = () => {
+        if (this._pttDown) this._pttSet(false);
+      };
+      b.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        try {
+          b.setPointerCapture(e.pointerId);
+        } catch (_) {
+        }
+        this._pttSet(true);
+      });
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => b.addEventListener(t, up));
+      b.addEventListener("contextmenu", (e) => e.preventDefault());
+      b.addEventListener("keydown", (e) => {
+        if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+          e.preventDefault();
+          this._pttSet(true);
+        }
+      });
+      b.addEventListener("keyup", (e) => {
+        if (e.key === " " || e.key === "Enter") {
+          e.preventDefault();
+          up();
+        }
+      });
     },
     /* Eigener Knopf für eine beliebige Entität (Licht, Schalter, Türöffner, Taster, Skript …) */
     _customBtn(b) {
@@ -3983,6 +4522,8 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       const talking = this._mic !== "off" && !this._grid && !playing;
       $("stage").classList.toggle("talking", talking);
       $("talk").classList.toggle("conn", this._mic === "connecting");
+      $("talk").classList.toggle("pttmode", talking && this._ptt);
+      $("talk").classList.toggle("speaking", talking && this._ptt && !!this._pttDown);
       $("talk").classList.toggle("lvl", !!this._meterCtx);
       $("snd").style.display = this._live && !this._grid && !playing && !this._snapOnly() ? "" : "none";
       $("snd").classList.toggle("on", this._sound);
@@ -4042,6 +4583,11 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("dl").style.display = playing && this._playUrl && !this._hls ? "" : "none";
       $("dl").title = this._t("download");
       $("unzoom").title = this._t("reset_zoom");
+      $("pip").style.display = this._pipAvailable() ? "" : "none";
+      $("pip").title = this._t("pip");
+      const alt = this._lensAlt();
+      $("lens").style.display = alt ? "" : "none";
+      if (alt) $("lens").title = this._t("lens_switch");
       this._applyZoom();
       $("m-live").textContent = this._t("live");
       $("m-play").textContent = this._t("playback");
@@ -4176,9 +4722,12 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       this._cams.forEach((cam) => {
         const bat = this._batteryIcon(cam);
         if (bat && cfg.battery_warning > 0 && bat.v <= cfg.battery_warning && !bat.charging) warns.push({ icon: "mdi:battery-alert-variant-outline", text: this._t("bat_low", { name: cam.name, v: bat.v }) });
-        const tmp = this._num(this._e("battery_temp", cam));
-        if (tmp !== null && cfg.temperature_warning !== false && tmp >= cfg.temperature_warning) warns.push({ icon: "mdi:thermometer-alert", text: this._t("temp_high", { name: cam.name, v: Math.round(tmp) }) });
-        if (tmp !== null && cfg.temperature_low_warning !== false && tmp <= cfg.temperature_low_warning) warns.push({ icon: "mdi:snowflake-alert", text: this._t("temp_low", { name: cam.name, v: Math.round(tmp) }) });
+        const tId = this._e("battery_temp", cam), tmp = this._num(tId);
+        const unit = ((this._st(tId) || {}).attributes || {}).unit_of_measurement || "°C";
+        const tC = tmp === null ? null : /F/i.test(unit) ? (tmp - 32) * 5 / 9 : tmp;
+        const tv = { name: cam.name, v: tmp === null ? "" : Math.round(tmp), u: /F/i.test(unit) ? "°F" : "°C" };
+        if (tC !== null && cfg.temperature_warning !== false && tC >= cfg.temperature_warning) warns.push({ icon: "mdi:thermometer-alert", text: this._t("temp_high", tv) });
+        if (tC !== null && cfg.temperature_low_warning !== false && tC <= cfg.temperature_low_warning) warns.push({ icon: "mdi:snowflake-alert", text: this._t("temp_low", tv) });
       });
       const SD_FULL = 95;
       const sds = this._cams.map((cam) => [cam.name, this._camSdE(cam)]).filter(([, id]) => id);
@@ -4201,13 +4750,16 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       if ($("ctrls").dataset.sig !== sig) {
         $("ctrls").dataset.sig = sig;
         const btn = (x) => `<button class="tbn${x.id === "talk" ? " big" : ""}" data-id="${x.id}"><ha-icon></ha-icon></button>`;
-        const mid = ctrls.find((x) => x.id === "talk"), rest = ctrls.filter((x) => x !== mid);
-        const at = this._btnList().custom ? ctrls.indexOf(mid) : Math.ceil(rest.length / 2);
+        const mid = ctrls.find((x) => x.id === "talk"), hang = ctrls.find((x) => x.id === "hangup");
+        const rest = ctrls.filter((x) => x !== mid && x !== hang);
+        const at = this._btnList().custom ? ctrls.filter((x) => x !== hang).indexOf(mid) : Math.ceil(rest.length / 2);
+        if (hang) rest.splice(at, 0, hang);
         $("ctrls").classList.toggle("split", !!mid);
         $("ctrls").innerHTML = mid ? `<div class="side">${rest.slice(0, at).map(btn).join("")}</div>${btn(mid)}<div class="side">${rest.slice(at).map(btn).join("")}</div>` : ctrls.map(btn).join("");
         ctrls.forEach((x) => {
           $("ctrls").querySelector(`[data-id="${x.id}"]`).onclick = () => this._controls().find((y) => y.id === x.id).run();
         });
+        if (mid && mid.ptt) this._wirePtt($("ctrls").querySelector('[data-id="talk"]'));
       }
       ctrls.forEach((x) => {
         const b = $("ctrls").querySelector(`[data-id="${x.id}"]`);
@@ -4221,6 +4773,9 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         b.classList.toggle("warn", !!x.on && !!x.warn);
         b.classList.toggle("dis", !!x.dis);
         b.classList.toggle("ring", !!x.ring);
+        b.classList.toggle("ptt", !!x.ptt);
+        b.classList.toggle("speaking", !!x.speaking);
+        b.classList.toggle("connecting", !!x.connecting);
       });
       const qm = $("qmenu");
       qm.classList.toggle("open", this._qOpen);
@@ -4410,14 +4965,19 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             { name: "layout", selector: { select: { mode: "dropdown", options: ["auto", "right", "left", "bottom"].map((v) => ({ value: v, label: L[`layout_${v}`] })) } } },
             { name: "panel", selector: { select: { mode: "dropdown", options: ["events", "settings", "none"].map((v) => ({ value: v, label: L[`panel_${v}`] })) } } }
           ] },
-          { name: "grid_columns", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: L.auto }, ...["1", "2", "3", "4"].map((v) => ({ value: v, label: v }))] } } },
+          { type: "grid", name: "", schema: [
+            { name: "start_view", selector: { select: { mode: "dropdown", options: [{ value: "single", label: L.start_single }, { value: "grid", label: L.start_grid }] } } },
+            { name: "grid_columns", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: L.auto }, ...["1", "2", "3", "4"].map((v) => ({ value: v, label: v }))] } } }
+          ] },
           { name: "language", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: L.auto }, { value: "en", label: "English" }, { value: "de", label: "Deutsch" }, { value: "fr", label: "Français" }] } } },
           { type: "grid", name: "", schema: [
             { name: "show_camera_tabs", selector: { boolean: {} } },
             { name: "show_live_playback", selector: { boolean: {} } },
             { name: "show_controls", selector: { boolean: {} } },
             { name: "show_settings", selector: { boolean: {} } },
-            { name: "show_mode", selector: { boolean: {} } }
+            { name: "show_mode", selector: { boolean: {} } },
+            { name: "grid_focus", selector: { boolean: {} } },
+            { name: "thumbnails", selector: { boolean: {} } }
           ] }
         ]),
         group("grp_scene", "mdi:shield-home-outline", [
@@ -4432,6 +4992,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             { name: "default_quality", selector: { select: { mode: "dropdown", options: Q_BASE.map((q) => ({ value: q, label: STR[this._lang][Q[q].key] })) } } },
             { name: "live_timeout", selector: { number: { min: 0, max: 3600, step: 30, mode: "box", unit_of_measurement: "s" } } }
           ] },
+          { name: "talk_mode", selector: { select: { mode: "dropdown", options: [{ value: "ptt", label: L.talk_mode_ptt }, { value: "open", label: L.talk_mode_open }] } } },
           { name: "audio", selector: { select: { mode: "dropdown", options: [{ value: "manual", label: L.audio_manual }, { value: "auto", label: L.audio_auto }] } } },
           { type: "grid", name: "", schema: [
             { name: "auto_live", selector: { boolean: {} } },
@@ -4462,7 +5023,11 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         { name: "prefix", required: true, selector: { select: { mode: "dropdown", custom_value: true, options: camOpts } } },
         { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "media_name", selector: { text: {} } }] },
         { name: "doorbell", selector: { entity: { domain: ["binary_sensor", "input_boolean", "input_button", "button", "event", "switch", "sensor"] } } },
+        { name: "media_folder", selector: { text: {} } },
         { name: "talk_prepare", selector: { boolean: {} } },
+        { name: "talk_app", selector: { boolean: {} } },
+        { name: "grid", selector: { boolean: {} } },
+        { name: "live_timeout", selector: { number: { min: 0, max: 3600, step: 30, mode: "box", unit_of_measurement: "s" } } },
         // Voreingestellter Bildausschnitt, z. B. bei Fischaugen-Objektiven
         { type: "expandable", name: "zoom_grp", flatten: true, title: L.zoom_grp, icon: "mdi:magnify-plus-outline", schema: [
           { name: "zoom", selector: { number: { min: 1, max: 4, step: 0.1, mode: "slider" } } },
@@ -4472,7 +5037,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           ] }
         ] }
       ];
-      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, grid_columns: "auto", layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
+      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, thumbnails: true, layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
       const lensField = { name: "lens", selector: { select: { mode: "dropdown", options: [{ value: "0", label: L.lens_0 }, { value: "1", label: L.lens_1 }] } } };
       const effLens = (c) => c.lens != null && c.lens !== "" ? +c.lens || 0 : lensOf(c.entity);
       const withLens = (c) => ({ ...c, lens: String(effLens(c)) });
@@ -4520,7 +5085,8 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         const form = document.createElement("ha-form");
         form.hass = this._hass;
         form.schema = two ? [camSchema[0], camSchema[1], lensField, ...camSchema.slice(2)] : camSchema;
-        form.data = two ? withLens(cam) : cam;
+        const shown = (c) => ({ ...c, grid: c.grid !== false });
+        form.data = shown(two ? withLens(cam) : cam);
         form.computeLabel = label;
         form.addEventListener("value-changed", (e) => {
           const v = { ...e.detail.value };
@@ -4546,6 +5112,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           Object.keys(v).forEach((k) => {
             if (v[k] === "" || v[k] === void 0) delete v[k];
           });
+          if (v.grid !== false) delete v.grid;
           if (!(+v.zoom > 1)) {
             delete v.zoom;
             delete v.zoom_x;
@@ -4558,7 +5125,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           list[i] = v;
           this._changed({ ...this._config, cameras: list });
           if ((hit || other) && v.prefix !== cam.prefix) this._render();
-          else form.data = two ? withLens(v) : v;
+          else form.data = shown(two ? withLens(v) : v);
         });
         const body = box.querySelector(".cb");
         body.appendChild(form);

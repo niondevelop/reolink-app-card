@@ -77,8 +77,8 @@
     "reset_zoom": "Reset zoom",
     "preview_at": "Image {time}",
     "bat_low": "Battery low · {name} {v} %",
-    "temp_high": "Battery too hot · {name} {v} °C",
-    "temp_low": "Battery too cold · {name} {v} °C",
+    "temp_high": "Battery too hot · {name} {v} {u}",
+    "temp_low": "Battery too cold · {name} {v} {u}",
     "sd": "SD {v} % used",
     "scene_off": "Off",
     "scene_disarm": "Disarmed",
@@ -151,7 +151,17 @@
     "confirm_btn": "Run",
     "sd_full": "SD card {name} almost full ({v} %)",
     "hub": "Hub",
-    "battery_history": "Battery level history"
+    "battery_history": "Battery level history",
+    "lens_switch": "Other lens",
+    "ptt_hold": "Hold to talk",
+    "ptt_speaking": "Talking …",
+    "no_date": "No date",
+    "manual_record": "Manual recording",
+    "manual_rec_hint": "Manual recording runs until you turn it off",
+    "play_fallback_low": "High resolution recording can’t be loaded – low resolution",
+    "play_failed_hint": "Recording can’t be loaded: the camera closed the connection. Please try again later",
+    "pip": "Picture in picture",
+    "pip_failed": "Picture in picture is not available here"
   },
   "editor": {
     "mode_entity": "Mode selector on top (e.g. an input_select for notifications)",
@@ -172,7 +182,7 @@
     "doorbell_sound": "Play ring tone",
     "name": "Display name",
     "media_name": "Name in the media source (for playback)",
-    "lens": "Lens",
+    "lens": "Lens at start",
     "lens_0": "First lens",
     "lens_1": "Second lens (telephoto)",
     "cameras": "Cameras",
@@ -226,6 +236,17 @@
     "show_settings": "Show settings",
     "show_mode": "Show mode row",
     "talk_prepare": "Prepare two-way audio (faster start, talk channel open while live)",
-    "grid_columns": "Columns in grid view"
+    "grid_columns": "Columns in grid view",
+    "start_view": "Start view",
+    "start_single": "One camera",
+    "start_grid": "All cameras (grid)",
+    "talk_mode": "Two-way audio",
+    "talk_mode_ptt": "Hold to talk (push-to-talk)",
+    "talk_mode_open": "Microphone always open (like a phone call)",
+    "media_folder": "Folder with recordings (optional, e.g. /media/kuna/front)",
+    "talk_app": "Handset opens the Reolink app (e.g. battery camera on a hub)",
+    "grid_focus": "Grid: selected camera large",
+    "grid": "Show in grid view",
+    "thumbnails": "Thumbnails in the event list"
   }
 }

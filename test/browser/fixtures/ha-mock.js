@@ -13,7 +13,10 @@ customElements.define('ha-icon', class extends HTMLElement {});
 customElements.define('ha-card', class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{display:block}</style><slot></slot>'; } });
 
 customElements.define('ha-web-rtc-player', class extends HTMLElement {
-  constructor() { super(); this.microphoneState = 'off'; this.muted = true; this._eid = undefined; this.updateComplete = Promise.resolve(true); }
+  constructor() { super(); this.microphoneState = 'off'; this.muted = true; this._eid = undefined; this.updateComplete = Promise.resolve(true); this.attachShadow({ mode: 'open' }).innerHTML = '<video></video>';
+    // Player ab Home Assistant 2026.12 (__T.newPlayer): öffentliches videoElement, Tonspur immer dabei
+    if (window.__T.newPlayer) Object.defineProperty(this, 'videoElement', { get: () => this.shadowRoot.querySelector('video') });
+  }
   get entityid() { return this._eid; }
   set entityid(v) {
     if (v === this._eid) return;
@@ -48,6 +51,9 @@ customElements.define('ha-camera-stream', class extends HTMLElement {
   set muted(v) { this._muted = !!v; this.player.muted = !!v; }
   get updateComplete() { return Promise.resolve(true); }
   get microphoneTrack() { return this._track; }
+  /* Ab Home Assistant 2026.12: videoElement und requestPictureInPicture am Kamera-Player */
+  get videoElement() { return window.__T.newPlayer ? this.player.videoElement : undefined; }
+  async requestPictureInPicture() { window.__R.pip = (window.__R.pip || 0) + 1; }
   /* Direkt eingesetzt (wie in der Advanced Camera Card): Entität aus stateObj */
   set stateObj(v) { this._stateObj = v; window.__R.streamEntity = v && v.entity_id; }
   get stateObj() { return this._stateObj; }
@@ -100,6 +106,8 @@ window.loadCardHelpers = async () => ({
 /* Medienquelle: ein Tag (heute) je Kamera mit den Clips aus opts.files */
 function media(opts, id) {
   const d = new Date();
+  // Lokale Ordner („Meine Medien“): opts.localMedia = { 'media-source://media_source/local/…': [Einträge] }
+  if (opts.localMedia && opts.localMedia[id]) return { children: opts.localMedia[id] };
   if (id === 'media-source://reolink') return { children: (opts.mediaCameras || []).map((t, i) => ({ ...(typeof t === 'object' ? t : { title: t }), media_content_id: `R|${i}`, can_expand: true })) };
   // Mit opts.resolutions wie die Reolink-Integration: erst „Low/High resolution“, dann die Tage
   if (opts.resolutions && /^R\|\d+$/.test(id)) {
@@ -110,7 +118,9 @@ function media(opts, id) {
     ] };
   }
   if (/^R\|\d+(\|RES\|\w+)?$/.test(id)) return { children: [{ title: `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`, media_content_id: `${id}|${d.getFullYear()}|${d.getMonth() + 1}|${d.getDate()}`, can_expand: true }] };
-  return { children: (opts.files || []).map((t, i) => ({ title: t, media_content_id: `${id}|f${i}`, can_play: true })) };
+  return { children: (opts.files || []).map((file, i) => ({
+    media_content_id: `${id}|f${i}`, can_play: true, ...(typeof file === 'string' ? { title: file } : file),
+  })) };
 }
 
 window.makeHass = (opts = {}) => {

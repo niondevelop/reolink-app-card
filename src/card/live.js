@@ -1,6 +1,6 @@
 /* Livebild: Qualität, Stream, Raster, Schnappschüsse, Zoom – Methoden der Klasse ReolinkAppCard */
 import { Q, Q_ALIAS, Q_ORDER, Q_STORE } from '../constants.js';
-import { esc } from '../util.js';
+import { deepFind, esc } from '../util.js';
 
 /* Erstes Video-Element, auch in eingebetteten Shadow-DOMs (Player von Home Assistant) */
 function findVideo(root, depth = 0) {
@@ -126,7 +126,7 @@ export default {
     this._streamType = null;
     if (!this._live) { host.innerHTML = ''; this._renderGrid([]); return; }
     if (this._grid) {
-      const els = await Promise.all(this._cams.map((c) => this._liveEl(c)));
+      const els = await Promise.all(this._cams.map((c, i) => (this._inGrid(i) ? this._liveEl(c) : null)));
       if (token !== this._picToken) return;
       host.innerHTML = '';
       this._pics = els;
@@ -160,7 +160,7 @@ export default {
 
   /* Livebild einer Rasterkachel neu aufbauen (z. B. andere Qualität), die übrigen Kacheln laufen weiter */
   async _swapCell(i) {
-    if (!this._grid || !this._live || !this._cams[i]) return;
+    if (!this._grid || !this._live || !this._inGrid(i)) return;
     const token = this._picToken;
     const el = await this._liveEl(this._cams[i]);
     if (token !== this._picToken || !this._grid) return;
@@ -177,8 +177,12 @@ export default {
     if (!this._grid) return;
     // Spalten: Option grid_columns (1–4), sonst automatisch (bis 4 Kameras 2, darüber 3)
     const gc = Math.round(+this._config.grid_columns);
-    grid.style.setProperty('--cols', gc >= 1 && gc <= 4 ? gc : this._cams.length > 4 ? 3 : 2);
+    const shown = this._cams.filter((_, i) => this._inGrid(i)).length;
+    grid.style.setProperty('--cols', gc >= 1 && gc <= 4 ? gc : shown > 4 ? 3 : shown > 1 ? 2 : 1);
+    // Option grid_focus: die gewählte Kamera oben in voller Breite, die übrigen klein darunter
+    grid.classList.toggle('focus', this._config.grid_focus === true);
     this._cams.forEach((c, i) => {
+      if (!this._inGrid(i)) return; // grid: false – nicht im Raster, startet dort keinen Stream
       const cell = document.createElement('div');
       cell.className = 'cell';
       cell.dataset.i = i;
@@ -212,13 +216,54 @@ export default {
     if (cell) { cell.src = this._snaps[i].url; cell.classList.add('ok'); }
   },
 
+  /* ---------- Zweites Objektiv ---------- */
+  /* Wohin der Objektiv-Pfeil im Bild wechselt: zur Kachel des anderen Objektivs desselben Geräts (lens),
+     sonst zwischen der Stufe „Tele“/„2. Objektiv“ und der zuletzt gewählten Stufe des ersten Objektivs */
+  _lensAlt() {
+    if (this._grid || this._playing || this._mode !== 'live' || this._foreign()) return null;
+    const c = this._cam, key = this._devKey(c);
+    const other = this._cams.findIndex((x, j) => j !== this._idx && this._devKey(x) === key && (x.lens || 0) !== (c.lens || 0));
+    if (other >= 0) return { idx: other };
+    // Kamera mit Startobjektiv (lens): zwischen diesem und dem ersten Objektiv wechseln
+    if (c.lens) return { flip: true };
+    const avail = this._qAvail();
+    if (!avail.includes('tele')) return null;
+    if (this._quality !== 'tele') return { q: 'tele' };
+    const back = this._lensBackQ && avail.includes(this._lensBackQ) ? this._lensBackQ : avail.find((q) => q !== 'tele');
+    return back ? { q: back } : null;
+  },
+
+  _toggleLens() {
+    const a = this._lensAlt();
+    if (!a) return;
+    if (a.idx !== undefined) { this._select(a.idx); return; }
+    if (a.flip) {
+      const c = this._cam, cur = c._lensNow !== undefined ? c._lensNow : c.lens;
+      c._lensNow = cur === c.lens ? 0 : c.lens;
+      this._rebuildCamera();
+      return;
+    }
+    if (a.q === 'tele') this._lensBackQ = this._quality;
+    this._setQuality(a.q);
+  },
+
   /* ---------- Live ---------- */
+  /* Live-Limit in Sekunden (0 = keins): pro Kamera (live_timeout bei der Kamera), sonst das der Karte.
+     Im Raster gilt das kürzeste Limit der Kameras, damit Akku-Kameras nicht länger laufen als gewollt. */
+  _liveTimeout() {
+    const of = (c) => { const v = c && c.live_timeout !== undefined && c.live_timeout !== '' ? +c.live_timeout : +this._config.live_timeout; return v > 0 ? v : 0; };
+    if (!this._grid) return of(this._cam);
+    const lim = this._cams.filter((_, i) => this._inGrid(i)).map(of).filter((v) => v > 0);
+    return lim.length ? Math.min(...lim) : 0;
+  },
+
+
   _startLive() {
     this._linkLive = false;
     if (this._linkTalk) { this._linkTalk = false; setTimeout(() => this._talkWhenReady(), 0); }
     if (this._playing) this._stopPlayback(true);
     this._live = true;
-    const t = +this._config.live_timeout || 0;
+    const t = this._liveTimeout();
     this._liveEnds = t > 0 ? Date.now() + t * 1000 : 0;
     clearInterval(this._tick);
     if (this._liveEnds) {
@@ -259,7 +304,7 @@ export default {
   },
 
   _fsFallback() {
-    const v = this._playing ? this._vid() : findVideo(this.$('pic'));
+    const v = this._playing ? this._vid() : this._liveVideo() || findVideo(this.$('pic'));
     if (v && v.webkitEnterFullscreen && v.readyState > 0) {
       try { v.webkitEnterFullscreen(); return; } catch (_) { /* weiter mit der Bildfläche */ }
     }
@@ -301,6 +346,26 @@ export default {
     this._setPseudoFs(false);
     if (this._fsListen) ['fullscreenchange', 'webkitfullscreenchange'].forEach((t) => document.removeEventListener(t, this._fsListen));
     this._fsListen = null;
+  },
+
+  /* ---------- Bild im Bild ----------
+     Ab Home Assistant 2026.12 öffnet der Player jeden Stream (auch MJPEG) im Bild-im-Bild-Fenster;
+     sonst das Video selbst, wo der Browser es kann. */
+  _pipAvailable() {
+    if (!this._live || this._grid || this._playing || !document.pictureInPictureEnabled) return false;
+    const s = deepFind(this.$('pic'), 'ha-camera-stream');
+    return !!(s && (typeof s.requestPictureInPicture === 'function' || this._liveVideo()));
+  },
+
+  async _pip() {
+    try {
+      if (document.pictureInPictureElement) { await document.exitPictureInPicture(); return; }
+      const s = deepFind(this.$('pic'), 'ha-camera-stream');
+      if (s && typeof s.requestPictureInPicture === 'function') await s.requestPictureInPicture();
+      else { const v = this._liveVideo(); if (v) await v.requestPictureInPicture(); }
+    } catch (e) {
+      this._toast({ text: `${this._t('pip_failed')}${e && e.message ? `: ${e.message}` : ''}`, color: '#636366', icon: 'mdi:picture-in-picture-bottom-right', wrap: true });
+    }
   },
 
   /* ---------- Digitaler Zoom ---------- */

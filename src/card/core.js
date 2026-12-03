@@ -1,6 +1,6 @@
 /* Grundlagen: Konfiguration, Entitäten, hass, Sichtbarkeit, Kamera- und Moduswechsel, Dialoge – Methoden der Klasse ReolinkAppCard */
 import { DET, EVT, PANEL_STORE, PLAY_Q_STORE, Q, Q_STORE } from '../constants.js';
-import { DC, ENT, HUB_ENT, LEGACY, TK, baseKey, findHubPrefix, lensOf, prefixOf } from '../entities.js';
+import { CAM_SUFFIX, DC, ENT, HUB_ENT, LEGACY, TK, baseKey, findHubPrefix, lensOf, prefixOf } from '../entities.js';
 import { STR, fmt, pickLang } from '../i18n.js';
 import { esc } from '../util.js';
 
@@ -33,14 +33,16 @@ export default {
       const entity = c.entity || (/^camera\./.test(String(c.prefix || '')) ? c.prefix : undefined);
       // Ältere Versionen speicherten bei Kameras ohne Video-Stream „…_schnappschusse_in“ bzw. „…_snapshots“ als Präfix,
       // und bei neuen deutschen Entitäts-IDs („…_fliessend“) die ganze ID ohne „camera.“
-      const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split('.').pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, '');
+      const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split('.').pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, '').replace(CAM_SUFFIX, '');
       // Kameras mit zwei Objektiven: welches diese Kachel zeigt (lens: 1 oder Entität „… objektiv 1“ / „… lens 1“)
       const lens = c.lens != null && c.lens !== '' && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-      return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_prepare: c.talk_prepare, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
+      return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
     });
     this._idx = 0;
     this._mode = 'live';
-    this._grid = false;
+    // Startansicht: einzelne Kamera oder gleich alle Kameras im Raster (start_view: grid)
+    // default_view ist ein zweiter Name für start_view
+    this._grid = (config.start_view || config.default_view) === 'grid' && this._cams.length > 1;
     // Zuletzt auf diesem Gerät gewählte Qualität hat Vorrang vor der Startqualität
     let saved = null;
     try { saved = localStorage.getItem(Q_STORE); } catch (_) { /* privater Modus o. ä. */ }
@@ -90,7 +92,9 @@ export default {
     if (this._foreign(cam)) return key === 'cam_sd' ? cam.entity : `${domain}.rac_none_${key}`;
     const dev = this._devIndex(cam);
     // Kachel für ein weiteres Objektiv: dessen Streams; „2. Objektiv“ als eigene Stufe gibt es dort nicht
-    const lens = domain === 'camera' && cam.lens && LENS_KEYS.includes(key) ? cam.lens : 0;
+    // lens ist das Objektiv beim Start; der Pfeil im Bild kann zur Laufzeit wechseln (_lensNow)
+    const curLens = cam._lensNow !== undefined ? cam._lensNow : cam.lens;
+    const lens = domain === 'camera' && curLens && LENS_KEYS.includes(key) ? curLens : 0;
     if (key === 'cam_tele' && (cam.lens || this._lensSplit(cam))) return `${domain}.rac_none_${key}`;
     if (dev) {
       for (const tk of [].concat(TK[key] || [])) {
@@ -98,27 +102,32 @@ export default {
         if (id) return id;
       }
     }
+    // Über den Namen gefunden, gehört laut Register aber zu einem anderen Gerät (z. B. Zigbee-Sensor „Garten Batterie“
+    // neben der Kamera „Garten“): nicht verwenden
+    const reg = (this._hass && this._hass.entities) || {};
+    const otherDev = (id) => !!(dev && cam._devId && reg[id] && reg[id].device_id && reg[id].device_id !== cam._devId);
     if (lens) {
-      for (const s of suf) for (const w of ['objektiv', 'lens', 'linse']) { const id = `${domain}.${cam.prefix}_${s}_${w}_${lens}`; if (this._st(id)) return id; }
+      for (const s of suf) for (const w of ['objektiv', 'lens', 'linse']) { const id = `${domain}.${cam.prefix}_${s}_${w}_${lens}`; if (this._st(id) && !otherDev(id)) return id; }
       // TrackMix an Hub/NVR: das zweite Objektiv heißt dort „Tele“ (telephoto_* bzw. autotrack_*). Nur vorhandene
       // (aktivierte) Streams verwenden – der hochauflösende Tele-Stream ist in Home Assistant meist deaktiviert.
       const tele = lens === 1 && TELE[key];
       if (tele) {
         for (const tk of tele.tk) { const id = dev && dev[`camera:${tk}`]; if (id && this._st(id)) return id; }
-        for (const n of tele.ent) { const id = `camera.${cam.prefix}_${n}`; if (this._st(id)) return id; }
+        for (const n of tele.ent) { const id = `camera.${cam.prefix}_${n}`; if (this._st(id) && !otherDev(id)) return id; }
       }
-      return `${domain}.${cam.prefix}_${suf[0]}_objektiv_${lens}`;
+      const fb = `${domain}.${cam.prefix}_${suf[0]}_objektiv_${lens}`;
+      return otherDev(fb) ? `${domain}.rac_none_${key}` : fb;
     }
     // Über den Namen gefunden, gehört aber laut Register zu einem anderen Zweck (z. B. Schnappschüsse statt Video-Stream): nicht verwenden
-    const reg = (this._hass && this._hass.entities) || {};
     const wrongKey = (id) => {
       const tk = reg[id] && reg[id].translation_key;
       return !!(dev && domain === 'camera' && tk && TK[key] && ![].concat(TK[key]).some((k) => baseKey(tk) === baseKey(k)));
     };
-    for (const s of suf) { const id = `${domain}.${cam.prefix}_${s}`; if (this._st(id) && !wrongKey(id)) return id; }
+    for (const s of suf) { const id = `${domain}.${cam.prefix}_${s}`; if (this._st(id) && !wrongKey(id) && !otherDev(id)) return id; }
     // Zuletzt nach Geräteklasse (z. B. Bewegung, die bei Reolink keinen internen Schlüssel hat)
     if (dev && DC[key] && dev[`${domain}:dc:${DC[key]}`]) return dev[`${domain}:dc:${DC[key]}`];
-    return `${domain}.${cam.prefix}_${suf[0]}`;
+    const fallback = `${domain}.${cam.prefix}_${suf[0]}`;
+    return otherDev(fallback) ? `${domain}.rac_none_${key}` : fallback;
   },
 
   /* Ist das zweite Objektiv dieses Geräts schon als eigene Kamera eingetragen? Dann bietet die Kamera
@@ -288,7 +297,7 @@ export default {
       // Direkt eingesetzter Player: aktuellen Zustand der Kamera mitgeben (Zugriffstoken)
       if (p.localName === 'ha-camera-stream' && p.dataset.entity && hass.states[p.dataset.entity]) p.stateObj = hass.states[p.dataset.entity];
     });
-    if (first) { this._cams.forEach((c) => this._devIndex(c)); this._resetZoom(); this._streamReady(); this._loadMediaRoot(); setTimeout(() => this._onLink(), 0); this._renderTabs(); this._renderFilters(); this._loadSnap(this._idx); }
+    if (first) { this._cams.forEach((c) => this._devIndex(c)); this._resetZoom(); this._streamReady(); this._loadMediaRoot(); setTimeout(() => this._onLink(), 0); this._renderTabs(); this._renderFilters(); if (this._grid) { if (!this._inGrid(this._idx)) this._idx = Math.max(0, this._cams.findIndex((_, i) => this._inGrid(i))); this._cams.forEach((_, i) => { if (this._inGrid(i)) this._loadSnap(i); }); } else this._loadSnap(this._idx); }
     if (this._ensureQ() && this._live) this._makePic();
     this._checkDoorbell(old, hass);
     this._checkDetections();
@@ -297,7 +306,10 @@ export default {
   },
 
   connectedCallback() {
-    if (this._built) this._observe();
+    if (this._built) {
+      this._observe();
+      this._observeThumbnails();
+    }
     window.addEventListener('location-changed', this._onLink);
     window.addEventListener('popstate', this._onLink);
     this._onLink();
@@ -305,6 +317,8 @@ export default {
   },
 
   disconnectedCallback() {
+    if (this._built) this._clearThumbnails();
+    this._releaseThumbnailHold();
     window.removeEventListener('webrtc-stream-stopped', this._onAppStop);
     window.removeEventListener('location-changed', this._onLink);
     this._endRing(false);
@@ -348,14 +362,20 @@ export default {
     else if (this._live && (!this._visible || document.hidden)) this._stopLive();
   },
 
+  /* Kamera in der Rasteransicht? (Kameraoption grid: false nimmt sie heraus, z. B. Akku-Kameras) */
+  _inGrid(i) { return !!this._cams[i] && this._cams[i].grid !== false; },
+
   _setGrid(on) {
-    if (this._cams.length < 2) on = false;
+    if (this._cams.length < 2 || !this._cams.some((_, i) => this._inGrid(i))) on = false;
+    // Die gewählte Kamera ist nicht im Raster: die erste aus dem Raster wählen
+    if (on && !this._inGrid(this._idx)) this._idx = this._cams.findIndex((_, i) => this._inGrid(i));
     this._grid = on;
     this._qOpen = false;
     this._resetZoom();
     if (on && this._mode !== 'live') this._mode = 'live';
-    if (on) this._cams.forEach((_, i) => this._loadSnap(i));
-    this._makePic();
+    if (on) this._cams.forEach((_, i) => { if (this._inGrid(i)) this._loadSnap(i); });
+    // Läuft das Livebild, gilt ab jetzt das Live-Limit der neuen Ansicht
+    if (this._live) this._startLive(); else this._makePic();
     this._update();
     this._autoLive();
   },
