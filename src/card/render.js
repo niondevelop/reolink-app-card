@@ -35,6 +35,7 @@ export default {
           <div class="toast" id="toast"></div>
           <button class="pedge" id="pedge"><ha-icon></ha-icon></button>
           <button class="bigplay" id="bigplay"><ha-icon icon="mdi:play"></ha-icon></button>
+          <div class="privov" id="privov" role="status"><ha-icon icon="mdi:eye-off"></ha-icon><span id="priv-t"></span><button id="priv-off"></button></div>
           <div class="ring" id="ring">
             <div class="rhead"><span class="rbell"><ha-icon icon="mdi:doorbell-video"></ha-icon></span><b id="ring-t"></b><span id="ring-n"></span></div>
             <div class="rbtns">
@@ -90,6 +91,8 @@ export default {
     };
     $('pq').querySelectorAll('button').forEach((b) => { b.onclick = () => this._setPlayQ(b.dataset.q); });
     $('bigplay').onclick = () => { this._expired = false; this._startLive(); };
+    // Privatsphäre-Modus ausschalten: danach startet das Livebild, sobald die Kamera bereit ist
+    $('priv-off').onclick = () => { const id = this._e('privacy'); if (!this._on(id)) return; this._privWake = this._idx; this._call('switch', 'turn_off', id); };
     $('stop').onclick = () => {
       if (this._playing) this._stopPlayback();
       else { this._expired = true; this._stopLive(); }
@@ -165,7 +168,7 @@ export default {
   },
 
   _controls() {
-    const c = this._cam, siren = this._e('siren'), light = this._e('light'), mrec = this._e('manual_rec');
+    const c = this._cam, siren = this._e('siren'), light = this._e('light'), mrec = this._e('manual_rec'), privacy = this._e('privacy');
     const build = {
       talk: () => {
         if (this._grid) return null; // Gegensprechen nur in der Einzelansicht (Ton kommt aus dem einen Player)
@@ -193,6 +196,9 @@ export default {
       // Manuelle Aufnahme: läuft, bis man sie wieder ausschaltet (unabhängig von den Auslösern der Kamera)
       rec: () => this._st(mrec) && { icon: 'mdi:record-rec', label: this._t('manual_record'), on: this._on(mrec), warn: true,
         run: () => { if (!this._on(mrec)) this._toast({ text: this._t('manual_rec_hint'), color: '#ff3b30', icon: 'mdi:record-rec', wrap: true }); this._call('switch', 'toggle', mrec); } },
+      // Privatsphäre-Modus (z. B. E1): die Kamera schaltet das Bild ab
+      privacy: () => this._st(privacy) && { icon: this._on(privacy) ? 'mdi:eye-off' : 'mdi:eye-outline', label: this._t('privacy'), on: this._on(privacy),
+        run: () => { if (this._on(privacy)) this._privWake = this._idx; this._call('switch', 'toggle', privacy); } },
       snap: () => ({ icon: 'mdi:camera-outline', label: this._t('snapshot'), run: () => this._snapshot() }),
       ptz: () => this._hasPtz() && { icon: 'mdi:arrow-all', label: this._t('ptz'), on: this._ptzOpen,
         run: () => { this._ptzOpen = !this._ptzOpen; this._qOpen = false; this._update(); } },
@@ -270,7 +276,8 @@ export default {
 
   _camDot(cam) {
     const camSt = this._st(this._e('cam_sd', cam));
-    return !camSt || camSt.state === 'unavailable' ? 'off' : this._alerting(cam) ? 'alert' : this._on(this._e('sleep', cam)) ? 'sleep' : 'on';
+    return !camSt || camSt.state === 'unavailable' ? 'off' : this._alerting(cam) ? 'alert'
+      : this._on(this._e('sleep', cam)) || this._privacy(cam) ? 'sleep' : 'on';
   },
 
   _updateTimer() {
@@ -358,6 +365,7 @@ export default {
     const tm = snap ? snap.time.toLocaleTimeString(LOCALES[this._lang], { hour: '2-digit', minute: '2-digit' }) : '';
     $('badge').innerHTML = playing ? `<ha-icon icon="mdi:history"></ha-icon>${esc(this._playing.time)}`
       : this._live ? '<i class="rec"></i>LIVE'
+        : !this._grid && this._privacy() ? `<ha-icon icon="mdi:eye-off"></ha-icon>${this._t('privacy')}`
         : this._on(this._e('sleep')) ? `<ha-icon icon="mdi:sleep"></ha-icon>${this._t('sleeping')}${tm ? ' · ' + tm : ''}`
           : `${this._t('paused')}${tm ? ' · ' + this._t('preview_at', { time: tm }) : ''}`;
 
@@ -392,6 +400,7 @@ export default {
       cell.querySelector('.cb').textContent = bat ? ` · ${bat.v}%` : '';
       cell.querySelector('.dot').className = `dot ${this._camDot(cam)}`;
       cell.classList.toggle('alert', this._alerting(cam));
+      cell.classList.toggle('priv', this._privBlocked(cam));
       const sel = this._cams.length > 1 && +cell.dataset.i === this._idx;
       cell.classList.toggle('sel', sel);
       cell.setAttribute('aria-pressed', String(sel));
@@ -405,7 +414,17 @@ export default {
     const fsIcon = $('fs').querySelector('ha-icon'), fsWant = fsOn ? 'mdi:fullscreen-exit' : 'mdi:fullscreen';
     if (fsIcon.getAttribute('icon') !== fsWant) fsIcon.setAttribute('icon', fsWant);
     $('bigplay').title = this._t('start_live');
-    $('bigplay').style.display = this._live || playing || this._mode !== 'live' ? 'none' : '';
+    // Privatsphäre-Modus in der Einzelansicht: Hinweis mit Knopf zum Ausschalten statt Startknopf
+    const priv = !this._grid && !playing && this._mode === 'live' && this._privBlocked();
+    $('privov').style.display = priv ? '' : 'none';
+    if (priv) {
+      const on = this._privacy();
+      $('priv-t').textContent = this._t(on ? 'privacy_on' : 'privacy_waking');
+      $('priv-off').textContent = this._t('privacy_off');
+      $('priv-off').style.display = on && this._st(this._e('privacy')) ? '' : 'none';
+    }
+    $('stage').classList.toggle('privmode', priv);
+    $('bigplay').style.display = this._live || playing || this._mode !== 'live' || priv ? 'none' : '';
     $('speed').style.display = playing ? '' : 'none';
     $('speed').textContent = `${this._speed}×`;
     $('speed').title = this._t('speed');

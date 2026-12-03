@@ -14,6 +14,7 @@ export const ENT = {
   prealarm: ['button', 'voralarm', 'pre_alarm'],
   restart: ['button', 'neu_starten', 'restart'],
   manual_rec: ['switch', 'manuelle_aufzeichnung', 'manual_record'],
+  privacy: ['switch', 'privatspharemodus', 'privatspharenmodus', 'privatsphare_modus', 'privacy_mode'],
   rec: ['switch', 'aufzeichnen', 'record'],
   pir: ['switch', 'pir_aktiviert', 'pir_enabled'],
   pir_reduce: ['switch', 'pir_fehlalarme_reduzieren', 'pir_reduce_false_alarm'],
@@ -71,7 +72,7 @@ export const TK = {
   // Tele (TrackMix an Hub/NVR) bzw. zweites Objektiv (direkt eingebundene TrackMix, Duo)
   cam_tele: ['telephoto_sub', 'sub_lens_1'],
   light: 'floodlight', status_led: 'status_led', siren: 'siren', prealarm: 'pre_siren',
-  manual_rec: 'manual_record', rec: 'record', pir: 'pir_enabled', pir_reduce: 'pir_reduce_alarm', push: 'push_notifications',
+  manual_rec: 'manual_record', privacy: 'privacy_mode', rec: 'record', pir: 'pir_enabled', pir_reduce: 'pir_reduce_alarm', push: 'push_notifications',
   auto_track: 'auto_tracking', track_method: 'auto_track_method', guard_return: ['guard_return', 'gaurd_return'], guard_time: 'guard_return_time', patrol: 'ptz_patrol',
   ir: 'ir_lights', rec_audio: 'record_audio', siren_event: 'siren_on_event', prealarm_event: 'pre_siren_on_event', hub_ring_event: 'hub_ringtone_on_event',
   daynight: 'day_night_mode', anti_flicker: 'anti_flicker', fl_mode: 'floodlight_mode', post_rec: 'post_rec_time',

@@ -126,7 +126,8 @@ export default {
     this._streamType = null;
     if (!this._live) { host.innerHTML = ''; this._renderGrid([]); return; }
     if (this._grid) {
-      const els = await Promise.all(this._cams.map((c, i) => (this._inGrid(i) ? this._liveEl(c) : null)));
+      // Kameras im Privatsphäre-Modus liefern kein Bild: ihre Kachel zeigt nur den Hinweis
+      const els = await Promise.all(this._cams.map((c, i) => (this._inGrid(i) && !this._privBlocked(c) ? this._liveEl(c) : null)));
       if (token !== this._picToken) return;
       host.innerHTML = '';
       this._pics = els;
@@ -160,10 +161,10 @@ export default {
 
   /* Livebild einer Rasterkachel neu aufbauen (z. B. andere Qualität), die übrigen Kacheln laufen weiter */
   async _swapCell(i) {
-    if (!this._grid || !this._live || !this._inGrid(i)) return;
+    if (!this._grid || !this._live || !this._inGrid(i) || this._privBlocked(this._cams[i])) return;
     const token = this._picToken;
     const el = await this._liveEl(this._cams[i]);
-    if (token !== this._picToken || !this._grid) return;
+    if (token !== this._picToken || !this._grid || this._privBlocked(this._cams[i])) return;
     const pic = this.$('grid').querySelector(`.cell[data-i="${i}"] .pic`);
     if (!pic) return;
     pic.innerHTML = '';
@@ -191,6 +192,7 @@ export default {
       cell.setAttribute('aria-label', c.name);
       const snap = this._snaps[i];
       cell.innerHTML = `<img class="prev${snap ? ' ok' : ''}" alt="" ${snap ? `src="${esc(snap.url)}"` : ''}><div class="pic"></div>
+        <span class="cpriv"><ha-icon icon="mdi:eye-off"></ha-icon>${esc(this._t('privacy'))}</span>
         <span class="cl"><span class="dot"></span>${esc(c.name)}<span class="cb"></span></span>`;
       if (liveEls[i]) cell.querySelector('.pic').appendChild(liveEls[i]);
       // Erster Tipp wählt die Kachel (Tasten wirken auf sie), ein weiterer Tipp auf die gewählte öffnet sie gross
@@ -206,6 +208,8 @@ export default {
     const cam = this._cams[i];
     if (!cam || !this._hass) return;
     if (this._snaps[i] && !force) return;
+    // Privatsphäre-Modus: die Kamera liefert kein Bild (sonst Fehler 500 und Wartezeit)
+    if (this._privBlocked(cam)) return;
     const snapId = this._st(this._e('snap', cam)) ? this._e('snap', cam) : this._e('cam_sd', cam);
     const s = this._st(snapId);
     if (!s || !s.attributes.entity_picture) return;
@@ -259,6 +263,8 @@ export default {
 
 
   _startLive() {
+    // Einzelansicht einer Kamera im Privatsphäre-Modus: kein Stream (der Hinweis im Bild bietet das Ausschalten an)
+    if (!this._grid && this._privBlocked()) { this._linkLive = false; if (this._live) this._stopLive(true); this._update(); return; }
     this._linkLive = false;
     if (this._linkTalk) { this._linkTalk = false; setTimeout(() => this._talkWhenReady(), 0); }
     if (this._playing) this._stopPlayback(true);

@@ -103,6 +103,15 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .preload b { display: block; height: 100%; width: 0; background: #fff; transition: width .2s; }
 .bigplay { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 64px; height: 64px; border-radius: 50%; background: rgba(0,0,0,.5); color: #fff; display: grid; place-items: center; backdrop-filter: blur(4px); }
 .bigplay ha-icon { --mdc-icon-size: 38px; }
+/* Privatsphäre-Modus: Hinweis im Bild bzw. in der Rasterkachel */
+.privov { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 18px; border-radius: 14px; background: rgba(0,0,0,.6); color: #fff; text-align: center; font-size: 14px; font-weight: 600; backdrop-filter: blur(4px); z-index: 4; max-width: 80%; }
+.privov ha-icon { --mdc-icon-size: 34px; }
+.privov button { border: 0; border-radius: 18px; padding: 7px 16px; background: var(--primary-color, #1e8bff); color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.stage.privmode .prev { filter: blur(14px) brightness(.5); }
+.cell .cpriv { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 3; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 12px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.cell .cpriv ha-icon { --mdc-icon-size: 16px; }
+.cell.priv .cpriv { display: inline-flex; }
+.cell.priv .prev { filter: blur(10px) brightness(.5); }
 .seg { display: flex; margin: 10px 10px 4px; padding: 3px; border-radius: 10px; background: var(--secondary-background-color); }
 .seg button { flex: 1; padding: 7px; border-radius: 8px; font-weight: 600; font-size: 14px; opacity: .7; }
 .seg button.sel { background: var(--rb); opacity: 1; color: var(--ra); box-shadow: 0 1px 3px rgba(0,0,0,.2); }

@@ -133,16 +133,16 @@ test('Editor: Knöpfe ausblenden, anordnen, eigenen Knopf hinzufügen; Standard 
   const c = await openCard(browser, server, { config: { cameras: [{ prefix: 'haustur' }], auto_live: false }, hass: HASS });
   await editor(c, { cameras: [{ prefix: 'haustur' }] });
   let r = await edInfo(c);
-  assert.deepEqual(r.rows.map((x) => x[0]), ['talk', 'siren', 'light', 'rec', 'snap', 'ptz', 'q']);
+  assert.deepEqual(r.rows.map((x) => x[0]), ['talk', 'siren', 'light', 'rec', 'privacy', 'snap', 'ptz', 'q']);
   // Sirene ausblenden
   await c.run(() => { const i = window.__ed.shadowRoot.querySelector('#btns .brow[data-b="siren"] input'); i.checked = false; i.dispatchEvent(new Event('change')); });
   r = await edInfo(c);
-  assert.deepEqual(r.cfg.buttons, ['talk', 'light', 'rec', 'snap', 'ptz', 'q']);
+  assert.deepEqual(r.cfg.buttons, ['talk', 'light', 'rec', 'privacy', 'snap', 'ptz', 'q']);
   assert.deepEqual(r.rows.at(-1), ['siren', false]);
   // Schnappschuss nach oben
   await c.run(() => window.__ed.shadowRoot.querySelector('#btns .brow[data-b="snap"] [data-a="up"]').click());
   r = await edInfo(c);
-  assert.deepEqual(r.cfg.buttons, ['talk', 'light', 'snap', 'rec', 'ptz', 'q']);
+  assert.deepEqual(r.cfg.buttons, ['talk', 'light', 'rec', 'snap', 'privacy', 'ptz', 'q']);
   // Eigener Knopf
   await c.run(() => window.__ed.shadowRoot.querySelector('#btns [data-a="add-btn"]').click());
   r = await edInfo(c);
@@ -163,7 +163,7 @@ test('Editor: eigene Knopfleiste pro Kamera', async () => {
   const r = await edInfo(c);
   assert.deepEqual(r.cfg.cameras[0].buttons, ['talk', 'snap']);
   const camRows = await c.run(() => window.__ed.shadowRoot.querySelectorAll('#cams .cam .btns .brow').length);
-  assert.equal(camRows, 7);
+  assert.equal(camRows, 8);
   await c.close();
 });
 

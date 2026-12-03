@@ -15,6 +15,7 @@
     prealarm: ["button", "voralarm", "pre_alarm"],
     restart: ["button", "neu_starten", "restart"],
     manual_rec: ["switch", "manuelle_aufzeichnung", "manual_record"],
+    privacy: ["switch", "privatspharemodus", "privatspharenmodus", "privatsphare_modus", "privacy_mode"],
     rec: ["switch", "aufzeichnen", "record"],
     pir: ["switch", "pir_aktiviert", "pir_enabled"],
     pir_reduce: ["switch", "pir_fehlalarme_reduzieren", "pir_reduce_false_alarm"],
@@ -78,6 +79,7 @@
     siren: "siren",
     prealarm: "pre_siren",
     manual_rec: "manual_record",
+    privacy: "privacy_mode",
     rec: "record",
     pir: "pir_enabled",
     pir_reduce: "pir_reduce_alarm",
@@ -402,6 +404,10 @@
       no_date: "Ohne Datum",
       manual_record: "Manuelle Aufnahme",
       manual_rec_hint: "Manuelle Aufnahme läuft, bis du sie wieder ausschaltest",
+      privacy: "Privatsphäre",
+      privacy_on: "Privatsphäre-Modus aktiv – die Kamera zeigt kein Bild",
+      privacy_off: "Ausschalten",
+      privacy_waking: "Kamera schaltet ein …",
       play_fallback_low: "Aufnahme in hoher Auflösung lässt sich nicht laden – niedrige Auflösung",
       play_failed_hint: "Aufnahme lässt sich nicht laden: Die Kamera hat die Verbindung beendet. Bitte später nochmals versuchen",
       pip: "Bild im Bild",
@@ -656,6 +662,10 @@
       no_date: "No date",
       manual_record: "Manual recording",
       manual_rec_hint: "Manual recording runs until you turn it off",
+      privacy: "Privacy",
+      privacy_on: "Privacy mode is on – the camera shows no picture",
+      privacy_off: "Turn off",
+      privacy_waking: "Camera is starting …",
       play_fallback_low: "High resolution recording can’t be loaded – low resolution",
       play_failed_hint: "Recording can’t be loaded: the camera closed the connection. Please try again later",
       pip: "Picture in picture",
@@ -910,6 +920,10 @@
       no_date: "Sans date",
       manual_record: "Enregistrement manuel",
       manual_rec_hint: "L’enregistrement manuel continue jusqu’à ce que vous l’arrêtiez",
+      privacy: "Confidentialité",
+      privacy_on: "Mode confidentialité actif – la caméra n’affiche aucune image",
+      privacy_off: "Désactiver",
+      privacy_waking: "La caméra démarre …",
       play_fallback_low: "Enregistrement haute résolution impossible à charger – basse résolution",
       play_failed_hint: "Enregistrement impossible à charger : la caméra a fermé la connexion. Réessayez plus tard",
       pip: "Image dans l’image",
@@ -1047,8 +1061,8 @@
   var EVT_ORDER = ["doorbell", "person", "vehicle", "animal", "package", "face", "smart", "crying", "motion", "other"];
   var DET = ["person", "vehicle", "animal", "motion"];
   var SPEEDS = [1, 1.5, 2, 4, 0.5];
-  var BTN_DEFAULT = ["talk", "siren", "light", "rec", "snap", "ptz", "q"];
-  var BTN_LABEL = { talk: "talk", siren: "siren", light: "spotlight", rec: "manual_record", snap: "snapshot", ptz: "ptz", q: "quality" };
+  var BTN_DEFAULT = ["talk", "siren", "light", "rec", "privacy", "snap", "ptz", "q"];
+  var BTN_LABEL = { talk: "talk", siren: "siren", light: "spotlight", rec: "manual_record", privacy: "privacy", snap: "snapshot", ptz: "ptz", q: "quality" };
   var DOMAIN_ICON = {
     light: "mdi:lightbulb",
     switch: "mdi:toggle-switch-variant",
@@ -1569,6 +1583,7 @@
   };
 
   // src/card/core.js
+  var PRIV_WAIT = 3e3;
   var TELE = {
     cam_sd: { tk: ["telephoto_sub", "autotrack_sub"], ent: ["tele_standardauflosung", "telephoto_fluent"] },
     cam_hd: { tk: ["telephoto_main", "autotrack_main"], ent: ["tele_hochauflosung", "telephoto_clear"] }
@@ -1675,6 +1690,55 @@
     _on(id) {
       const s = this._st(id);
       return !!s && s.state === "on";
+    },
+    /* Privatsphäre-Modus (switch …_privacy_mode): die Kamera liefert absichtlich kein Bild.
+       _privBlocked gilt zusätzlich kurz nach dem Ausschalten, bis die Kamera wieder bereit ist. */
+    _privacy(cam = this._cam) {
+      return !!cam && this._on(this._e("privacy", cam));
+    },
+    _privBlocked(cam = this._cam) {
+      return !!cam && (this._privacy(cam) || Date.now() < (cam._privEnd || 0));
+    },
+    /* Privatsphäre-Modus einer Kamera hat gewechselt: Stream beenden bzw. nach kurzer Wartezeit wieder aufnehmen */
+    _checkPrivacy() {
+      const now = this._cams.map((c) => this._privacy(c));
+      const prev = this._privPrev;
+      this._privPrev = now;
+      if (!prev) return;
+      now.forEach((on, i) => {
+        if (on === prev[i]) return;
+        const cam = this._cams[i];
+        clearTimeout(cam._privTimer);
+        if (on) {
+          cam._privEnd = 0;
+          if (!this._grid && i === this._idx && this._live) this._stopLive(true);
+          else this._privCell(i);
+          return;
+        }
+        cam._privEnd = Date.now() + PRIV_WAIT;
+        cam._privTimer = setTimeout(() => {
+          cam._privEnd = 0;
+          if (!this._hass || this._privacy(cam)) return;
+          this._loadSnap(i, true);
+          const wake = this._privWake === i;
+          this._privWake = null;
+          if (this._grid) this._privCell(i);
+          else if (i === this._idx && !this._live && this._mode === "live" && !this._playing && (wake || this._canAutoLive)) {
+            this._expired = false;
+            this._startLive();
+          }
+          this._update();
+        }, PRIV_WAIT);
+      });
+    },
+    /* Rasterkachel einer Kamera nach Wechsel des Privatsphäre-Modus: Stream entfernen bzw. neu starten */
+    _privCell(i) {
+      if (!this._grid || !this._live || !this._inGrid(i)) return;
+      if (this._privBlocked(this._cams[i])) {
+        const pic = this.$("grid").querySelector(`.cell[data-i="${i}"] .pic`);
+        if (pic) pic.innerHTML = "";
+        this._pics[i] = null;
+      } else this._swapCell(i);
     },
     _num(id) {
       const s = this._st(id);
@@ -1892,6 +1956,7 @@
       if (this._built && !this._relevantChange(old, hass)) return;
       if (!this._built) this._build();
       this._pics.forEach((p) => {
+        if (!p) return;
         p.hass = hass;
         if (p.localName === "ha-camera-stream" && p.dataset.entity && hass.states[p.dataset.entity]) p.stateObj = hass.states[p.dataset.entity];
       });
@@ -1911,6 +1976,7 @@
         } else this._loadSnap(this._idx);
       }
       if (this._ensureQ() && this._live) this._makePic();
+      this._checkPrivacy();
       this._checkDoorbell(old, hass);
       this._checkDetections();
       this._update();
@@ -1966,7 +2032,7 @@
       }
     },
     get _canAutoLive() {
-      return (this._config.auto_live || this._linkLive) && this._visible && !document.hidden && this._mode === "live" && !this._playing && !this._expired;
+      return (this._config.auto_live || this._linkLive) && this._visible && !document.hidden && this._mode === "live" && !this._playing && !this._expired && (this._grid || !this._privBlocked());
     },
     _autoLive() {
       if (!this._built || !this._hass) return;
@@ -2452,7 +2518,7 @@
         return;
       }
       if (this._grid) {
-        const els = await Promise.all(this._cams.map((c, i) => this._inGrid(i) ? this._liveEl(c) : null));
+        const els = await Promise.all(this._cams.map((c, i) => this._inGrid(i) && !this._privBlocked(c) ? this._liveEl(c) : null));
         if (token !== this._picToken) return;
         host.innerHTML = "";
         this._pics = els;
@@ -2488,10 +2554,10 @@
     },
     /* Livebild einer Rasterkachel neu aufbauen (z. B. andere Qualität), die übrigen Kacheln laufen weiter */
     async _swapCell(i) {
-      if (!this._grid || !this._live || !this._inGrid(i)) return;
+      if (!this._grid || !this._live || !this._inGrid(i) || this._privBlocked(this._cams[i])) return;
       const token = this._picToken;
       const el = await this._liveEl(this._cams[i]);
-      if (token !== this._picToken || !this._grid) return;
+      if (token !== this._picToken || !this._grid || this._privBlocked(this._cams[i])) return;
       const pic = this.$("grid").querySelector(`.cell[data-i="${i}"] .pic`);
       if (!pic) return;
       pic.innerHTML = "";
@@ -2516,6 +2582,7 @@
         cell.setAttribute("aria-label", c.name);
         const snap = this._snaps[i];
         cell.innerHTML = `<img class="prev${snap ? " ok" : ""}" alt="" ${snap ? `src="${esc(snap.url)}"` : ""}><div class="pic"></div>
+        <span class="cpriv"><ha-icon icon="mdi:eye-off"></ha-icon>${esc(this._t("privacy"))}</span>
         <span class="cl"><span class="dot"></span>${esc(c.name)}<span class="cb"></span></span>`;
         if (liveEls[i]) cell.querySelector(".pic").appendChild(liveEls[i]);
         cell.onclick = () => {
@@ -2540,6 +2607,7 @@
       const cam = this._cams[i];
       if (!cam || !this._hass) return;
       if (this._snaps[i] && !force) return;
+      if (this._privBlocked(cam)) return;
       const snapId = this._st(this._e("snap", cam)) ? this._e("snap", cam) : this._e("cam_sd", cam);
       const s = this._st(snapId);
       if (!s || !s.attributes.entity_picture) return;
@@ -2596,6 +2664,12 @@
       return lim.length ? Math.min(...lim) : 0;
     },
     _startLive() {
+      if (!this._grid && this._privBlocked()) {
+        this._linkLive = false;
+        if (this._live) this._stopLive(true);
+        this._update();
+        return;
+      }
       this._linkLive = false;
       if (this._linkTalk) {
         this._linkTalk = false;
@@ -3908,6 +3982,15 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .preload b { display: block; height: 100%; width: 0; background: #fff; transition: width .2s; }
 .bigplay { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 64px; height: 64px; border-radius: 50%; background: rgba(0,0,0,.5); color: #fff; display: grid; place-items: center; backdrop-filter: blur(4px); }
 .bigplay ha-icon { --mdc-icon-size: 38px; }
+/* Privatsphäre-Modus: Hinweis im Bild bzw. in der Rasterkachel */
+.privov { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 18px; border-radius: 14px; background: rgba(0,0,0,.6); color: #fff; text-align: center; font-size: 14px; font-weight: 600; backdrop-filter: blur(4px); z-index: 4; max-width: 80%; }
+.privov ha-icon { --mdc-icon-size: 34px; }
+.privov button { border: 0; border-radius: 18px; padding: 7px 16px; background: var(--primary-color, #1e8bff); color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.stage.privmode .prev { filter: blur(14px) brightness(.5); }
+.cell .cpriv { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 3; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 12px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.cell .cpriv ha-icon { --mdc-icon-size: 16px; }
+.cell.priv .cpriv { display: inline-flex; }
+.cell.priv .prev { filter: blur(10px) brightness(.5); }
 .seg { display: flex; margin: 10px 10px 4px; padding: 3px; border-radius: 10px; background: var(--secondary-background-color); }
 .seg button { flex: 1; padding: 7px; border-radius: 8px; font-weight: 600; font-size: 14px; opacity: .7; }
 .seg button.sel { background: var(--rb); opacity: 1; color: var(--ra); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
@@ -4099,7 +4182,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
 `;
 
   // src/version.js
-  var RAC_VERSION = "0.4.0";
+  var RAC_VERSION = "0.4.1";
 
   // src/card/render.js
   var render_default = {
@@ -4130,6 +4213,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           <div class="toast" id="toast"></div>
           <button class="pedge" id="pedge"><ha-icon></ha-icon></button>
           <button class="bigplay" id="bigplay"><ha-icon icon="mdi:play"></ha-icon></button>
+          <div class="privov" id="privov" role="status"><ha-icon icon="mdi:eye-off"></ha-icon><span id="priv-t"></span><button id="priv-off"></button></div>
           <div class="ring" id="ring">
             <div class="rhead"><span class="rbell"><ha-icon icon="mdi:doorbell-video"></ha-icon></span><b id="ring-t"></b><span id="ring-n"></span></div>
             <div class="rbtns">
@@ -4188,6 +4272,12 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("bigplay").onclick = () => {
         this._expired = false;
         this._startLive();
+      };
+      $("priv-off").onclick = () => {
+        const id = this._e("privacy");
+        if (!this._on(id)) return;
+        this._privWake = this._idx;
+        this._call("switch", "turn_off", id);
       };
       $("stop").onclick = () => {
         if (this._playing) this._stopPlayback();
@@ -4285,7 +4375,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       return { list: own || BTN_DEFAULT, custom: !!own };
     },
     _controls() {
-      const c = this._cam, siren = this._e("siren"), light = this._e("light"), mrec = this._e("manual_rec");
+      const c = this._cam, siren = this._e("siren"), light = this._e("light"), mrec = this._e("manual_rec"), privacy = this._e("privacy");
       const build = {
         talk: () => {
           if (this._grid) return null;
@@ -4331,6 +4421,16 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           run: () => {
             if (!this._on(mrec)) this._toast({ text: this._t("manual_rec_hint"), color: "#ff3b30", icon: "mdi:record-rec", wrap: true });
             this._call("switch", "toggle", mrec);
+          }
+        },
+        // Privatsphäre-Modus (z. B. E1): die Kamera schaltet das Bild ab
+        privacy: () => this._st(privacy) && {
+          icon: this._on(privacy) ? "mdi:eye-off" : "mdi:eye-outline",
+          label: this._t("privacy"),
+          on: this._on(privacy),
+          run: () => {
+            if (this._on(privacy)) this._privWake = this._idx;
+            this._call("switch", "toggle", privacy);
           }
         },
         snap: () => ({ icon: "mdi:camera-outline", label: this._t("snapshot"), run: () => this._snapshot() }),
@@ -4453,7 +4553,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
     },
     _camDot(cam) {
       const camSt = this._st(this._e("cam_sd", cam));
-      return !camSt || camSt.state === "unavailable" ? "off" : this._alerting(cam) ? "alert" : this._on(this._e("sleep", cam)) ? "sleep" : "on";
+      return !camSt || camSt.state === "unavailable" ? "off" : this._alerting(cam) ? "alert" : this._on(this._e("sleep", cam)) || this._privacy(cam) ? "sleep" : "on";
     },
     _updateTimer() {
       const t = this.$("timer"), timed = this._live && !!this._liveEnds;
@@ -4534,7 +4634,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       if (this._snaps[this._idx] && $("prev").getAttribute("src") !== this._snaps[this._idx].url) $("prev").src = this._snaps[this._idx].url;
       const snap = this._snaps[this._idx];
       const tm = snap ? snap.time.toLocaleTimeString(LOCALES[this._lang], { hour: "2-digit", minute: "2-digit" }) : "";
-      $("badge").innerHTML = playing ? `<ha-icon icon="mdi:history"></ha-icon>${esc(this._playing.time)}` : this._live ? '<i class="rec"></i>LIVE' : this._on(this._e("sleep")) ? `<ha-icon icon="mdi:sleep"></ha-icon>${this._t("sleeping")}${tm ? " · " + tm : ""}` : `${this._t("paused")}${tm ? " · " + this._t("preview_at", { time: tm }) : ""}`;
+      $("badge").innerHTML = playing ? `<ha-icon icon="mdi:history"></ha-icon>${esc(this._playing.time)}` : this._live ? '<i class="rec"></i>LIVE' : !this._grid && this._privacy() ? `<ha-icon icon="mdi:eye-off"></ha-icon>${this._t("privacy")}` : this._on(this._e("sleep")) ? `<ha-icon icon="mdi:sleep"></ha-icon>${this._t("sleeping")}${tm ? " · " + tm : ""}` : `${this._t("paused")}${tm ? " · " + this._t("preview_at", { time: tm }) : ""}`;
       let stat = "";
       if (!this._grid) {
         const w = this._num(this._e("wifi"));
@@ -4560,6 +4660,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         cell.querySelector(".cb").textContent = bat ? ` · ${bat.v}%` : "";
         cell.querySelector(".dot").className = `dot ${this._camDot(cam)}`;
         cell.classList.toggle("alert", this._alerting(cam));
+        cell.classList.toggle("priv", this._privBlocked(cam));
         const sel = this._cams.length > 1 && +cell.dataset.i === this._idx;
         cell.classList.toggle("sel", sel);
         cell.setAttribute("aria-pressed", String(sel));
@@ -4572,7 +4673,16 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       const fsIcon = $("fs").querySelector("ha-icon"), fsWant = fsOn ? "mdi:fullscreen-exit" : "mdi:fullscreen";
       if (fsIcon.getAttribute("icon") !== fsWant) fsIcon.setAttribute("icon", fsWant);
       $("bigplay").title = this._t("start_live");
-      $("bigplay").style.display = this._live || playing || this._mode !== "live" ? "none" : "";
+      const priv = !this._grid && !playing && this._mode === "live" && this._privBlocked();
+      $("privov").style.display = priv ? "" : "none";
+      if (priv) {
+        const on = this._privacy();
+        $("priv-t").textContent = this._t(on ? "privacy_on" : "privacy_waking");
+        $("priv-off").textContent = this._t("privacy_off");
+        $("priv-off").style.display = on && this._st(this._e("privacy")) ? "" : "none";
+      }
+      $("stage").classList.toggle("privmode", priv);
+      $("bigplay").style.display = this._live || playing || this._mode !== "live" || priv ? "none" : "";
       $("speed").style.display = playing ? "" : "none";
       $("speed").textContent = `${this._speed}×`;
       $("speed").title = this._t("speed");
