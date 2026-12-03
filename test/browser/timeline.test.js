@@ -82,7 +82,13 @@ test('Vorschaubilder: nur sichtbare Zeilen laden, beim Scrollen abbrechen', asyn
       list.scrollIntoView({ block: 'end' });
     });
     await c.page.locator('reolink-app-card img.loaded[data-thumbnail$="/0"]').waitFor({ state: 'attached', timeout: 5000 });
+    // Mit Vorschaubild bleibt das farbige Symbol klein unten rechts (Abzeichen), ohne Vorschaubild wie bisher
+    const badge = await c.run(() => { const img = window.__card.shadowRoot.querySelector('img.loaded[data-thumbnail$="/0"]'), ei = img.parentElement, ic = ei.querySelector('ha-icon');
+      const a = ei.getBoundingClientRect(), b = ic.getBoundingClientRect();
+      return { thumb: ei.classList.contains('thumb'), icon: !!ic.getAttribute('icon'), corner: b.right > a.right - 6 && b.bottom > a.bottom - 6 && b.width < a.width / 2 }; });
+    assert.deepEqual(badge, { thumb: true, icon: true, corner: true });
     const failed = c.page.locator('reolink-app-card .item').filter({ hasText: '12:01:00' });
+    assert.equal(await failed.locator('.ei.thumb').count(), 0);
     assert.ok((await c.run(() => window.__thumbs.started)).includes('/api/reolink/thumbnail/test/1'));
     assert.equal(await failed.locator('.ei img[src]').count(), 0);
     assert.ok(await failed.locator('.ei ha-icon').getAttribute('icon'));
@@ -125,4 +131,16 @@ test('Vorschaubilder: Clipstart bricht laufende Anfragen ab und hat Vorrang', as
     await c.page.waitForFunction(() => window.__thumbs.started > 3);
     assert.deepEqual(c.errors, []);
   } finally { await c.close(); }
+});
+
+test('thumbnails: false zeigt nur die Symbole', async () => {
+  const c = await openCard(browser, server, {
+    config: { cameras: [{ prefix: 'garten', media_name: 'Garten' }], auto_live: false, show_hub: false, thumbnails: false },
+    hass: { states: CAM_STATES, mediaCameras: ['Garten'], files: FILES.map((title, i) => ({ title, thumbnail: `/api/reolink/thumbnail/test/${i}` })) },
+  });
+  await c.click('#m-play');
+  await wait(400);
+  assert.equal(await c.run(() => window.__card.shadowRoot.querySelectorAll('#list img[data-thumbnail]').length), 0);
+  assert.ok(await c.run(() => window.__card.shadowRoot.querySelectorAll('#list .ei ha-icon').length) > 0);
+  await c.close();
 });

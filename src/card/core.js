@@ -41,7 +41,8 @@ export default {
     this._idx = 0;
     this._mode = 'live';
     // Startansicht: einzelne Kamera oder gleich alle Kameras im Raster (start_view: grid)
-    this._grid = config.start_view === 'grid' && this._cams.length > 1;
+    // default_view ist ein zweiter Name für start_view
+    this._grid = (config.start_view || config.default_view) === 'grid' && this._cams.length > 1;
     // Zuletzt auf diesem Gerät gewählte Qualität hat Vorrang vor der Startqualität
     let saved = null;
     try { saved = localStorage.getItem(Q_STORE); } catch (_) { /* privater Modus o. ä. */ }

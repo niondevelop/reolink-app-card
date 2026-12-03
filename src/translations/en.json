@@ -246,6 +246,7 @@
     "media_folder": "Folder with recordings (optional, e.g. /media/kuna/front)",
     "talk_app": "Handset opens the Reolink app (e.g. battery camera on a hub)",
     "grid_focus": "Grid: selected camera large",
-    "grid": "Show in grid view"
+    "grid": "Show in grid view",
+    "thumbnails": "Thumbnails in the event list"
   }
 }

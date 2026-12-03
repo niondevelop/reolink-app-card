@@ -246,6 +246,7 @@
     "media_folder": "Dossier des enregistrements (optionnel, p. ex. /media/kuna/avant)",
     "talk_app": "Le combiné ouvre l’app Reolink (p. ex. caméra sur batterie au hub)",
     "grid_focus": "Grille : caméra choisie en grand",
-    "grid": "Afficher dans la grille"
+    "grid": "Afficher dans la grille",
+    "thumbnails": "Miniatures dans la liste des événements"
   }
 }

@@ -246,6 +246,7 @@
     "media_folder": "Ordner mit Aufnahmen (optional, z. B. /media/kuna/vorne)",
     "talk_app": "Hörer öffnet die Reolink-App (z. B. Akku-Kamera am Hub)",
     "grid_focus": "Raster: gewählte Kamera gross",
-    "grid": "In der Rasteransicht zeigen"
+    "grid": "In der Rasteransicht zeigen",
+    "thumbnails": "Vorschaubilder in der Ereignisliste"
   }
 }

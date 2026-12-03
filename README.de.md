@@ -134,6 +134,7 @@ cameras:
 | `show_controls`           | `true`        | Bedienpanel und Steuerkreuz unter dem Bild anzeigen |
 | `show_settings`           | `true`        | Einstellungen der Kamera anzeigen |
 | `start_view`              | `single`      | Startansicht: `single` (eine Kamera) oder `grid` (alle Kameras im Raster) |
+| `thumbnails`              | `true`        | Vorschaubilder der Aufnahmen in der Ereignisliste (ab Home Assistant 2026.12); das farbige Ereignissymbol steht dann klein unten rechts im Bild. `false` zeigt nur die Symbole |
 | `grid_focus`              | `false`       | Raster: die gewählte Kamera oben in voller Breite, die übrigen klein darunter |
 | `grid_columns`            | automatisch   | Spalten in der Rasteransicht (`1`–`4`). Automatisch: 2, bei mehr als vier Kameras 3 |
 | `show_mode`               | `true`        | Modus-Zeile anzeigen (eigene `mode_entity` oder Reolink-Szenenmodus). Die SD-Belegung bleibt |

@@ -490,7 +490,8 @@
       media_folder: "Ordner mit Aufnahmen (optional, z. B. /media/kuna/vorne)",
       talk_app: "Hörer öffnet die Reolink-App (z. B. Akku-Kamera am Hub)",
       grid_focus: "Raster: gewählte Kamera gross",
-      grid: "In der Rasteransicht zeigen"
+      grid: "In der Rasteransicht zeigen",
+      thumbnails: "Vorschaubilder in der Ereignisliste"
     }
   };
 
@@ -743,7 +744,8 @@
       media_folder: "Folder with recordings (optional, e.g. /media/kuna/front)",
       talk_app: "Handset opens the Reolink app (e.g. battery camera on a hub)",
       grid_focus: "Grid: selected camera large",
-      grid: "Show in grid view"
+      grid: "Show in grid view",
+      thumbnails: "Thumbnails in the event list"
     }
   };
 
@@ -996,7 +998,8 @@
       media_folder: "Dossier des enregistrements (optionnel, p. ex. /media/kuna/avant)",
       talk_app: "Le combiné ouvre l’app Reolink (p. ex. caméra sur batterie au hub)",
       grid_focus: "Grille : caméra choisie en grand",
-      grid: "Afficher dans la grille"
+      grid: "Afficher dans la grille",
+      thumbnails: "Miniatures dans la liste des événements"
     }
   };
 
@@ -1604,7 +1607,7 @@
       });
       this._idx = 0;
       this._mode = "live";
-      this._grid = config.start_view === "grid" && this._cams.length > 1;
+      this._grid = (config.start_view || config.default_view) === "grid" && this._cams.length > 1;
       let saved = null;
       try {
         saved = localStorage.getItem(Q_STORE);
@@ -3321,6 +3324,7 @@
         URL.revokeObjectURL(image.src);
         image.removeAttribute("src");
         image.classList.remove("loaded");
+        image.parentElement.classList.remove("thumb");
       });
     },
     _holdThumbnails() {
@@ -3697,12 +3701,13 @@
         list.innerHTML = `<div class="msg">${this._t("no_filter")}</div>`;
         return;
       }
+      const thumbs = this._config.thumbnails !== false;
       list.innerHTML = files.map((f, i) => {
         const e = EVT[f.type];
         const sel = this._playing && this._playing.node.media_content_id === f.node.media_content_id;
         const d = f.dur ? `${Math.floor(f.dur / 60)}:${String(f.dur % 60).padStart(2, "0")}` : "";
         return `<button class="item${sel ? " sel" : ""}" data-i="${i}">
-        <span class="ei" style="--c:${e.color}"><ha-icon icon="${e.icon}"></ha-icon>${f.node.thumbnail?.startsWith("/api/reolink/thumbnail/") ? `<img alt="" data-thumbnail="${esc(f.node.thumbnail)}">` : ""}</span>
+        <span class="ei" style="--c:${e.color}"><ha-icon icon="${e.icon}"></ha-icon>${thumbs && f.node.thumbnail?.startsWith("/api/reolink/thumbnail/") ? `<img alt="" data-thumbnail="${esc(f.node.thumbnail)}">` : ""}</span>
         <span class="et"><b>${esc(f.time)}</b><small>${f.types.map((t) => this._t(`evt_${t}`)).join(" · ")}</small></span>
         <span class="ed">${d}</span>
         <ha-icon class="ep" icon="${sel ? "mdi:play-circle" : "mdi:play-circle-outline"}"></ha-icon></button>`;
@@ -3711,7 +3716,11 @@
         el.onclick = () => this._play(files[+el.dataset.i]);
       });
       list.querySelectorAll("img[data-thumbnail]").forEach((image) => {
-        image.onload = () => image.classList.toggle("loaded", image.hasAttribute("src"));
+        image.onload = () => {
+          const on = image.hasAttribute("src");
+          image.classList.toggle("loaded", on);
+          image.parentElement.classList.toggle("thumb", on);
+        };
       });
       this._observeThumbnails();
     }
@@ -4019,6 +4028,8 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .ei { position: relative; }
 .ei img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; opacity: 0; }
 .ei img.loaded { opacity: 1; }
+/* Mit Vorschaubild: Ereignissymbol als kleines farbiges Abzeichen unten rechts */
+.ei.thumb ha-icon { position: absolute; right: -3px; bottom: -3px; z-index: 1; --mdc-icon-size: 12px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--c); color: #fff; box-shadow: 0 0 0 2px var(--card-background-color, #1c1c1e); }
 .et { flex: 1; display: flex; flex-direction: column; } .et small { color: var(--secondary-text-color); font-size: 12px; }
 .ed { font-size: 12px; color: var(--secondary-text-color); }
 .ep { color: var(--ra); }
@@ -4951,7 +4962,8 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             { name: "show_controls", selector: { boolean: {} } },
             { name: "show_settings", selector: { boolean: {} } },
             { name: "show_mode", selector: { boolean: {} } },
-            { name: "grid_focus", selector: { boolean: {} } }
+            { name: "grid_focus", selector: { boolean: {} } },
+            { name: "thumbnails", selector: { boolean: {} } }
           ] }
         ]),
         group("grp_scene", "mdi:shield-home-outline", [
@@ -5011,7 +5023,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           ] }
         ] }
       ];
-      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
+      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, thumbnails: true, layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
       const lensField = { name: "lens", selector: { select: { mode: "dropdown", options: [{ value: "0", label: L.lens_0 }, { value: "1", label: L.lens_1 }] } } };
       const effLens = (c) => c.lens != null && c.lens !== "" ? +c.lens || 0 : lensOf(c.entity);
       const withLens = (c) => ({ ...c, lens: String(effLens(c)) });

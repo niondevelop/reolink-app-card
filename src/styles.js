@@ -228,6 +228,8 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .ei { position: relative; }
 .ei img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; opacity: 0; }
 .ei img.loaded { opacity: 1; }
+/* Mit Vorschaubild: Ereignissymbol als kleines farbiges Abzeichen unten rechts */
+.ei.thumb ha-icon { position: absolute; right: -3px; bottom: -3px; z-index: 1; --mdc-icon-size: 12px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--c); color: #fff; box-shadow: 0 0 0 2px var(--card-background-color, #1c1c1e); }
 .et { flex: 1; display: flex; flex-direction: column; } .et small { color: var(--secondary-text-color); font-size: 12px; }
 .ed { font-size: 12px; color: var(--secondary-text-color); }
 .ep { color: var(--ra); }

@@ -269,3 +269,9 @@ test('Akku-Temperatur in °F: umgerechnet verglichen, mit °F angezeigt', async 
   assert.match(await warn(120), /120 °F/);
   assert.match(await warn(5), /kalt.*5 °F/);
 });
+
+test('default_view: grid ist ein zweiter Name für start_view', async () => {
+  const c = await openCard(browser, server, { hass: { states: CAM_STATES }, config: { cameras: [{ prefix: 'garten' }, { prefix: 'eingang' }], show_hub: false, default_view: 'grid' } });
+  assert.equal(await c.run(() => window.__card._grid), true);
+  await c.close();
+});

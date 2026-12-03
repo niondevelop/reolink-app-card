@@ -375,6 +375,7 @@ export default {
       URL.revokeObjectURL(image.src);
       image.removeAttribute('src');
       image.classList.remove('loaded');
+      image.parentElement.classList.remove('thumb');
     });
   },
 
@@ -717,19 +718,22 @@ export default {
     list.dataset.sig = sig;
     this._clearThumbnails();
     if (!files.length) { list.innerHTML = `<div class="msg">${this._t('no_filter')}</div>`; return; }
+    // Vorschaubilder der Aufnahmen (ab Home Assistant 2026.12); Option thumbnails: false zeigt nur die Symbole
+    const thumbs = this._config.thumbnails !== false;
     list.innerHTML = files.map((f, i) => {
       const e = EVT[f.type];
       const sel = this._playing && this._playing.node.media_content_id === f.node.media_content_id;
       const d = f.dur ? `${Math.floor(f.dur / 60)}:${String(f.dur % 60).padStart(2, '0')}` : '';
       return `<button class="item${sel ? ' sel' : ''}" data-i="${i}">
-        <span class="ei" style="--c:${e.color}"><ha-icon icon="${e.icon}"></ha-icon>${f.node.thumbnail?.startsWith('/api/reolink/thumbnail/') ? `<img alt="" data-thumbnail="${esc(f.node.thumbnail)}">` : ''}</span>
+        <span class="ei" style="--c:${e.color}"><ha-icon icon="${e.icon}"></ha-icon>${thumbs && f.node.thumbnail?.startsWith('/api/reolink/thumbnail/') ? `<img alt="" data-thumbnail="${esc(f.node.thumbnail)}">` : ''}</span>
         <span class="et"><b>${esc(f.time)}</b><small>${f.types.map((t) => this._t(`evt_${t}`)).join(' · ')}</small></span>
         <span class="ed">${d}</span>
         <ha-icon class="ep" icon="${sel ? 'mdi:play-circle' : 'mdi:play-circle-outline'}"></ha-icon></button>`;
     }).join('');
     list.querySelectorAll('.item').forEach((el) => { el.onclick = () => this._play(files[+el.dataset.i]); });
     list.querySelectorAll('img[data-thumbnail]').forEach((image) => {
-      image.onload = () => image.classList.toggle('loaded', image.hasAttribute('src'));
+      // Mit Vorschaubild bleibt das farbige Ereignissymbol klein unten rechts im Bild
+      image.onload = () => { const on = image.hasAttribute('src'); image.classList.toggle('loaded', on); image.parentElement.classList.toggle('thumb', on); };
     });
     this._observeThumbnails();
   },
