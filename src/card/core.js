@@ -4,6 +4,9 @@ import { CAM_SUFFIX, DC, ENT, HUB_ENT, LEGACY, TK, baseKey, findHubPrefix, lensO
 import { STR, fmt, pickLang } from '../i18n.js';
 import { esc } from '../util.js';
 
+/* Wartezeit nach dem Ausschalten des Privatsphäre-Modus, bis die Kamera wieder ein Bild liefert (ms) */
+const PRIV_WAIT = 3000;
+
 /* Tele-Objektiv der TrackMix an Hub/NVR als „2. Objektiv“ (interne Schlüssel bzw. Namensendungen) */
 const TELE = {
   cam_sd: { tk: ['telephoto_sub', 'autotrack_sub'], ent: ['tele_standardauflosung', 'telephoto_fluent'] },
@@ -81,6 +84,53 @@ export default {
   _st(id) { return this._hass && id ? this._hass.states[id] : undefined; },
 
   _on(id) { const s = this._st(id); return !!s && s.state === 'on'; },
+
+  /* Privatsphäre-Modus (switch …_privacy_mode): die Kamera liefert absichtlich kein Bild.
+     _privBlocked gilt zusätzlich kurz nach dem Ausschalten, bis die Kamera wieder bereit ist. */
+  _privacy(cam = this._cam) { return !!cam && this._on(this._e('privacy', cam)); },
+
+  _privBlocked(cam = this._cam) { return !!cam && (this._privacy(cam) || Date.now() < (cam._privEnd || 0)); },
+
+  /* Privatsphäre-Modus einer Kamera hat gewechselt: Stream beenden bzw. nach kurzer Wartezeit wieder aufnehmen */
+  _checkPrivacy() {
+    const now = this._cams.map((c) => this._privacy(c));
+    const prev = this._privPrev;
+    this._privPrev = now;
+    if (!prev) return;
+    now.forEach((on, i) => {
+      if (on === prev[i]) return;
+      const cam = this._cams[i];
+      clearTimeout(cam._privTimer);
+      if (on) {
+        cam._privEnd = 0;
+        if (!this._grid && i === this._idx && this._live) this._stopLive(true);
+        else this._privCell(i);
+        return;
+      }
+      // Ausgeschaltet: die Kamera braucht einige Sekunden, bis der Stream wieder steht
+      cam._privEnd = Date.now() + PRIV_WAIT;
+      cam._privTimer = setTimeout(() => {
+        cam._privEnd = 0;
+        if (!this._hass || this._privacy(cam)) return;
+        this._loadSnap(i, true);
+        const wake = this._privWake === i;
+        this._privWake = null;
+        if (this._grid) this._privCell(i);
+        else if (i === this._idx && !this._live && this._mode === 'live' && !this._playing && (wake || this._canAutoLive)) { this._expired = false; this._startLive(); }
+        this._update();
+      }, PRIV_WAIT);
+    });
+  },
+
+  /* Rasterkachel einer Kamera nach Wechsel des Privatsphäre-Modus: Stream entfernen bzw. neu starten */
+  _privCell(i) {
+    if (!this._grid || !this._live || !this._inGrid(i)) return;
+    if (this._privBlocked(this._cams[i])) {
+      const pic = this.$('grid').querySelector(`.cell[data-i="${i}"] .pic`);
+      if (pic) pic.innerHTML = '';
+      this._pics[i] = null;
+    } else this._swapCell(i);
+  },
 
   _num(id) { const s = this._st(id); return s && s.state !== '' && !isNaN(+s.state) ? +s.state : null; },
 
@@ -293,12 +343,15 @@ export default {
     if (this._built && !this._relevantChange(old, hass)) return;
     if (!this._built) this._build();
     this._pics.forEach((p) => {
+      // Kameras ohne Stream im Raster (grid: false, Privatsphäre-Modus) haben keinen Eintrag
+      if (!p) return;
       p.hass = hass;
       // Direkt eingesetzter Player: aktuellen Zustand der Kamera mitgeben (Zugriffstoken)
       if (p.localName === 'ha-camera-stream' && p.dataset.entity && hass.states[p.dataset.entity]) p.stateObj = hass.states[p.dataset.entity];
     });
     if (first) { this._cams.forEach((c) => this._devIndex(c)); this._resetZoom(); this._streamReady(); this._loadMediaRoot(); setTimeout(() => this._onLink(), 0); this._renderTabs(); this._renderFilters(); if (this._grid) { if (!this._inGrid(this._idx)) this._idx = Math.max(0, this._cams.findIndex((_, i) => this._inGrid(i))); this._cams.forEach((_, i) => { if (this._inGrid(i)) this._loadSnap(i); }); } else this._loadSnap(this._idx); }
     if (this._ensureQ() && this._live) this._makePic();
+    this._checkPrivacy();
     this._checkDoorbell(old, hass);
     this._checkDetections();
     this._update();
@@ -353,7 +406,7 @@ export default {
 
   get _canAutoLive() {
     return (this._config.auto_live || this._linkLive) && this._visible && !document.hidden
-      && this._mode === 'live' && !this._playing && !this._expired;
+      && this._mode === 'live' && !this._playing && !this._expired && (this._grid || !this._privBlocked());
   },
 
   _autoLive() {

@@ -49,9 +49,9 @@ export const DET = ['person', 'vehicle', 'animal', 'motion'];
 export const SPEEDS = [1, 1.5, 2, 4, 0.5];
 
 /* Eingebaute Knöpfe der Steuerleiste in der Standard-Reihenfolge (Option buttons, auch pro Kamera) */
-export const BTN_DEFAULT = ['talk', 'siren', 'light', 'rec', 'snap', 'ptz', 'q'];
+export const BTN_DEFAULT = ['talk', 'siren', 'light', 'rec', 'privacy', 'snap', 'ptz', 'q'];
 /* Bezeichnung der eingebauten Knöpfe (Schlüssel der Übersetzungen) */
-export const BTN_LABEL = { talk: 'talk', siren: 'siren', light: 'spotlight', rec: 'manual_record', snap: 'snapshot', ptz: 'ptz', q: 'quality' };
+export const BTN_LABEL = { talk: 'talk', siren: 'siren', light: 'spotlight', rec: 'manual_record', privacy: 'privacy', snap: 'snapshot', ptz: 'ptz', q: 'quality' };
 /* Symbol eigener Knöpfe je Domain, wenn die Entität keines hat */
 export const DOMAIN_ICON = {
   light: 'mdi:lightbulb', switch: 'mdi:toggle-switch-variant', input_boolean: 'mdi:toggle-switch-variant', fan: 'mdi:fan',
