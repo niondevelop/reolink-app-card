@@ -46,3 +46,83 @@ test('Tastenkürzel: Leertaste startet, Pfeile wechseln den Clip', async () => {
   assert.equal((await c.info()).playing, '18:00:00');
   await c.close();
 });
+
+test('Vorschaubilder: nur sichtbare Zeilen laden, beim Scrollen abbrechen', async () => {
+  const files = Array.from({ length: 40 }, (_, i) => ({
+    title: `12:${String(i).padStart(2, '0')}:00 0:00:20 Person`,
+    ...(i !== 38 && { thumbnail: `/api/reolink/thumbnail/test/${i}` }),
+  }));
+  const c = await openCard(browser, server, {
+    config: { cameras: [{ prefix: 'garten', media_name: 'Garten' }], auto_live: false, show_hub: false },
+    hass: { states: CAM_STATES, mediaCameras: ['Garten'], files },
+  });
+  try {
+    await c.run(() => {
+      window.__thumbs = { started: [], aborted: [] };
+      window.__card._hass.fetchWithAuth = (path, { signal }) => {
+        window.__thumbs.started.push(path);
+        if (path.endsWith('/0')) {
+          const canvas = document.createElement('canvas');
+          return new Promise((resolve) => canvas.toBlob((blob) => resolve(new Response(blob))));
+        }
+        if (+path.split('/').pop() < 15) return Promise.resolve(new Response(null, { status: 404 }));
+        return new Promise((resolve, reject) => signal.addEventListener('abort', () => {
+          window.__thumbs.aborted.push(path);
+          reject(signal.reason);
+        }, { once: true }));
+      };
+    });
+    await c.click('#m-play');
+    await c.page.waitForFunction(() => window.__thumbs.started.length === 3);
+    assert.ok((await c.run(() => window.__thumbs.started)).every((path) => +path.split('/').pop() > 25));
+    assert.equal(await c.page.locator('reolink-app-card .item[data-i="1"] img').count(), 0);
+    await c.run(() => {
+      const list = window.__card.shadowRoot.getElementById('list');
+      list.scrollTop = list.scrollHeight;
+      list.scrollIntoView({ block: 'end' });
+    });
+    await c.page.locator('reolink-app-card img.loaded[data-thumbnail$="/0"]').waitFor({ state: 'attached', timeout: 5000 });
+    const failed = c.page.locator('reolink-app-card .item').filter({ hasText: '12:01:00' });
+    assert.ok((await c.run(() => window.__thumbs.started)).includes('/api/reolink/thumbnail/test/1'));
+    assert.equal(await failed.locator('.ei img[src]').count(), 0);
+    assert.ok(await failed.locator('.ei ha-icon').getAttribute('icon'));
+    assert.equal(await failed.locator('.ei img').evaluate((image) => getComputedStyle(image).opacity), '0');
+    assert.equal(await c.run(() => window.__thumbs.aborted.length), 3);
+    assert.deepEqual(c.errors, []);
+  } finally { await c.close(); }
+});
+
+test('Vorschaubilder: Clipstart bricht laufende Anfragen ab und hat Vorrang', async () => {
+  const c = await openCard(browser, server, {
+    config: { cameras: [{ prefix: 'garten', media_name: 'Garten' }], auto_live: false, show_hub: false },
+    hass: {
+      states: CAM_STATES, mediaCameras: ['Garten'],
+      files: FILES.map((title, i) => ({ title, thumbnail: `/api/reolink/thumbnail/test/${i}` })),
+    },
+  });
+  try {
+    await c.run(() => {
+      const hass = window.__card._hass;
+      const callWS = hass.callWS.bind(hass);
+      window.__thumbs = { started: 0, aborted: 0 };
+      hass.fetchWithAuth = (_path, { signal }) => {
+        window.__thumbs.started++;
+        return new Promise((_resolve, reject) => signal.addEventListener('abort', () => {
+          window.__thumbs.aborted++;
+          reject(signal.reason);
+        }, { once: true }));
+      };
+      hass.callWS = (args) => args.type === 'media_source/resolve_media'
+        ? new Promise((resolve) => { window.__finishResolve = () => resolve(callWS(args)); }) : callWS(args);
+    });
+    await c.click('#m-play');
+    await c.page.waitForFunction(() => window.__thumbs.started === 3);
+    await c.click('#list .item');
+    assert.deepEqual(await c.run(() => window.__thumbs), { started: 3, aborted: 3 });
+    await wait(250);
+    assert.equal(await c.run(() => window.__thumbs.started), 3);
+    await c.run(() => window.__finishResolve());
+    await c.page.waitForFunction(() => window.__thumbs.started > 3);
+    assert.deepEqual(c.errors, []);
+  } finally { await c.close(); }
+});

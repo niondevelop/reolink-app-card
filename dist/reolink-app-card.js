@@ -1909,13 +1909,18 @@
       this._autoLive();
     },
     connectedCallback() {
-      if (this._built) this._observe();
+      if (this._built) {
+        this._observe();
+        this._observeThumbnails();
+      }
       window.addEventListener("location-changed", this._onLink);
       window.addEventListener("popstate", this._onLink);
       this._onLink();
       window.addEventListener("webrtc-stream-stopped", this._onAppStop);
     },
     disconnectedCallback() {
+      if (this._built) this._clearThumbnails();
+      this._releaseThumbnailHold();
       window.removeEventListener("webrtc-stream-stopped", this._onAppStop);
       window.removeEventListener("location-changed", this._onLink);
       this._endRing(false);
@@ -2860,6 +2865,70 @@
     }
   };
 
+  // src/card/thumbnails.js
+  var MAX_THUMBNAIL_REQUESTS = 3;
+  var THUMBNAIL_SETTLE_MS = 150;
+  function observeThumbnails(images, load, paused) {
+    const requests = /* @__PURE__ */ new Map();
+    const queued = /* @__PURE__ */ new Set();
+    let settleTimer;
+    let disposed = false;
+    const loadQueued = () => {
+      if (disposed || paused || settleTimer) return;
+      for (const image of queued) {
+        if (requests.size >= MAX_THUMBNAIL_REQUESTS) return;
+        if (requests.has(image)) continue;
+        queued.delete(image);
+        const controller = new AbortController();
+        requests.set(image, controller);
+        load(image, controller.signal).finally(() => {
+          requests.delete(image);
+          loadQueued();
+        });
+      }
+    };
+    const schedule = () => {
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => {
+        settleTimer = null;
+        loadQueued();
+      }, THUMBNAIL_SETTLE_MS);
+    };
+    const observer = new IntersectionObserver((entries) => {
+      if (disposed) return;
+      for (const { target, isIntersecting } of entries) {
+        const request = requests.get(target);
+        if (!isIntersecting) {
+          queued.delete(target);
+          request?.abort();
+        } else if (!target.hasAttribute("src") && (!request || request.signal.aborted)) {
+          queued.add(target);
+        }
+      }
+      schedule();
+    });
+    images.forEach((image) => observer.observe(image));
+    return {
+      pause() {
+        paused = true;
+        for (const [image, request] of requests) {
+          if (!request.signal.aborted) queued.add(image);
+          request.abort();
+        }
+      },
+      resume() {
+        paused = false;
+        schedule();
+      },
+      dispose() {
+        disposed = true;
+        observer.disconnect();
+        clearTimeout(settleTimer);
+        requests.forEach((request) => request.abort());
+      }
+    };
+  }
+
   // src/card/playback.js
   var PRELOAD_MAX = 150 * 1024 * 1024;
   var playback_default = {
@@ -3230,6 +3299,55 @@
     get _visibleFiles() {
       return Array.isArray(this._files) ? this._files.filter((f) => this._filter === "all" || f.types.includes(this._filter)) : [];
     },
+    _observeThumbnails() {
+      const images = this.$("list").querySelectorAll("img[data-thumbnail]");
+      if (!images.length || this._thumbnailLoader) return;
+      this._thumbnailLoader = observeThumbnails(images, (image, signal) => this._loadThumbnail(image, signal), !!this._thumbnailHold);
+    },
+    async _loadThumbnail(image, signal) {
+      try {
+        const response = await this._hass.fetchWithAuth(image.dataset.thumbnail, { signal });
+        if (!response.ok) return;
+        const blob = await response.blob();
+        if (signal.aborted || !blob.type.startsWith("image/")) return;
+        image.src = URL.createObjectURL(blob);
+      } catch (_) {
+      }
+    },
+    _clearThumbnails() {
+      this._thumbnailLoader?.dispose();
+      this._thumbnailLoader = null;
+      this.$("list").querySelectorAll("img[data-thumbnail][src]").forEach((image) => {
+        URL.revokeObjectURL(image.src);
+        image.removeAttribute("src");
+        image.classList.remove("loaded");
+      });
+    },
+    _holdThumbnails() {
+      this._releaseThumbnailHold();
+      const hold = this._thumbnailHold = new AbortController();
+      this._thumbnailLoader?.pause();
+      return hold;
+    },
+    _releaseThumbnailHold(hold = this._thumbnailHold) {
+      if (!hold || this._thumbnailHold !== hold) return;
+      hold.abort();
+      this._thumbnailHold = null;
+      this._thumbnailLoader?.resume();
+    },
+    _resumeThumbnailsAfterStart(video, hold) {
+      const { signal } = hold;
+      if (signal.aborted) return;
+      if (video && !video.paused && video.readyState >= 3) {
+        this._releaseThumbnailHold(hold);
+        return;
+      }
+      const release = () => this._releaseThumbnailHold(hold);
+      const timer = setTimeout(release, 1e4);
+      signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
+      video?.addEventListener("playing", release, { once: true, signal });
+      video?.addEventListener("error", release, { once: true, signal });
+    },
     /* Aktives Videoelement: eigenes <video> oder das im HLS-Player von Home Assistant */
     _vid() {
       const inner = this._hls && this._hls.shadowRoot && this._hls.shadowRoot.querySelector("video");
@@ -3277,6 +3395,7 @@
           if (this._config.autoplay_next) this._playNext(true);
         });
         v.addEventListener("timeupdate", () => this._updatePlayhead());
+        return v;
       }
     },
     _removeHls() {
@@ -3289,6 +3408,7 @@
     async _play(file) {
       if (this._playing === file && this._dlAbort) return;
       const seq = this._playSeq = Symbol("play");
+      const hold = this._holdThumbnails();
       this._stopLive(true);
       this._resetZoom();
       this._playing = file;
@@ -3298,7 +3418,8 @@
         if (seq !== this._playSeq) return;
         this._playUrl = this._hass.hassUrl(r.url);
         if (this._needsHlsPlayer(r)) {
-          await this._playHls(this._playUrl, file);
+          const video = await this._playHls(this._playUrl, file);
+          this._resumeThumbnailsAfterStart(video, hold);
         } else {
           this._removeHls();
           const v = this.$("video");
@@ -3306,11 +3427,12 @@
           if (seq !== this._playSeq) return;
           v.src = src;
           v.playbackRate = this._speed;
+          this._resumeThumbnailsAfterStart(v, hold);
           const p = v.play();
-          if (p && p.catch) p.catch(() => {
-          });
+          if (p && p.catch) p.catch(() => this._releaseThumbnailHold(hold));
         }
       } catch (e) {
+        this._releaseThumbnailHold(hold);
         if (seq !== this._playSeq) return;
         this._playing = null;
         if (e && e.name === "AbortError") {
@@ -3446,6 +3568,7 @@
         }
       }
       this._playSeq = null;
+      this._releaseThumbnailHold();
       this._dropBlob();
       if (this.$) this.$("preload").hidden = true;
       this._removeHls();
@@ -3522,7 +3645,9 @@
       this.shadowRoot.querySelectorAll(".chip").forEach((b) => b.classList.toggle("sel", b.dataset.k === this._filter));
       const list = $("list"), bar = $("tlbar");
       const msg = (t) => {
+        this._clearThumbnails();
         list.dataset.sig = "";
+        bar.dataset.sig = "";
         list.innerHTML = `<div class="msg">${t}</div>`;
         bar.innerHTML = "";
       };
@@ -3533,10 +3658,11 @@
       if (this._files === "loading" || this._files === null) return msg(`${spin} ${this._t("loading_day")}`);
       if (this._files.error) return msg(`${this._t("error")}: ${esc(this._files.error)}`);
       const files = this._visibleFiles;
-      const sig = `${this._idx}|${this._dayIdx}|${this._filter}|${files.length}|${this._playing ? this._playing.node.media_content_id : ""}|${this._lang}`;
-      if (list.dataset.sig === sig) return;
-      list.dataset.sig = sig;
       const cur = this._playing && this._playing.node.media_content_id;
+      const sig = `${this._idx}|${this._dayIdx}|${this._filter}|${files.length}|${this._lang}`;
+      const timelineSig = `${sig}|${cur || ""}`;
+      if (bar.dataset.sig === timelineSig) return;
+      bar.dataset.sig = timelineSig;
       bar.innerHTML = files.map((f, i) => {
         const l = (f.start / 864).toFixed(3);
         const w = Math.max(0.35, f.dur / 864).toFixed(3);
@@ -3556,6 +3682,17 @@
         if (f) this._play(f);
       };
       this._updatePlayhead();
+      if (list.dataset.sig === sig) {
+        const previous = list.querySelector(".item.sel");
+        previous?.classList.remove("sel");
+        previous?.querySelector(".ep").setAttribute("icon", "mdi:play-circle-outline");
+        const selected = cur ? list.querySelector(`.item[data-i="${files.findIndex((f) => f.node.media_content_id === cur)}"]`) : null;
+        selected?.classList.add("sel");
+        selected?.querySelector(".ep").setAttribute("icon", "mdi:play-circle");
+        return;
+      }
+      list.dataset.sig = sig;
+      this._clearThumbnails();
       if (!files.length) {
         list.innerHTML = `<div class="msg">${this._t("no_filter")}</div>`;
         return;
@@ -3565,7 +3702,7 @@
         const sel = this._playing && this._playing.node.media_content_id === f.node.media_content_id;
         const d = f.dur ? `${Math.floor(f.dur / 60)}:${String(f.dur % 60).padStart(2, "0")}` : "";
         return `<button class="item${sel ? " sel" : ""}" data-i="${i}">
-        <span class="ei" style="--c:${e.color}"><ha-icon icon="${e.icon}"></ha-icon></span>
+        <span class="ei" style="--c:${e.color}"><ha-icon icon="${e.icon}"></ha-icon>${f.node.thumbnail?.startsWith("/api/reolink/thumbnail/") ? `<img alt="" data-thumbnail="${esc(f.node.thumbnail)}">` : ""}</span>
         <span class="et"><b>${esc(f.time)}</b><small>${f.types.map((t) => this._t(`evt_${t}`)).join(" · ")}</small></span>
         <span class="ed">${d}</span>
         <ha-icon class="ep" icon="${sel ? "mdi:play-circle" : "mdi:play-circle-outline"}"></ha-icon></button>`;
@@ -3573,6 +3710,10 @@
       list.querySelectorAll(".item").forEach((el) => {
         el.onclick = () => this._play(files[+el.dataset.i]);
       });
+      list.querySelectorAll("img[data-thumbnail]").forEach((image) => {
+        image.onload = () => image.classList.toggle("loaded", image.hasAttribute("src"));
+      });
+      this._observeThumbnails();
     }
   };
 
@@ -3875,6 +4016,9 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 6px; border-radius: 10px; text-align: left; }
 .item.sel { background: var(--secondary-background-color); }
 .ei { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); flex: none; }
+.ei { position: relative; }
+.ei img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; opacity: 0; }
+.ei img.loaded { opacity: 1; }
 .et { flex: 1; display: flex; flex-direction: column; } .et small { color: var(--secondary-text-color); font-size: 12px; }
 .ed { font-size: 12px; color: var(--secondary-text-color); }
 .ep { color: var(--ra); }

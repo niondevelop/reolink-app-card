@@ -2,6 +2,7 @@
 import { DET, EVT, EVT_ORDER, PANEL_STORE, PLAY_Q_STORE, SPEEDS } from '../constants.js';
 import { LOCALES } from '../i18n.js';
 import { esc } from '../util.js';
+import { observeThumbnails } from './thumbnails.js';
 
 /* Höchstgröße beim Vorladen (iPhone/iPad), der ganze Clip liegt im Speicher */
 const PRELOAD_MAX = 150 * 1024 * 1024;
@@ -351,6 +352,60 @@ export default {
     return Array.isArray(this._files) ? this._files.filter((f) => this._filter === 'all' || f.types.includes(this._filter)) : [];
   },
 
+  _observeThumbnails() {
+    const images = this.$('list').querySelectorAll('img[data-thumbnail]');
+    if (!images.length || this._thumbnailLoader) return;
+    this._thumbnailLoader = observeThumbnails(images, (image, signal) => this._loadThumbnail(image, signal), !!this._thumbnailHold);
+  },
+
+  async _loadThumbnail(image, signal) {
+    try {
+      const response = await this._hass.fetchWithAuth(image.dataset.thumbnail, { signal });
+      if (!response.ok) return;
+      const blob = await response.blob();
+      if (signal.aborted || !blob.type.startsWith('image/')) return;
+      image.src = URL.createObjectURL(blob);
+    } catch (_) { /* Bei Fehlern oder Abbruch bleibt das Ereignissymbol sichtbar. */ }
+  },
+
+  _clearThumbnails() {
+    this._thumbnailLoader?.dispose();
+    this._thumbnailLoader = null;
+    this.$('list').querySelectorAll('img[data-thumbnail][src]').forEach((image) => {
+      URL.revokeObjectURL(image.src);
+      image.removeAttribute('src');
+      image.classList.remove('loaded');
+    });
+  },
+
+  _holdThumbnails() {
+    this._releaseThumbnailHold();
+    const hold = (this._thumbnailHold = new AbortController());
+    this._thumbnailLoader?.pause();
+    return hold;
+  },
+
+  _releaseThumbnailHold(hold = this._thumbnailHold) {
+    if (!hold || this._thumbnailHold !== hold) return;
+    hold.abort();
+    this._thumbnailHold = null;
+    this._thumbnailLoader?.resume();
+  },
+
+  _resumeThumbnailsAfterStart(video, hold) {
+    const { signal } = hold;
+    if (signal.aborted) return;
+    if (video && !video.paused && video.readyState >= 3) {
+      this._releaseThumbnailHold(hold);
+      return;
+    }
+    const release = () => this._releaseThumbnailHold(hold);
+    const timer = setTimeout(release, 10000);
+    signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
+    video?.addEventListener('playing', release, { once: true, signal });
+    video?.addEventListener('error', release, { once: true, signal });
+  },
+
   /* Aktives Videoelement: eigenes <video> oder das im HLS-Player von Home Assistant */
   _vid() {
     const inner = this._hls && this._hls.shadowRoot && this._hls.shadowRoot.querySelector('video');
@@ -395,6 +450,7 @@ export default {
       v.addEventListener('loadedmetadata', () => { v.playbackRate = this._speed; });
       v.addEventListener('ended', () => { if (this._config.autoplay_next) this._playNext(true); });
       v.addEventListener('timeupdate', () => this._updatePlayhead());
+      return v;
     }
   },
 
@@ -408,6 +464,7 @@ export default {
     if (this._playing === file && this._dlAbort) return;
     // Jeder Aufruf hat ein eigenes Kennzeichen: ein späterer Aufruf (auch für denselben Clip) oder Beenden macht ihn ungültig
     const seq = (this._playSeq = Symbol('play'));
+    const hold = this._holdThumbnails();
     this._stopLive(true);
     this._resetZoom();
     this._playing = file;
@@ -417,7 +474,8 @@ export default {
       if (seq !== this._playSeq) return;
       this._playUrl = this._hass.hassUrl(r.url);
       if (this._needsHlsPlayer(r)) {
-        await this._playHls(this._playUrl, file);
+        const video = await this._playHls(this._playUrl, file);
+        this._resumeThumbnailsAfterStart(video, hold);
       } else {
         this._removeHls();
         const v = this.$('video');
@@ -427,10 +485,12 @@ export default {
         if (seq !== this._playSeq) return;
         v.src = src;
         v.playbackRate = this._speed;
+        this._resumeThumbnailsAfterStart(v, hold);
         const p = v.play();
-        if (p && p.catch) p.catch(() => {});
+        if (p && p.catch) p.catch(() => this._releaseThumbnailHold(hold));
       }
     } catch (e) {
+      this._releaseThumbnailHold(hold);
       if (seq !== this._playSeq) return; // inzwischen anderer Clip oder beendet (Laden abgebrochen)
       this._playing = null;
       if (e && e.name === 'AbortError') { if (this.$) this.$('preload').hidden = true; this._update(); return; }
@@ -546,6 +606,7 @@ export default {
     const v = this.$ && this._vid();
     if (v) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) { /* ignorieren */ } }
     this._playSeq = null;
+    this._releaseThumbnailHold();
     this._dropBlob();
     if (this.$) this.$('preload').hidden = true;
     this._removeHls();
@@ -613,7 +674,7 @@ export default {
     this._renderFilters();
     this.shadowRoot.querySelectorAll('.chip').forEach((b) => b.classList.toggle('sel', b.dataset.k === this._filter));
     const list = $('list'), bar = $('tlbar');
-    const msg = (t) => { list.dataset.sig = ''; list.innerHTML = `<div class="msg">${t}</div>`; bar.innerHTML = ''; };
+    const msg = (t) => { this._clearThumbnails(); list.dataset.sig = ''; bar.dataset.sig = ''; list.innerHTML = `<div class="msg">${t}</div>`; bar.innerHTML = ''; };
     const spin = '<ha-circular-progress indeterminate size="small"></ha-circular-progress>';
     if (this._days === 'loading' || this._days === null) return msg(`${spin} ${this._t('loading')}`);
     if (this._days.error) return msg(`${this._t('error')}: ${esc(this._days.error)}`);
@@ -622,11 +683,11 @@ export default {
     if (this._files.error) return msg(`${this._t('error')}: ${esc(this._files.error)}`);
 
     const files = this._visibleFiles;
-    const sig = `${this._idx}|${this._dayIdx}|${this._filter}|${files.length}|${this._playing ? this._playing.node.media_content_id : ''}|${this._lang}`;
-    if (list.dataset.sig === sig) return;
-    list.dataset.sig = sig;
-
     const cur = this._playing && this._playing.node.media_content_id;
+    const sig = `${this._idx}|${this._dayIdx}|${this._filter}|${files.length}|${this._lang}`;
+    const timelineSig = `${sig}|${cur || ''}`;
+    if (bar.dataset.sig === timelineSig) return;
+    bar.dataset.sig = timelineSig;
     bar.innerHTML = files.map((f, i) => {
       const l = (f.start / 864).toFixed(3);
       const w = Math.max(0.35, f.dur / 864).toFixed(3);
@@ -643,17 +704,33 @@ export default {
     };
     this._updatePlayhead();
 
+    // Clipwechsel behalten die Zeilen, die Scrollposition und bereits geladene Vorschaubilder.
+    if (list.dataset.sig === sig) {
+      const previous = list.querySelector('.item.sel');
+      previous?.classList.remove('sel');
+      previous?.querySelector('.ep').setAttribute('icon', 'mdi:play-circle-outline');
+      const selected = cur ? list.querySelector(`.item[data-i="${files.findIndex((f) => f.node.media_content_id === cur)}"]`) : null;
+      selected?.classList.add('sel');
+      selected?.querySelector('.ep').setAttribute('icon', 'mdi:play-circle');
+      return;
+    }
+    list.dataset.sig = sig;
+    this._clearThumbnails();
     if (!files.length) { list.innerHTML = `<div class="msg">${this._t('no_filter')}</div>`; return; }
     list.innerHTML = files.map((f, i) => {
       const e = EVT[f.type];
       const sel = this._playing && this._playing.node.media_content_id === f.node.media_content_id;
       const d = f.dur ? `${Math.floor(f.dur / 60)}:${String(f.dur % 60).padStart(2, '0')}` : '';
       return `<button class="item${sel ? ' sel' : ''}" data-i="${i}">
-        <span class="ei" style="--c:${e.color}"><ha-icon icon="${e.icon}"></ha-icon></span>
+        <span class="ei" style="--c:${e.color}"><ha-icon icon="${e.icon}"></ha-icon>${f.node.thumbnail?.startsWith('/api/reolink/thumbnail/') ? `<img alt="" data-thumbnail="${esc(f.node.thumbnail)}">` : ''}</span>
         <span class="et"><b>${esc(f.time)}</b><small>${f.types.map((t) => this._t(`evt_${t}`)).join(' · ')}</small></span>
         <span class="ed">${d}</span>
         <ha-icon class="ep" icon="${sel ? 'mdi:play-circle' : 'mdi:play-circle-outline'}"></ha-icon></button>`;
     }).join('');
     list.querySelectorAll('.item').forEach((el) => { el.onclick = () => this._play(files[+el.dataset.i]); });
+    list.querySelectorAll('img[data-thumbnail]').forEach((image) => {
+      image.onload = () => image.classList.toggle('loaded', image.hasAttribute('src'));
+    });
+    this._observeThumbnails();
   },
 };
