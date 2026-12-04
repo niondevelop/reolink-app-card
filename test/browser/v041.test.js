@@ -79,3 +79,45 @@ test('Ohne Privatsphäre-Schalter kein Knopf', async () => {
   assert.equal(await c.run(() => !!window.__card.shadowRoot.querySelector('[data-id="privacy"]')), false);
   await c.close();
 });
+
+/* ---------- 0.4.2 ---------- */
+
+test('Bedienpanel: Hörer bleibt auch mit eigener Liste in der Mitte', async () => {
+  const states = { ...CAM_STATES, 'siren.garten_sirene': ['off', {}], 'light.garten_flutlicht': ['off', {}], 'switch.garten_manuelle_aufzeichnung': ['off', {}] };
+  const c = await openCard(browser, server, { hass: { states }, config: { cameras: [{ prefix: 'garten' }], show_hub: false, auto_live: false, buttons: ['talk', 'light', 'rec', 'snap', 'siren'] } });
+  const sides = await c.run(() => [...window.__card.shadowRoot.querySelectorAll('#ctrls .side')].map((s) => [...s.querySelectorAll('.tbn')].map((b) => b.dataset.id)));
+  assert.deepEqual(sides, [['light', 'rec'], ['snap', 'siren']]);
+  await c.close();
+});
+
+const SVG = (w, h) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#456"/></svg>`;
+const withPic = async (c, w, h) => {
+  await c.page.route('**/ar.svg*', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: SVG(w, h) }));
+  await c.run(() => { window.setState('camera.garten_standardauflosung', 'idle', { entity_picture: '/ar.svg' }); window.__card._loadSnap(0, true); });
+  await wait(300);
+};
+const ratio = (c, sel = '#stage') => c.run((s) => { const r = window.__card.shadowRoot.querySelector(s).getBoundingClientRect(); return Math.round((r.width / r.height) * 100) / 100; }, sel);
+
+test('aspect_ratio: auto übernimmt das Format der Kamera (4:3), Standard bleibt 16:9', async () => {
+  let c = await openCard(browser, server, { hass: { states: CAM_STATES }, config: { cameras: [{ prefix: 'garten', aspect_ratio: 'auto' }], show_hub: false, auto_live: false } });
+  assert.equal(await ratio(c), 1.78, 'ohne bekanntes Bild 16:9');
+  await withPic(c, 400, 300);
+  assert.equal(await ratio(c), 1.33);
+  assert.deepEqual(c.errors, []);
+  await c.close();
+  // ohne Option: 16:9, auch bei einem 4:3-Bild
+  c = await openCard(browser, server, { hass: { states: CAM_STATES }, config: { cameras: [{ prefix: 'garten' }], show_hub: false, auto_live: false } });
+  await withPic(c, 400, 300);
+  assert.equal(await ratio(c), 1.78);
+  await c.close();
+});
+
+test('aspect_ratio fest (4:3) für die Karte; im Raster nur die grosse Kachel (grid_focus)', async () => {
+  const c = await openCard(browser, server, { hass: { states: CAM_STATES }, config: { cameras: [{ prefix: 'garten' }, { prefix: 'eingang' }], show_hub: false, auto_live: false, aspect_ratio: '4:3', grid_focus: true } });
+  assert.equal(await ratio(c), 1.33);
+  await c.run(() => window.__card._setGrid(true));
+  await wait(200);
+  assert.equal(await ratio(c, '.cell.sel'), 1.33);
+  assert.equal(await ratio(c, '.cell:not(.sel)'), 1.78);
+  await c.close();
+});

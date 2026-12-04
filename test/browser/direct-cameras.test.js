@@ -71,13 +71,27 @@ test('HLS-Aufnahme in Chrome/Firefox: HLS-Player von Home Assistant', async () =
   await c.close();
 });
 
-test('HLS-Aufnahme in Safari: eigenes Videoelement', async () => {
+test('HLS-Aufnahme in Safari: ebenfalls HLS-Player von Home Assistant (nutzt dort das eingebaute HLS)', async () => {
   const c = await openCard(browser, server, { config: CFG, hass: { ...HASS, hls: true }, nativeHls: true });
   await toPlayback(c);
   await playFirst(c);
   const p = await player(c);
-  assert.equal(p.hls, false);
-  assert.equal(p.videoSrc, '/api/hls/T1/playlist.m3u8');
+  assert.equal(p.hls, true);
+  assert.equal(p.hlsUrl, '/api/hls/T1/playlist.m3u8');
+  assert.equal(p.videoSrc, null);
+  await c.close();
+});
+
+test('HLS-Aufnahme auf iPhone/iPad (Vorladen an): Wiedergabeliste nicht vorladen, sondern HLS-Player', async () => {
+  const c = await openCard(browser, server, { config: { ...CFG, playback_preload: true }, hass: { ...HASS, hls: true }, nativeHls: true });
+  await toPlayback(c);
+  await playFirst(c);
+  const p = await player(c);
+  assert.equal(p.hls, true);
+  assert.equal(p.hlsUrl, '/api/hls/T1/playlist.m3u8');
+  assert.equal(p.videoSrc, null, 'keine Blob-URL der Wiedergabeliste im eigenen Video');
+  assert.equal(await c.run(() => !!window.__card._blobUrl), false);
+  assert.deepEqual(c.errors, []);
   await c.close();
 });
 

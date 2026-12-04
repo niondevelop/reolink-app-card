@@ -201,7 +201,7 @@
     };
     Object.keys(hass.states).forEach((id) => {
       const m = id.match(/^camera\.(.+)_(standardauflosung|fluent|fliessend|fliessendes)(_(lens|objektiv|linse)_0)?$/);
-      if (!m) return;
+      if (!m || /_(snapshots|schnappschusse(_in)?)$/.test(m[1])) return;
       const reg = hass.entities && hass.entities[id];
       if (reg && reg.platform && reg.platform !== "reolink") return;
       add(id, m[1], String(hass.states[id].attributes.friendly_name || m[1]).replace(/\s*(Standardauflösung|Fluent)(\s+(lens|Objektiv|Linse)\s+0)?$/i, "").trim());
@@ -211,18 +211,21 @@
       if (!id.startsWith("camera.") || r.platform !== "reolink" || !keys.includes(r.translation_key) || !hass.states[id]) return;
       add(id, prefixOf(id) || id.slice(7), String(hass.states[id].attributes.friendly_name || "").trim());
     }));
-    Object.keys(hass.entities || {}).forEach((id) => {
+    ["snapshots_sub", "snapshots_main"].forEach((tk) => Object.keys(hass.entities || {}).forEach((id) => {
       const r = hass.entities[id];
-      if (!id.startsWith("camera.") || r.platform !== "reolink" || r.translation_key !== "snapshots_sub" || !hass.states[id]) return;
+      if (!id.startsWith("camera.") || r.platform !== "reolink" || r.translation_key !== tk || !hass.states[id]) return;
       add(id, prefixOf(id) || id.slice(7), "");
-    });
-    Object.keys(hass.states).forEach((id) => {
-      const m = id.match(/^camera\.(.+)_(schnappschusse_in_standardauflosung|schnappschusse_fliessend|snapshots_fluent)$/);
+    }));
+    [
+      /^camera\.(.+)_(schnappschusse_in_standardauflosung|schnappschusse_fliessend|snapshots_fluent)$/,
+      /^camera\.(.+)_(schnappschusse_in_hochauflosung|schnappschusse_klar|snapshots_clear)$/
+    ].forEach((re) => Object.keys(hass.states).forEach((id) => {
+      const m = id.match(re);
       if (!m || out.some((c) => c.prefix === m[1])) return;
       const reg = hass.entities && hass.entities[id];
       if (reg && reg.platform && reg.platform !== "reolink") return;
       add(id, m[1], "");
-    });
+    }));
     return out.sort((a, b) => a.name.localeCompare(b.name));
   }
   var needsEntity = (id) => !!id && (!prefixOf(id) || /_(lens|objektiv|linse)_\d$/.test(id));
@@ -435,6 +438,10 @@
       lens: "Objektiv beim Start",
       lens_0: "1. Objektiv",
       lens_1: "2. Objektiv (Tele)",
+      aspect_ratio: "Bildformat",
+      ar_169: "16:9 (Standard)",
+      ar_auto: "Automatisch (wie die Kamera)",
+      ar_43: "4:3",
       cameras: "Kameras",
       add: "Kamera hinzufügen",
       remove: "Entfernen",
@@ -693,6 +700,10 @@
       lens: "Lens at start",
       lens_0: "First lens",
       lens_1: "Second lens (telephoto)",
+      aspect_ratio: "Image format",
+      ar_169: "16:9 (default)",
+      ar_auto: "Automatic (like the camera)",
+      ar_43: "4:3",
       cameras: "Cameras",
       add: "Add camera",
       remove: "Remove",
@@ -951,6 +962,10 @@
       lens: "Objectif au démarrage",
       lens_0: "1er objectif",
       lens_1: "2e objectif (télé)",
+      aspect_ratio: "Format d’image",
+      ar_169: "16:9 (par défaut)",
+      ar_auto: "Automatique (comme la caméra)",
+      ar_43: "4:3",
       cameras: "Caméras",
       add: "Ajouter une caméra",
       remove: "Supprimer",
@@ -1623,7 +1638,7 @@
         const entity = c.entity || (/^camera\./.test(String(c.prefix || "")) ? c.prefix : void 0);
         const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split(".").pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, "").replace(CAM_SUFFIX, "");
         const lens = c.lens != null && c.lens !== "" && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
+        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
       });
       this._idx = 0;
       this._mode = "live";
@@ -1739,6 +1754,46 @@
         if (pic) pic.innerHTML = "";
         this._pics[i] = null;
       } else this._swapCell(i);
+    },
+    /* Bildformat der Kamera (Option aspect_ratio pro Kamera oder für die Karte): '16:9' (Standard), 'auto' (aus dem
+       Bild der Kamera) oder ein festes Format wie '4:3'. Liefert Breite/Höhe oder null für das Standardformat 16:9. */
+    _arOf(cam) {
+      const v = String(cam && cam.aspect_ratio || this._config.aspect_ratio || "").trim().toLowerCase();
+      let r = null;
+      if (v === "auto") r = cam && cam._arNat || null;
+      else {
+        const m = v.match(/^(\d+(?:[.,]\d+)?)\s*[:/x]\s*(\d+(?:[.,]\d+)?)$/);
+        if (m) r = parseFloat(m[1].replace(",", ".")) / parseFloat(m[2].replace(",", "."));
+      }
+      return r && r >= 0.5 && r <= 4 && Math.abs(r - 16 / 9) > 0.01 ? r : null;
+    },
+    /* Grösse eines geladenen Kamerabilds merken (für aspect_ratio: auto) und die Fläche anpassen */
+    _natSize(i, w, h) {
+      const cam = this._cams[i];
+      if (!cam || !w || !h) return;
+      const r = Math.round(w / h * 1e3) / 1e3;
+      if (cam._arNat === r) return;
+      cam._arNat = r;
+      this._applyAr();
+    },
+    /* Bildfläche im Format der Kamera: Einzelansicht und die grosse Kachel im Raster (grid_focus) */
+    _applyAr() {
+      if (!this._built) return;
+      const css = (r) => r ? String(r) : "";
+      const stage = this.$("stage");
+      const want = this._grid ? "" : css(this._arOf(this._cam));
+      if (stage.style.getPropertyValue("--ar") !== want) {
+        if (want) stage.style.setProperty("--ar", want);
+        else stage.style.removeProperty("--ar");
+      }
+      this.$("grid").querySelectorAll(".cell").forEach((cell) => {
+        const sel = this._config.grid_focus === true && +cell.dataset.i === this._idx;
+        const v = sel ? css(this._arOf(this._cams[+cell.dataset.i])) : "";
+        if (cell.style.getPropertyValue("--ar") !== v) {
+          if (v) cell.style.setProperty("--ar", v);
+          else cell.style.removeProperty("--ar");
+        }
+      });
     },
     _num(id) {
       const s = this._st(id);
@@ -2585,6 +2640,8 @@
         <span class="cpriv"><ha-icon icon="mdi:eye-off"></ha-icon>${esc(this._t("privacy"))}</span>
         <span class="cl"><span class="dot"></span>${esc(c.name)}<span class="cb"></span></span>`;
         if (liveEls[i]) cell.querySelector(".pic").appendChild(liveEls[i]);
+        const pv = cell.querySelector(".prev");
+        pv.addEventListener("load", () => this._natSize(i, pv.naturalWidth, pv.naturalHeight));
         cell.onclick = () => {
           if (i === this._idx) {
             this._setGrid(false);
@@ -3436,11 +3493,11 @@
       const inner = this._hls && this._hls.shadowRoot && this._hls.shadowRoot.querySelector("video");
       return inner || this.$("video");
     },
-    /* Clips als HLS-Stream (z. B. von direkt eingebundenen Kameras ohne MP4-Dateien): Browser ohne eigenes HLS
-       (Chrome, Firefox) spielen sie mit dem HLS-Player von Home Assistant ab */
+    /* Clips als HLS-Wiedergabeliste (ab Home Assistant 2026.12 alle Reolink-Aufnahmen, vorher direkt eingebundene
+       Kameras) immer mit dem HLS-Player von Home Assistant abspielen: Er nutzt in Safari (auch iPhone/iPad) das
+       eingebaute HLS, sonst hls.js. Im eigenen <video> würde das Vorladen auf iOS nur die Wiedergabeliste laden. */
     _needsHlsPlayer(r) {
-      const hls = /mpegurl/i.test(r.mime_type || "") || /\.m3u8(\?|$)/i.test(r.url || "");
-      return hls && !this.$("video").canPlayType("application/vnd.apple.mpegurl");
+      return /mpegurl/i.test(r.mime_type || "") || /\.m3u8(\?|$)/i.test(r.url || "");
     },
     async _hlsPlayerReady() {
       if (customElements.get("ha-hls-player")) return true;
@@ -3922,7 +3979,7 @@ button:focus-visible, .stage:focus-visible { outline: 2px solid var(--ra); outli
 .warns { display: flex; flex-direction: column; gap: 4px; padding: 0 10px 8px; }
 .warn { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; font-size: 13px; color: #ff9f43; background: color-mix(in srgb, #ff9f43 14%, transparent); }
 .warn ha-icon { --mdc-icon-size: 18px; }
-.stage { position: relative; background: #000; aspect-ratio: 16/9; overflow: hidden; border-radius: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+.stage { position: relative; background: #000; aspect-ratio: var(--ar, 16/9); overflow: hidden; border-radius: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none;
   /* Eckige Kamerabild-Fläche: Variablen wirken bis in die eingebettete Bildkarte (Shadow DOM) */
   --ha-card-border-radius: 0px; --ha-card-border-width: 0px; --ha-card-box-shadow: none; }
 .stage.zoomed { touch-action: none; cursor: grab; }
@@ -3946,7 +4003,7 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .stage.gridmode .grid { display: grid; grid-template-columns: repeat(var(--cols, 2), 1fr); gap: 2px; }
 .cell { position: relative; aspect-ratio: 16/9; background: #111; overflow: hidden; cursor: pointer; }
 .cell::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; transition: box-shadow .2s; }
-.grid.focus .cell.sel { grid-column: 1 / -1; order: -1; }
+.grid.focus .cell.sel { grid-column: 1 / -1; order: -1; aspect-ratio: var(--ar, 16/9); }
 .cell.sel::after { box-shadow: inset 0 0 0 3px var(--primary-color, #1e8bff); }
 .cell.alert::after { box-shadow: inset 0 0 0 3px #ff5b5b; }
 .cell.sel.alert::after { box-shadow: inset 0 0 0 3px #ff5b5b, inset 0 0 0 6px var(--primary-color, #1e8bff); }
@@ -4182,7 +4239,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
 `;
 
   // src/version.js
-  var RAC_VERSION = "0.4.1";
+  var RAC_VERSION = "0.4.2";
 
   // src/card/render.js
   var render_default = {
@@ -4273,6 +4330,11 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         this._expired = false;
         this._startLive();
       };
+      $("prev").addEventListener("load", () => {
+        const p = $("prev");
+        const k = Object.keys(this._snaps).find((j) => this._snaps[j] && this._snaps[j].url === p.getAttribute("src"));
+        this._natSize(k !== void 0 ? +k : this._idx, p.naturalWidth, p.naturalHeight);
+      });
       $("priv-off").onclick = () => {
         const id = this._e("privacy");
         if (!this._on(id)) return;
@@ -4699,6 +4761,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("lens").style.display = alt ? "" : "none";
       if (alt) $("lens").title = this._t("lens_switch");
       this._applyZoom();
+      this._applyAr();
       $("m-live").textContent = this._t("live");
       $("m-play").textContent = this._t("playback");
       $("more-l").textContent = this._t("settings");
@@ -4862,7 +4925,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         const btn = (x) => `<button class="tbn${x.id === "talk" ? " big" : ""}" data-id="${x.id}"><ha-icon></ha-icon></button>`;
         const mid = ctrls.find((x) => x.id === "talk"), hang = ctrls.find((x) => x.id === "hangup");
         const rest = ctrls.filter((x) => x !== mid && x !== hang);
-        const at = this._btnList().custom ? ctrls.filter((x) => x !== hang).indexOf(mid) : Math.ceil(rest.length / 2);
+        const at = Math.ceil(rest.length / 2);
         if (hang) rest.splice(at, 0, hang);
         $("ctrls").classList.toggle("split", !!mid);
         $("ctrls").innerHTML = mid ? `<div class="side">${rest.slice(0, at).map(btn).join("")}</div>${btn(mid)}<div class="side">${rest.slice(at).map(btn).join("")}</div>` : ctrls.map(btn).join("");
@@ -5138,6 +5201,8 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         { name: "talk_app", selector: { boolean: {} } },
         { name: "grid", selector: { boolean: {} } },
         { name: "live_timeout", selector: { number: { min: 0, max: 3600, step: 30, mode: "box", unit_of_measurement: "s" } } },
+        // Bildformat: 16:9 (Standard), aus dem Bild der Kamera oder 4:3
+        { name: "aspect_ratio", selector: { select: { mode: "dropdown", options: [{ value: "16:9", label: L.ar_169 }, { value: "auto", label: L.ar_auto }, { value: "4:3", label: L.ar_43 }] } } },
         // Voreingestellter Bildausschnitt, z. B. bei Fischaugen-Objektiven
         { type: "expandable", name: "zoom_grp", flatten: true, title: L.zoom_grp, icon: "mdi:magnify-plus-outline", schema: [
           { name: "zoom", selector: { number: { min: 1, max: 4, step: 0.1, mode: "slider" } } },
@@ -5195,7 +5260,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         const form = document.createElement("ha-form");
         form.hass = this._hass;
         form.schema = two ? [camSchema[0], camSchema[1], lensField, ...camSchema.slice(2)] : camSchema;
-        const shown = (c) => ({ ...c, grid: c.grid !== false });
+        const shown = (c) => ({ ...c, grid: c.grid !== false, aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || "16:9" });
         form.data = shown(two ? withLens(cam) : cam);
         form.computeLabel = label;
         form.addEventListener("value-changed", (e) => {
@@ -5223,6 +5288,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             if (v[k] === "" || v[k] === void 0) delete v[k];
           });
           if (v.grid !== false) delete v.grid;
+          if (v.aspect_ratio === "16:9" && !this._config.aspect_ratio) delete v.aspect_ratio;
           if (!(+v.zoom > 1)) {
             delete v.zoom;
             delete v.zoom_x;

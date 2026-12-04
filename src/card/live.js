@@ -195,6 +195,8 @@ export default {
         <span class="cpriv"><ha-icon icon="mdi:eye-off"></ha-icon>${esc(this._t('privacy'))}</span>
         <span class="cl"><span class="dot"></span>${esc(c.name)}<span class="cb"></span></span>`;
       if (liveEls[i]) cell.querySelector('.pic').appendChild(liveEls[i]);
+      const pv = cell.querySelector('.prev');
+      pv.addEventListener('load', () => this._natSize(i, pv.naturalWidth, pv.naturalHeight));
       // Erster Tipp wählt die Kachel (Tasten wirken auf sie), ein weiterer Tipp auf die gewählte öffnet sie gross
       cell.onclick = () => { if (i === this._idx) { this._setGrid(false); this._rebuildCamera(); } else this._gridSelect(i); };
       cell.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); cell.onclick(); } };

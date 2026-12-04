@@ -40,6 +40,21 @@ test('detectCameras findet Reolink-Kameras, nimmt den Gerätenamen und ignoriert
   ]);
 });
 
+test('detectCameras: Kamera nur mit Schnappschüssen in Hochauflösung (E1 ohne RTSP)', () => {
+  // über das Geräteregister
+  const reg = {
+    states: { 'camera.flur_schnappschusse_in_hochauflosung': st('idle') },
+    entities: { 'camera.flur_schnappschusse_in_hochauflosung': { platform: 'reolink', device_id: 'dF', translation_key: 'snapshots_main' } },
+    devices: { dF: { name: 'Flur' } },
+  };
+  assert.deepEqual(detectCameras(reg).map((c) => [c.prefix, c.name]), [['flur', 'Flur']]);
+  // ohne Register über die Namensendung
+  assert.deepEqual(detectCameras({ states: { 'camera.flur_snapshots_clear': st('idle') } }).map((c) => c.prefix), ['flur']);
+  // Standardauflösung hat Vorrang, die Kamera erscheint nur einmal
+  const both = { states: { 'camera.flur_snapshots_fluent': st('idle'), 'camera.flur_snapshots_clear': st('idle') } };
+  assert.deepEqual(detectCameras(both).map((c) => c.entity), ['camera.flur_snapshots_fluent']);
+});
+
 test('detectCameras ohne Geräteregister nutzt den Anzeigenamen', () => {
   const hass = { states: { 'camera.eingang_standardauflosung': st('idle', { friendly_name: 'Eingang Standardauflösung' }) } };
   assert.deepEqual(detectCameras(hass).map((c) => [c.prefix, c.name]), [['eingang', 'Eingang']]);

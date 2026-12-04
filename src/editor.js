@@ -112,6 +112,8 @@ export class ReolinkAppCardEditor extends HTMLElement {
       { name: 'talk_app', selector: { boolean: {} } },
       { name: 'grid', selector: { boolean: {} } },
       { name: 'live_timeout', selector: { number: { min: 0, max: 3600, step: 30, mode: 'box', unit_of_measurement: 's' } } },
+      // Bildformat: 16:9 (Standard), aus dem Bild der Kamera oder 4:3
+      { name: 'aspect_ratio', selector: { select: { mode: 'dropdown', options: [{ value: '16:9', label: L.ar_169 }, { value: 'auto', label: L.ar_auto }, { value: '4:3', label: L.ar_43 }] } } },
       // Voreingestellter Bildausschnitt, z. B. bei Fischaugen-Objektiven
       { type: 'expandable', name: 'zoom_grp', flatten: true, title: L.zoom_grp, icon: 'mdi:magnify-plus-outline', schema: [
         { name: 'zoom', selector: { number: { min: 1, max: 4, step: 0.1, mode: 'slider' } } },
@@ -171,7 +173,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
       const form = document.createElement('ha-form');
       form.hass = this._hass; form.schema = two ? [camSchema[0], camSchema[1], lensField, ...camSchema.slice(2)] : camSchema;
       // „In der Rasteransicht zeigen“ ist standardmässig an (gespeichert wird nur grid: false)
-      const shown = (c) => ({ ...c, grid: c.grid !== false });
+      const shown = (c) => ({ ...c, grid: c.grid !== false, aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || '16:9' });
       form.data = shown(two ? withLens(cam) : cam); form.computeLabel = label;
       form.addEventListener('value-changed', (e) => {
         const v = { ...e.detail.value };
@@ -186,6 +188,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
         Object.keys(v).forEach((k) => { if (v[k] === '' || v[k] === undefined) delete v[k]; });
         // Zoom 1× = ganzes Bild: Mittelpunkt nicht speichern; Mitte (50 %) ist Standard
         if (v.grid !== false) delete v.grid;
+        if (v.aspect_ratio === '16:9' && !this._config.aspect_ratio) delete v.aspect_ratio;
         if (!(+v.zoom > 1)) { delete v.zoom; delete v.zoom_x; delete v.zoom_y; }
         ['zoom_x', 'zoom_y'].forEach((k) => { if (+v[k] === 50) delete v[k]; });
         const list = [...this._config.cameras]; list[i] = v;
