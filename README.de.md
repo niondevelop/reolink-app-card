@@ -137,6 +137,7 @@ cameras:
 | `start_view`              | `single`      | Startansicht: `single` (eine Kamera) oder `grid` (alle Kameras im Raster) |
 | `thumbnails`              | `true`        | Vorschaubilder der Aufnahmen in der Ereignisliste (ab Home Assistant 2026.12); das farbige Ereignissymbol steht dann klein unten rechts im Bild. `false` zeigt nur die Symbole |
 | `grid_focus`              | `false`       | Raster: die gewählte Kamera oben in voller Breite, die übrigen klein darunter |
+| `aspect_ratio`            | `16:9`        | Bildformat der Karte: `16:9`, `auto` (aus dem Bild der Kamera, z. B. 4:3-Kameras ohne schwarze Ränder) oder fest wie `4:3`. Auch pro Kamera möglich; im Raster gilt es für die grosse Kachel mit `grid_focus` |
 | `grid_columns`            | automatisch   | Spalten in der Rasteransicht (`1`–`4`). Automatisch: 2, bei mehr als vier Kameras 3 |
 | `show_mode`               | `true`        | Modus-Zeile anzeigen (eigene `mode_entity` oder Reolink-Szenenmodus). Die SD-Belegung bleibt |
 | `talk_prepare`            | `false`       | Gegensprechen vorbereiten: Das Livebild öffnet mit einem stummen Sprechkanal, Sprechen startet dann sofort statt nach einem Neuaufbau der Verbindung. Der Kanal ist nur offen, solange das Livebild läuft; das Mikrofon wird erst beim Sprechen benutzt. Auch pro Kamera möglich |
@@ -160,6 +161,7 @@ cameras:
 | `name`       | Angezeigter Name |
 | `media_name` | Name der Kamera in der Reolink-Medienquelle (Medien → Reolink). Nötig für die Wiedergabe, wenn er vom Gerätenamen abweicht |
 | `live_timeout` | Live-Limit dieser Kamera in Sekunden (`0` = kein Limit), z. B. kurz für Akku-Kameras |
+| `aspect_ratio` | Bildformat dieser Kamera: `16:9`, `auto` oder z. B. `4:3` |
 | `grid`       | `false`: Kamera erscheint nicht in der Rasteransicht und startet dort keinen Stream (z. B. Akku- oder Solarkameras); in der Kameraliste bleibt sie |
 | `talk_app`   | `true`: Der Hörer öffnet bei dieser Kamera immer die Reolink-App (Link aus `talk_url`, sonst automatisch auf Android). Sinnvoll, wenn Home Assistant Zwei-Wege-Audio meldet, der Ton aber nicht an der Kamera ankommt (siehe Hinweise). Auch für die ganze Karte möglich |
 | `talk_prepare` | Gegensprechen für diese Kamera vorbereiten (siehe oben), z. B. nur bei der Klingel |
@@ -177,7 +179,7 @@ Die Karte findet die Entitäten selbst über das Geräteregister, also in jeder 
 
 ### Bedienpanel
 
-`buttons` listet die Knöpfe des Bedienpanels unter dem Bild in der gewünschten Reihenfolge. Eingebaute Knöpfe: `talk`, `siren`, `light`, `rec`, `privacy`, `snap`, `ptz`, `q`. Ein eingebauter Knopf, der fehlt, ist ausgeblendet; er erscheint ohnehin nur, wenn die Kamera die Funktion hat. Der Hörer steht immer in der Mitte: Was in der Liste vor ihm steht, kommt nach links, der Rest nach rechts.
+`buttons` listet die Knöpfe des Bedienpanels unter dem Bild in der gewünschten Reihenfolge. Eingebaute Knöpfe: `talk`, `siren`, `light`, `rec`, `privacy`, `snap`, `ptz`, `q`. Ein eingebauter Knopf, der fehlt, ist ausgeblendet; er erscheint ohnehin nur, wenn die Kamera die Funktion hat. Der Hörer steht immer in der Mitte, die übrigen Knöpfe verteilen sich in der gewählten Reihenfolge gleichmässig links und rechts davon.
 
 Eigene Knöpfe funktionieren mit beliebigen Entitäten:
 

@@ -139,6 +139,7 @@ cameras:
 | `start_view`              | `single`      | Start view: `single` (one camera) or `grid` (all cameras in the grid) |
 | `thumbnails`              | `true`        | Recording thumbnails in the event list (Home Assistant 2026.12 and later); the coloured event icon then sits small in the bottom right corner. `false` shows icons only |
 | `grid_focus`              | `false`       | Grid: the selected camera on top at full width, the others small below |
+| `aspect_ratio`            | `16:9`        | Image format of the card: `16:9`, `auto` (taken from the camera image, e.g. 4:3 cameras without black bars) or a fixed format like `4:3`. Can also be set per camera; in the grid it applies to the large tile with `grid_focus` |
 | `grid_columns`            | auto          | Columns in the grid view (`1`–`4`). Automatic: 2, or 3 with more than four cameras |
 | `show_mode`               | `true`        | Show the mode row (your own `mode_entity` or the Reolink scene mode). The SD card usage stays |
 | `talk_prepare`            | `false`       | Prepare two-way audio: the live view opens with a silent talk channel, so talking starts at once instead of after a new connection. The channel is only open while the live view runs; the microphone is not used until you talk. Can also be set per camera |
@@ -162,6 +163,7 @@ cameras:
 | `name`       | Display name |
 | `media_name` | Name of the camera in the Reolink media source (Media → Reolink). Needed for playback if it differs from the device name |
 | `live_timeout` | Live limit of this camera in seconds (`0` = no limit), e.g. short for battery cameras |
+| `aspect_ratio` | Image format of this camera: `16:9`, `auto` or e.g. `4:3` |
 | `grid`       | `false`: the camera is left out of the grid view and starts no stream there (e.g. battery or solar cameras); it stays in the camera list |
 | `talk_app`   | `true`: the handset always opens the Reolink app for this camera (link from `talk_url`, otherwise automatic on Android). Useful when Home Assistant reports two-way audio but no sound reaches the camera (see notes). Can also be set for the whole card |
 | `talk_prepare` | Prepare two-way audio for this camera (see above), e.g. only for the doorbell |
@@ -179,7 +181,7 @@ The card finds the entities on its own through the device registry, so it works 
 
 ### Control panel
 
-`buttons` lists the buttons of the control panel under the image in the order you want. Built-in buttons: `talk`, `siren`, `light`, `rec`, `privacy`, `snap`, `ptz`, `q`. A built-in button you leave out is hidden; it only appears if the camera has the feature. The talk button always sits in the middle: buttons listed before it go to the left, the others to the right.
+`buttons` lists the buttons of the control panel under the image in the order you want. Built-in buttons: `talk`, `siren`, `light`, `rec`, `privacy`, `snap`, `ptz`, `q`. A built-in button you leave out is hidden; it only appears if the camera has the feature. The talk button always sits in the middle, the other buttons are spread evenly to its left and right in the listed order.
 
 Your own buttons take any entity:
 

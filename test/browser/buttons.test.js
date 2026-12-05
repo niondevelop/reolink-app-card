@@ -56,7 +56,8 @@ test('eigene Knöpfe: Licht schaltet, Schloss fragt nach, Taster drückt, Dienst
   };
   const c = await openCard(browser, server, { config: cfg, hass: HASS });
   let r = await ids(c);
-  assert.deepEqual(r.all, ['talk', 'x1', 'x2', 'x3']);
+  // Hörer in der Mitte: zwei Knöpfe links, einer rechts
+  assert.deepEqual(r.all, ['x1', 'x2', 'talk', 'x3']);
   const btn = (id) => c.run((i) => { const b = window.__card.shadowRoot.querySelector(`#ctrls [data-id="${i}"]`); return { label: b.getAttribute('aria-label'), icon: b.querySelector('ha-icon').getAttribute('icon'), on: b.classList.contains('on') }; }, id);
   assert.deepEqual(await btn('x1'), { label: 'Haustür', icon: 'mdi:lock', on: false });
   // Schloss: Rückfrage, erst dann entriegeln
@@ -77,7 +78,7 @@ test('eigene Knöpfe: Licht schaltet, Schloss fragt nach, Taster drückt, Dienst
   await c.run(() => window.__card._select(1));
   await wait(100);
   r = await ids(c);
-  assert.deepEqual(r.all, ['talk', 'snap', 'x2']);
+  assert.deepEqual(r.all, ['snap', 'talk', 'x2']);
   assert.deepEqual(await btn('x2'), { label: 'Terrasse', icon: 'mdi:outdoor-lamp', on: true });
   await c.click('[data-id="x2"]');
   await wait(50);
@@ -302,7 +303,7 @@ test('Kamera eines anderen Herstellers: Livebild über ihre Entität, nur Schnap
   });
   assert.equal(r.foreign, true);
   assert.equal(r.name, 'Tapo Garage');
-  assert.deepEqual(r.ids, ['talk', 'snap', 'x5']);
+  assert.deepEqual(r.ids, ['snap', 'talk', 'x5']);
   assert.equal(r.seg, 'none', 'keine Wiedergabe');
   assert.equal(r.more, 'none', 'keine Einstellungen');
   const ent = await c.run(() => window.__card._streamEnt());

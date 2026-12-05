@@ -413,11 +413,11 @@ export default {
     return inner || this.$('video');
   },
 
-  /* Clips als HLS-Stream (z. B. von direkt eingebundenen Kameras ohne MP4-Dateien): Browser ohne eigenes HLS
-     (Chrome, Firefox) spielen sie mit dem HLS-Player von Home Assistant ab */
+  /* Clips als HLS-Wiedergabeliste (ab Home Assistant 2026.12 alle Reolink-Aufnahmen, vorher direkt eingebundene
+     Kameras) immer mit dem HLS-Player von Home Assistant abspielen: Er nutzt in Safari (auch iPhone/iPad) das
+     eingebaute HLS, sonst hls.js. Im eigenen <video> würde das Vorladen auf iOS nur die Wiedergabeliste laden. */
   _needsHlsPlayer(r) {
-    const hls = /mpegurl/i.test(r.mime_type || '') || /\.m3u8(\?|$)/i.test(r.url || '');
-    return hls && !this.$('video').canPlayType('application/vnd.apple.mpegurl');
+    return /mpegurl/i.test(r.mime_type || '') || /\.m3u8(\?|$)/i.test(r.url || '');
   },
 
   async _hlsPlayerReady() {

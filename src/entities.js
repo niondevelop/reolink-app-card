@@ -166,7 +166,8 @@ export function detectCameras(hass) {
   // 1. Über die Namensendung (deutsche/englische Entity-IDs)
   Object.keys(hass.states).forEach((id) => {
     const m = id.match(/^camera\.(.+)_(standardauflosung|fluent|fliessend|fliessendes)(_(lens|objektiv|linse)_0)?$/);
-    if (!m) return;
+    // Schnappschüsse („…_snapshots_fluent“, „…_schnappschusse_fliessend“) sind kein Stream: Schritt 3
+    if (!m || /_(snapshots|schnappschusse(_in)?)$/.test(m[1])) return;
     const reg = hass.entities && hass.entities[id];
     if (reg && reg.platform && reg.platform !== 'reolink') return;
     add(id, m[1], String(hass.states[id].attributes.friendly_name || m[1]).replace(/\s*(Standardauflösung|Fluent)(\s+(lens|Objektiv|Linse)\s+0)?$/i, '').trim());
@@ -178,19 +179,21 @@ export function detectCameras(hass) {
     if (!id.startsWith('camera.') || r.platform !== 'reolink' || !keys.includes(r.translation_key) || !hass.states[id]) return;
     add(id, prefixOf(id) || id.slice(7), String(hass.states[id].attributes.friendly_name || '').trim());
   }));
-  // 3. Kameras ohne Video-Stream, nur mit Schnappschüssen (z. B. direkt eingebundene Akku-Klingel)
-  Object.keys(hass.entities || {}).forEach((id) => {
+  // 3. Kameras ohne Video-Stream, nur mit Schnappschüssen (z. B. direkt eingebundene Akku-Klingel, E1 ohne RTSP):
+  //    zuerst Standardauflösung, sonst Hochauflösung
+  ['snapshots_sub', 'snapshots_main'].forEach((tk) => Object.keys(hass.entities || {}).forEach((id) => {
     const r = hass.entities[id];
-    if (!id.startsWith('camera.') || r.platform !== 'reolink' || r.translation_key !== 'snapshots_sub' || !hass.states[id]) return;
+    if (!id.startsWith('camera.') || r.platform !== 'reolink' || r.translation_key !== tk || !hass.states[id]) return;
     add(id, prefixOf(id) || id.slice(7), '');
-  });
-  Object.keys(hass.states).forEach((id) => {
-    const m = id.match(/^camera\.(.+)_(schnappschusse_in_standardauflosung|schnappschusse_fliessend|snapshots_fluent)$/);
+  }));
+  [/^camera\.(.+)_(schnappschusse_in_standardauflosung|schnappschusse_fliessend|snapshots_fluent)$/,
+    /^camera\.(.+)_(schnappschusse_in_hochauflosung|schnappschusse_klar|snapshots_clear)$/].forEach((re) => Object.keys(hass.states).forEach((id) => {
+    const m = id.match(re);
     if (!m || out.some((c) => c.prefix === m[1])) return;
     const reg = hass.entities && hass.entities[id];
     if (reg && reg.platform && reg.platform !== 'reolink') return;
     add(id, m[1], '');
-  });
+  }));
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 

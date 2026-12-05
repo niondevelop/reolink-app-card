@@ -39,7 +39,7 @@ export default {
       const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split('.').pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, '').replace(CAM_SUFFIX, '');
       // Kameras mit zwei Objektiven: welches diese Kachel zeigt (lens: 1 oder Entität „… objektiv 1“ / „… lens 1“)
       const lens = c.lens != null && c.lens !== '' && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-      return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
+      return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
     });
     this._idx = 0;
     this._mode = 'live';
@@ -130,6 +130,44 @@ export default {
       if (pic) pic.innerHTML = '';
       this._pics[i] = null;
     } else this._swapCell(i);
+  },
+
+  /* Bildformat der Kamera (Option aspect_ratio pro Kamera oder für die Karte): '16:9' (Standard), 'auto' (aus dem
+     Bild der Kamera) oder ein festes Format wie '4:3'. Liefert Breite/Höhe oder null für das Standardformat 16:9. */
+  _arOf(cam) {
+    const v = String((cam && cam.aspect_ratio) || this._config.aspect_ratio || '').trim().toLowerCase();
+    let r = null;
+    if (v === 'auto') r = (cam && cam._arNat) || null;
+    else {
+      const m = v.match(/^(\d+(?:[.,]\d+)?)\s*[:/x]\s*(\d+(?:[.,]\d+)?)$/);
+      if (m) r = parseFloat(m[1].replace(',', '.')) / parseFloat(m[2].replace(',', '.'));
+    }
+    // Unsinnige Werte (sehr schmal oder sehr breit) ignorieren
+    return r && r >= 0.5 && r <= 4 && Math.abs(r - 16 / 9) > 0.01 ? r : null;
+  },
+
+  /* Grösse eines geladenen Kamerabilds merken (für aspect_ratio: auto) und die Fläche anpassen */
+  _natSize(i, w, h) {
+    const cam = this._cams[i];
+    if (!cam || !w || !h) return;
+    const r = Math.round((w / h) * 1000) / 1000;
+    if (cam._arNat === r) return;
+    cam._arNat = r;
+    this._applyAr();
+  },
+
+  /* Bildfläche im Format der Kamera: Einzelansicht und die grosse Kachel im Raster (grid_focus) */
+  _applyAr() {
+    if (!this._built) return;
+    const css = (r) => (r ? String(r) : '');
+    const stage = this.$('stage');
+    const want = this._grid ? '' : css(this._arOf(this._cam));
+    if (stage.style.getPropertyValue('--ar') !== want) { if (want) stage.style.setProperty('--ar', want); else stage.style.removeProperty('--ar'); }
+    this.$('grid').querySelectorAll('.cell').forEach((cell) => {
+      const sel = this._config.grid_focus === true && +cell.dataset.i === this._idx;
+      const v = sel ? css(this._arOf(this._cams[+cell.dataset.i])) : '';
+      if (cell.style.getPropertyValue('--ar') !== v) { if (v) cell.style.setProperty('--ar', v); else cell.style.removeProperty('--ar'); }
+    });
   },
 
   _num(id) { const s = this._st(id); return s && s.state !== '' && !isNaN(+s.state) ? +s.state : null; },

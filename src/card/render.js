@@ -91,6 +91,8 @@ export default {
     };
     $('pq').querySelectorAll('button').forEach((b) => { b.onclick = () => this._setPlayQ(b.dataset.q); });
     $('bigplay').onclick = () => { this._expired = false; this._startLive(); };
+    // Format der Kamera aus dem Vorschaubild (aspect_ratio: auto)
+    $('prev').addEventListener('load', () => { const p = $('prev'); const k = Object.keys(this._snaps).find((j) => this._snaps[j] && this._snaps[j].url === p.getAttribute('src')); this._natSize(k !== undefined ? +k : this._idx, p.naturalWidth, p.naturalHeight); });
     // Privatsphäre-Modus ausschalten: danach startet das Livebild, sobald die Kamera bereit ist
     $('priv-off').onclick = () => { const id = this._e('privacy'); if (!this._on(id)) return; this._privWake = this._idx; this._call('switch', 'turn_off', id); };
     $('stop').onclick = () => {
@@ -442,6 +444,7 @@ export default {
     $('lens').style.display = alt ? '' : 'none';
     if (alt) $('lens').title = this._t('lens_switch');
     this._applyZoom();
+    this._applyAr();
 
     // Modus
     $('m-live').textContent = this._t('live');
@@ -601,10 +604,9 @@ export default {
       const btn = (x) => `<button class="tbn${x.id === 'talk' ? ' big' : ''}" data-id="${x.id}"><ha-icon></ha-icon></button>`;
       const mid = ctrls.find((x) => x.id === 'talk'), hang = ctrls.find((x) => x.id === 'hangup');
       const rest = ctrls.filter((x) => x !== mid && x !== hang);
-      // Hörer in die Mitte; ohne eigene Reihenfolge die übrigen Buttons gleichmässig links und rechts,
-      // mit eigener Reihenfolge links, was vor dem Hörer steht, und rechts, was danach kommt.
+      // Hörer immer in der Mitte, die übrigen Knöpfe in der gewählten Reihenfolge gleichmässig links und rechts.
       // Im Gespräch mit Push-to-Talk steht der Auflegeknopf direkt rechts neben dem Sprechknopf.
-      const at = this._btnList().custom ? ctrls.filter((x) => x !== hang).indexOf(mid) : Math.ceil(rest.length / 2);
+      const at = Math.ceil(rest.length / 2);
       if (hang) rest.splice(at, 0, hang);
       $('ctrls').classList.toggle('split', !!mid);
       $('ctrls').innerHTML = mid

@@ -43,7 +43,7 @@ button:focus-visible, .stage:focus-visible { outline: 2px solid var(--ra); outli
 .warns { display: flex; flex-direction: column; gap: 4px; padding: 0 10px 8px; }
 .warn { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; font-size: 13px; color: #ff9f43; background: color-mix(in srgb, #ff9f43 14%, transparent); }
 .warn ha-icon { --mdc-icon-size: 18px; }
-.stage { position: relative; background: #000; aspect-ratio: 16/9; overflow: hidden; border-radius: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+.stage { position: relative; background: #000; aspect-ratio: var(--ar, 16/9); overflow: hidden; border-radius: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none;
   /* Eckige Kamerabild-Fläche: Variablen wirken bis in die eingebettete Bildkarte (Shadow DOM) */
   --ha-card-border-radius: 0px; --ha-card-border-width: 0px; --ha-card-box-shadow: none; }
 .stage.zoomed { touch-action: none; cursor: grab; }
@@ -67,7 +67,7 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .stage.gridmode .grid { display: grid; grid-template-columns: repeat(var(--cols, 2), 1fr); gap: 2px; }
 .cell { position: relative; aspect-ratio: 16/9; background: #111; overflow: hidden; cursor: pointer; }
 .cell::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; transition: box-shadow .2s; }
-.grid.focus .cell.sel { grid-column: 1 / -1; order: -1; }
+.grid.focus .cell.sel { grid-column: 1 / -1; order: -1; aspect-ratio: var(--ar, 16/9); }
 .cell.sel::after { box-shadow: inset 0 0 0 3px var(--primary-color, #1e8bff); }
 .cell.alert::after { box-shadow: inset 0 0 0 3px #ff5b5b; }
 .cell.sel.alert::after { box-shadow: inset 0 0 0 3px #ff5b5b, inset 0 0 0 6px var(--primary-color, #1e8bff); }
