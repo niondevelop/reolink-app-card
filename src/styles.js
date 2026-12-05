@@ -72,15 +72,15 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .cell.alert::after { box-shadow: inset 0 0 0 3px #ff5b5b; }
 .cell.sel.alert::after { box-shadow: inset 0 0 0 3px #ff5b5b, inset 0 0 0 6px var(--primary-color, #1e8bff); }
 .cell .cl { z-index: 3; }
-.cell .cl { position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 10px; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; font-weight: 600; }
+.cell .cl { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 10px; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; font-weight: 600; }
 .ov { position: absolute; left: 8px; right: 8px; display: flex; gap: 6px; align-items: center; pointer-events: none; }
 .ov > *, .ov .pillrow > * { pointer-events: auto; }
-.ov.top { top: 8px; justify-content: space-between; }
-.ov.det { top: 42px; flex-wrap: wrap; }
+.ov.top { top: 8px; padding: 0; justify-content: space-between; align-items: flex-start; }
+.ov.det { top: 40px; flex-wrap: wrap; }
 .pill.btn.bat { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; }
-.ov.bottom { bottom: 8px; }
+.ov.bottom { bottom: 8px; align-items: flex-end; }
 .stage.gridmode .ov.top, .stage.gridmode .ov.det, .stage.gridmode #fs { display: none; }
-.stage.gridmode .ov.bottom { top: 8px; bottom: auto; }
+.stage.gridmode .ov.bottom { top: 8px; bottom: auto; align-items: flex-start; }
 .spacer { flex: 1; }
 .pillrow { display: flex; gap: 6px; }
 .pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 12px; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; font-weight: 600; backdrop-filter: blur(4px); }
@@ -88,7 +88,7 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .pill ha-icon { --mdc-icon-size: 16px; }
 .pill.low { color: #ff8a80; }
 .pill.btn.icon { padding: 5px; } .pill.btn.icon ha-icon { --mdc-icon-size: 20px; }
-.pill.btn { min-height: 26px; }
+.pill.btn, .ov .pill { min-height: 26px; box-sizing: border-box; }
 .pill.det { background: var(--c); }
 .stage.playing .ov.bottom { bottom: 56px; }
 .toast { position: absolute; left: 50%; top: 12px; transform: translate(-50%, -150%); display: flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 18px; background: var(--c, #ff5b5b); color: #fff; font-size: 13px; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,.35); transition: transform .3s, opacity .3s, visibility .3s; z-index: 4; white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; }
