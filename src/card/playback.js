@@ -1,5 +1,9 @@
 /* Wiedergabe der SD-Karten-Aufnahmen – Methoden der Klasse ReolinkAppCard */
 import { DET, EVT, EVT_ORDER, PANEL_STORE, PLAY_Q_STORE, SPEEDS } from '../constants.js';
+
+/* Zeitleiste: ganzer Tag, kleinster Ausschnitt (5 Minuten) und mögliche Abstände der Beschriftung */
+const TL_DAY = 86400, TL_MIN = 300;
+const TL_STEPS = [21600, 10800, 7200, 3600, 1800, 900, 600, 300, 120, 60];
 import { LOCALES } from '../i18n.js';
 import { esc } from '../util.js';
 import { observeThumbnails } from './thumbnails.js';
@@ -349,7 +353,11 @@ export default {
   },
 
   get _visibleFiles() {
-    return Array.isArray(this._files) ? this._files.filter((f) => this._filter === 'all' || f.types.includes(this._filter)) : [];
+    if (!Array.isArray(this._files)) return [];
+    // Option detections: nur Clips mit einer gewünschten Erkennung; Clips ohne Erkennung (z. B. Daueraufnahme) bleiben
+    const ok = this._detAllowed();
+    return this._files.filter((f) => (!ok || f.type === 'other' || f.types.some((t) => ok.has(t)))
+      && (this._filter === 'all' || f.types.includes(this._filter)));
   },
 
   _observeThumbnails() {
@@ -500,14 +508,164 @@ export default {
     this._update();
   },
 
-  /* Laufende Stelle auf der Zeitleiste */
+  /* Laufende Stelle auf der Zeitleiste; ist sie im gezoomten Ausschnitt nicht zu sehen, rückt der Ausschnitt nach */
   _updatePlayhead() {
     const ph = this.$ && this.$('ph');
     if (!ph) return;
     const f = this._playing, v = this._vid();
     if (!f) { ph.style.display = 'none'; return; }
+    const at = f.start + ((v && v.currentTime) || 0), tv = this._tlv();
+    if (tv.span < TL_DAY && at >= 0 && at <= TL_DAY && (at < tv.t0 || at > tv.t0 + tv.span)) {
+      tv.t0 = this._tlClamp(at - tv.span * 0.1, tv.span);
+      this._drawTimeline();
+      return;
+    }
     ph.style.display = '';
-    ph.style.left = `${(((f.start + ((v && v.currentTime) || 0)) / 864)).toFixed(3)}%`;
+    ph.style.left = `${(((at - tv.t0) / tv.span) * 100).toFixed(3)}%`;
+  },
+
+  /* ---------- Zoombare Zeitleiste ----------
+     Mausrad oder zwei Finger zoomen zwischen Tag, Stunden und Minuten (bis 5 Minuten), Ziehen verschiebt den
+     Ausschnitt, Tippen spielt den Clip an dieser Stelle. Der Ausschnitt gilt für den gewählten Tag der Kamera. */
+  _tlv() {
+    const key = `${this._idx}|${this._dayIdx}`;
+    if (!this._tlView || this._tlView.key !== key) this._tlView = { key, t0: 0, span: TL_DAY };
+    return this._tlView;
+  },
+
+  _tlClamp(t0, span) { return Math.min(TL_DAY - span, Math.max(0, t0)); },
+
+  /* Ausschnitt zoomen (factor < 1 vergrössert) um die Stelle frac (0–1) der Leiste */
+  _tlZoom(factor, frac) {
+    const tv = this._tlv();
+    const at = tv.t0 + frac * tv.span;
+    const span = Math.min(TL_DAY, Math.max(TL_MIN, tv.span * factor));
+    if (span === tv.span) return false;
+    tv.span = span;
+    tv.t0 = this._tlClamp(at - frac * span, span);
+    this._drawTimeline();
+    return true;
+  },
+
+  _tlReset() {
+    const tv = this._tlv();
+    tv.t0 = 0; tv.span = TL_DAY;
+    this._drawTimeline();
+  },
+
+  _drawTimeline() {
+    const bar = this.$ && this.$('tlbar');
+    if (!bar) return;
+    const files = this._tlFiles || [], tv = this._tlv();
+    const cur = this._playing && this._playing.node.media_content_id;
+    bar.innerHTML = files.map((f, i) => {
+      if (f.start + Math.max(f.dur, 1) < tv.t0 || f.start > tv.t0 + tv.span) return '';
+      const l = (((f.start - tv.t0) / tv.span) * 100).toFixed(3);
+      const w = Math.max(0.35, (f.dur / tv.span) * 100).toFixed(3);
+      return `<i data-i="${i}" class="${f.node.media_content_id === cur ? 'cur' : ''}" style="left:${l}%;width:${w}%;background:${EVT[f.type].color}"></i>`;
+    }).join('') + '<b class="ph" id="ph"></b>';
+    bar.classList.toggle('zoomed', tv.span < TL_DAY);
+    if (this.$('tl')) this.$('tl').classList.toggle('zoomed', tv.span < TL_DAY);
+    const reset = this.$('tlreset');
+    if (reset) { reset.hidden = tv.span >= TL_DAY; reset.title = this._t('tl_all'); }
+    this._drawTicks();
+    this._bindTimeline(bar);
+    this._updatePlayhead();
+  },
+
+  /* Beschriftung: ganze Tage wie bisher 0 6 12 18 24, gezoomt Stunden oder Minuten */
+  _drawTicks() {
+    const box = this.$('tlh');
+    if (!box) return;
+    const tv = this._tlv();
+    const step = TL_STEPS.find((s) => tv.span / s >= 3) || TL_STEPS[TL_STEPS.length - 1];
+    const lbl = (t) => {
+      const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60);
+      return step >= 3600 && tv.span >= 6 * 3600 ? String(h) : `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    };
+    let html = '';
+    for (let t = Math.ceil(tv.t0 / step) * step; t <= tv.t0 + tv.span + 0.5; t += step) {
+      const pct = ((t - tv.t0) / tv.span) * 100;
+      const cls = pct < 4 ? 'first' : pct > 96 ? 'last' : '';
+      html += `<span class="${cls}" style="left:${pct.toFixed(3)}%">${lbl(t)}</span>`;
+    }
+    box.innerHTML = html;
+  },
+
+  /* Zeiger und Mausrad auf der Zeitleiste (einmal pro Leiste) */
+  _bindTimeline(bar) {
+    if (bar._racTl) return;
+    bar._racTl = true;
+    const frac = (x) => { const r = bar.getBoundingClientRect(); return r.width ? Math.min(1, Math.max(0, (x - r.left) / r.width)) : 0; };
+    bar.addEventListener('wheel', (e) => {
+      const tv = this._tlv();
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+        if (tv.span >= TL_DAY) return;
+        e.preventDefault();
+        tv.t0 = this._tlClamp(tv.t0 + (e.deltaX / (bar.getBoundingClientRect().width || 1)) * tv.span, tv.span);
+        this._drawTimeline();
+        return;
+      }
+      // Ganzer Tag und weiter herauszoomen: die Seite scrollt normal
+      if (e.deltaY > 0 && tv.span >= TL_DAY) return;
+      e.preventDefault();
+      const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+      this._tlZoom(Math.exp(e.deltaY * unit * 0.0025), frac(e.clientX));
+    }, { passive: false });
+
+    const pts = new Map();
+    let down = null, pinch = null;
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      pts.set(e.pointerId, e.clientX);
+      try { bar.setPointerCapture(e.pointerId); } catch (_) { /* ignorieren */ }
+      const tv = this._tlv();
+      if (pts.size === 1) down = { x: e.clientX, i: e.target && e.target.dataset ? e.target.dataset.i : undefined, t0: tv.t0, moved: false };
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()];
+        pinch = { dist: Math.max(10, Math.abs(a - b)), span: tv.span, at: tv.t0 + frac((a + b) / 2) * tv.span };
+        if (down) down.moved = true;
+      }
+    });
+    bar.addEventListener('pointermove', (e) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, e.clientX);
+      const tv = this._tlv();
+      if (pts.size >= 2 && pinch) {
+        const [a, b] = [...pts.values()];
+        const span = Math.min(TL_DAY, Math.max(TL_MIN, pinch.span * (pinch.dist / Math.max(10, Math.abs(a - b)))));
+        tv.span = span;
+        tv.t0 = this._tlClamp(pinch.at - frac((a + b) / 2) * span, span);
+        this._drawTimeline();
+        return;
+      }
+      if (!down) return;
+      const dx = e.clientX - down.x;
+      if (!down.moved && Math.abs(dx) > 6) down.moved = true;
+      if (down.moved && tv.span < TL_DAY) {
+        tv.t0 = this._tlClamp(down.t0 - (dx / (bar.getBoundingClientRect().width || 1)) * tv.span, tv.span);
+        this._drawTimeline();
+      }
+    });
+    const end = (e) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.delete(e.pointerId);
+      if (pts.size < 2) pinch = null;
+      if (pts.size) return;
+      const d = down;
+      down = null;
+      if (!d || d.moved || e.type !== 'pointerup') return;
+      const files = this._tlFiles || [];
+      // Tippen auf einen Clip spielt ihn, auf eine leere Stelle den nächsten ab dieser Uhrzeit (sonst den letzten davor)
+      if (d.i !== undefined && files[+d.i]) { this._play(files[+d.i]); return; }
+      const tv = this._tlv();
+      const t = tv.t0 + frac(e.clientX) * tv.span;
+      const byTime = [...files].sort((a, b) => a.start - b.start);
+      const f = byTime.find((x) => x.start + x.dur >= t) || byTime[byTime.length - 1];
+      if (f) this._play(f);
+    };
+    bar.addEventListener('pointerup', end);
+    bar.addEventListener('pointercancel', end);
   },
 
   /* Zeitlich späterer Clip (die Liste ist absteigend sortiert, „nächster Clip“ ist der ältere) */
@@ -620,7 +778,9 @@ export default {
   _renderFilters() {
     const box = this.$('filters');
     const seen = new Set(Array.isArray(this._files) ? this._files.flatMap((f) => f.types) : []);
-    const keys = ['all', ...EVT_ORDER.filter((k) => k !== 'other' && (DET.includes(k) || seen.has(k) || this._filter === k))];
+    const ok = this._detAllowed();
+    if (ok && this._filter !== 'all' && !ok.has(this._filter)) this._filter = 'all';
+    const keys = ['all', ...EVT_ORDER.filter((k) => k !== 'other' && (!ok || ok.has(k)) && (DET.includes(k) || seen.has(k) || this._filter === k))];
     const sig = `${keys.join()}|${this._lang}`;
     if (box.dataset.sig === sig) return;
     box.dataset.sig = sig;
@@ -675,7 +835,7 @@ export default {
     this._renderFilters();
     this.shadowRoot.querySelectorAll('.chip').forEach((b) => b.classList.toggle('sel', b.dataset.k === this._filter));
     const list = $('list'), bar = $('tlbar');
-    const msg = (t) => { this._clearThumbnails(); list.dataset.sig = ''; bar.dataset.sig = ''; list.innerHTML = `<div class="msg">${t}</div>`; bar.innerHTML = ''; };
+    const msg = (t) => { this._clearThumbnails(); this._tlFiles = []; list.dataset.sig = ''; bar.dataset.sig = ''; list.innerHTML = `<div class="msg">${t}</div>`; bar.innerHTML = ''; };
     const spin = '<ha-circular-progress indeterminate size="small"></ha-circular-progress>';
     if (this._days === 'loading' || this._days === null) return msg(`${spin} ${this._t('loading')}`);
     if (this._days.error) return msg(`${this._t('error')}: ${esc(this._days.error)}`);
@@ -689,21 +849,8 @@ export default {
     const timelineSig = `${sig}|${cur || ''}`;
     if (bar.dataset.sig === timelineSig) return;
     bar.dataset.sig = timelineSig;
-    bar.innerHTML = files.map((f, i) => {
-      const l = (f.start / 864).toFixed(3);
-      const w = Math.max(0.35, f.dur / 864).toFixed(3);
-      return `<i data-i="${i}" class="${f.node.media_content_id === cur ? 'cur' : ''}" style="left:${l}%;width:${w}%;background:${EVT[f.type].color}"></i>`;
-    }).join('') + '<b class="ph" id="ph"></b>';
-    bar.querySelectorAll('i').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); this._play(files[+el.dataset.i]); }; });
-    // Tippen auf eine leere Stelle: der nächste Clip ab dieser Uhrzeit (sonst der letzte davor)
-    bar.onclick = (e) => {
-      const r = bar.getBoundingClientRect();
-      const t = ((e.clientX - r.left) / r.width) * 86400;
-      const byTime = [...files].sort((a, b) => a.start - b.start);
-      const f = byTime.find((x) => x.start + x.dur >= t) || byTime[byTime.length - 1];
-      if (f) this._play(f);
-    };
-    this._updatePlayhead();
+    this._tlFiles = files;
+    this._drawTimeline();
 
     // Clipwechsel behalten die Zeilen, die Scrollposition und bereits geladene Vorschaubilder.
     if (list.dataset.sig === sig) {

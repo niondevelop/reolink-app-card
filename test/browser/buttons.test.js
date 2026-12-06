@@ -327,3 +327,44 @@ test('Editor: Kameras anderer Hersteller in der Auswahl, Auswahl speichert die E
   assert.deepEqual(cfg, { prefix: 'camera.tapo_garage', name: 'Tapo Garage' });
   await c.close();
 });
+
+test('Editor: Erkennungen und Uhrzeit in der Wiedergabe für die Karte und pro Kamera; Standard wird nicht gespeichert', async () => {
+  const c = await openCard(browser, server, { config: { cameras: [{ prefix: 'haustur' }], auto_live: false }, hass: HASS });
+  await editor(c, { cameras: [{ prefix: 'haustur' }] });
+  const r = await c.run(async () => {
+    const ed = window.__ed, out = {};
+    const gen = () => ed.shadowRoot.querySelector('#gen ha-form');
+    const cam = () => ed.shadowRoot.querySelector('#cams ha-form');
+    const names = (schema) => JSON.stringify(schema).match(/"name":"(detections|playback_badge)"/g) || [];
+    out.genFields = names(gen().schema);
+    out.camFields = names(cam().schema);
+    out.camData = { badge: cam().data.playback_badge, det: cam().data.detections };
+    // Karte: nur Personen und Fahrzeuge, keine Uhrzeit
+    gen().dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...gen().data, detections: ['person', 'vehicle'], playback_badge: false } } }));
+    ed.setConfig(window.__edCfg);
+    out.cfg1 = { det: window.__edCfg.detections, badge: window.__edCfg.playback_badge };
+    // Kamera übernimmt die Werte der Karte und speichert sie nicht doppelt
+    out.camData2 = { badge: cam().data.playback_badge, det: cam().data.detections };
+    cam().dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...cam().data } } }));
+    ed.setConfig(window.__edCfg);
+    out.cam1 = window.__edCfg.cameras[0];
+    // Kamera: eigene Erkennungen und Uhrzeit wieder an
+    cam().dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...cam().data, detections: ['person'], playback_badge: true } } }));
+    ed.setConfig(window.__edCfg);
+    out.cam2 = window.__edCfg.cameras[0];
+    // Karte: leere Liste = alle, wird nicht gespeichert
+    gen().dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...gen().data, detections: [], playback_badge: true } } }));
+    out.cfg2 = { det: window.__edCfg.detections, badge: window.__edCfg.playback_badge };
+    return out;
+  });
+  assert.deepEqual(r.genFields, ['"name":"detections"', '"name":"playback_badge"']);
+  assert.deepEqual(r.camFields, ['"name":"playback_badge"', '"name":"detections"']);
+  assert.deepEqual(r.camData, { badge: true, det: [] });
+  assert.deepEqual(r.cfg1, { det: ['person', 'vehicle'], badge: false });
+  assert.deepEqual(r.camData2, { badge: false, det: ['person', 'vehicle'] });
+  assert.deepEqual(r.cam1, { prefix: 'haustur' });
+  assert.deepEqual(r.cam2, { prefix: 'haustur', detections: ['person'], playback_badge: true });
+  assert.deepEqual(r.cfg2, { det: undefined, badge: undefined });
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});

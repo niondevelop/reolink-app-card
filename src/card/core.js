@@ -39,7 +39,7 @@ export default {
       const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split('.').pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, '').replace(CAM_SUFFIX, '');
       // Kameras mit zwei Objektiven: welches diese Kachel zeigt (lens: 1 oder Entität „… objektiv 1“ / „… lens 1“)
       const lens = c.lens != null && c.lens !== '' && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-      return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
+      return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
     });
     this._idx = 0;
     this._mode = 'live';
@@ -335,7 +335,20 @@ export default {
     return this._watchIds().some((id) => old.states[id] !== hass.states[id]);
   },
 
-  _det(cam) { return DET.filter((k) => this._on(this._e(`det_${k}`, cam))); },
+  /* Erkennungen, auf die die Karte reagiert (Option detections pro Kamera oder für die Karte, z. B. [person, vehicle]):
+     Hinweis, Markierung, Sprung zur Kamera und Ereignisliste. Ohne Option alle. 'smart' steht für Zonen und Linien. */
+  _detAllowed(cam) {
+    const c = cam || this._cam;
+    let v = c && c.detections !== undefined ? c.detections : this._config.detections;
+    if (typeof v === 'string') v = v.split(',');
+    if (!Array.isArray(v) || !v.length) return null;
+    return new Set(v.map((x) => String(x).trim().toLowerCase()).filter(Boolean));
+  },
+
+  _det(cam) {
+    const ok = this._detAllowed(cam);
+    return DET.filter((k) => (!ok || ok.has(k)) && this._on(this._e(`det_${k}`, cam)));
+  },
 
   /* Smarte Erkennung mit Zonen und Linien (Grenzlinie, Eindringen, Herumlungern, vergessene/entfernte Gegenstände):
      alle Sensoren des Geräts, mit Namen ohne Gerätenamen, z. B. „Person-Grenzlinie Garten“ */
@@ -365,7 +378,11 @@ export default {
   },
 
   /* Gerade ausgelöste Zonen bzw. Linien */
-  _zones(cam) { return this._zoneSensors(cam).filter((z) => this._on(z.id)); },
+  _zones(cam) {
+    const ok = this._detAllowed(cam);
+    if (ok && !ok.has('smart')) return [];
+    return this._zoneSensors(cam).filter((z) => this._on(z.id));
+  },
 
   /* Irgendeine Erkennung aktiv (Person, Fahrzeug, Tier, Bewegung oder Zone/Linie) */
   _alerting(cam) { return this._det(cam).length > 0 || this._zones(cam).length > 0; },

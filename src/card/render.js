@@ -77,7 +77,7 @@ export default {
           <div class="days" id="days"></div>
           <div class="pqrow" id="pqrow"><span id="pq-l"></span><div class="pq" id="pq"><button data-q="low"></button><button data-q="high"></button><button data-q="tele"></button></div></div>
           <div class="filters" id="filters"></div>
-          <div class="tl"><div class="tlbar" id="tlbar"></div><div class="tlh"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>
+          <div class="tl" id="tl"><div class="tlbar" id="tlbar"></div><div class="tlh" id="tlh"></div><button class="tlreset" id="tlreset" hidden><ha-icon icon="mdi:arrow-expand-horizontal"></ha-icon></button></div>
           <div class="list" id="list"></div>
         </div>
       </ha-card>`;
@@ -114,6 +114,7 @@ export default {
     $('speed').onclick = () => this._cycleSpeed();
     $('next').onclick = () => this._playNext();
     $('dl').onclick = () => this._download();
+    $('tlreset').onclick = () => this._tlReset();
     $('unzoom').onclick = () => this._unzoom();
     $('lens').onclick = () => this._toggleLens();
     $('pip').onclick = () => this._pip();
@@ -365,7 +366,9 @@ export default {
 
     const snap = this._snaps[this._idx];
     const tm = snap ? snap.time.toLocaleTimeString(LOCALES[this._lang], { hour: '2-digit', minute: '2-digit' }) : '';
-    $('badge').innerHTML = playing ? `<ha-icon icon="mdi:history"></ha-icon>${esc(this._playing.time)}`
+    // Option playback_badge: false (Karte oder pro Kamera) blendet die Uhrzeit des Clips aus, z. B. wenn die Kamera sie ins Bild brennt
+    const pb = this._cam.playback_badge !== undefined ? this._cam.playback_badge : this._config.playback_badge;
+    $('badge').innerHTML = playing ? (pb === false ? '' : `<ha-icon icon="mdi:history"></ha-icon>${esc(this._playing.time)}`)
       : this._live ? '<i class="rec"></i>LIVE'
         : !this._grid && this._privacy() ? `<ha-icon icon="mdi:eye-off"></ha-icon>${this._t('privacy')}`
         : this._on(this._e('sleep')) ? `<ha-icon icon="mdi:sleep"></ha-icon>${this._t('sleeping')}${tm ? ' · ' + tm : ''}`

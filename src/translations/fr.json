@@ -165,7 +165,8 @@
     "play_fallback_low": "Enregistrement haute résolution impossible à charger – basse résolution",
     "play_failed_hint": "Enregistrement impossible à charger : la caméra a fermé la connexion. Réessayez plus tard",
     "pip": "Image dans l’image",
-    "pip_failed": "Image dans l’image indisponible ici"
+    "pip_failed": "Image dans l’image indisponible ici",
+    "tl_all": "Journée entière"
   },
   "editor": {
     "mode_entity": "Sélecteur de mode en haut (p. ex. un input_select pour les notifications)",
@@ -255,6 +256,8 @@
     "talk_app": "Le combiné ouvre l’app Reolink (p. ex. caméra sur batterie au hub)",
     "grid_focus": "Grille : caméra choisie en grand",
     "grid": "Afficher dans la grille",
-    "thumbnails": "Miniatures dans la liste des événements"
+    "thumbnails": "Miniatures dans la liste des événements",
+    "detections": "Détections (alerte, passage à la caméra, liste des événements ; vide = toutes)",
+    "playback_badge": "Afficher l’heure du clip dans l’image (lecture)"
   }
 }
