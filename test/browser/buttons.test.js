@@ -368,3 +368,31 @@ test('Editor: Erkennungen und Uhrzeit in der Wiedergabe für die Karte und pro K
   assert.deepEqual(c.errors, []);
   await c.close();
 });
+
+test('Sirene ohne Zustand (unknown): bleibt nach dem Einschalten aktiv, zweiter Tipp schaltet ohne Rückfrage aus', async () => {
+  const hass = { ...HASS, states: { ...STATES, 'siren.haustur_sirene': ['unknown', {}] } };
+  const c = await openCard(browser, server, { config: { cameras: [{ prefix: 'haustur' }], auto_live: false, show_hub: false }, hass });
+  const on = () => c.run(() => window.__card.shadowRoot.querySelector('#ctrls [data-id="siren"]').getAttribute('aria-pressed') === 'true');
+  assert.equal(await on(), false);
+  await c.click('[data-id="siren"]');
+  await wait(50);
+  assert.ok((await c.info()).dialog);
+  await c.click('#dyes');
+  await wait(50);
+  assert.ok((await c.rec()).calls.includes('siren.turn_on siren.haustur_sirene'));
+  assert.equal(await on(), true);
+  // Zweiter Tipp: sofort aus, keine Rückfrage
+  await c.click('[data-id="siren"]');
+  await wait(50);
+  assert.ok(!(await c.info()).dialog);
+  assert.ok((await c.rec()).calls.includes('siren.turn_off siren.haustur_sirene'));
+  assert.equal(await on(), false);
+  // Markierung verfällt nach 5 Minuten
+  await c.click('[data-id="siren"]');
+  await wait(50);
+  await c.click('#dyes');
+  await wait(50);
+  await c.run(() => { const k = Object.keys(window.__card._sirenAt)[0]; window.__card._sirenAt[k] -= 5 * 60 * 1000 + 1; window.__card._update(); });
+  assert.equal(await on(), false);
+  await c.close();
+});

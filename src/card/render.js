@@ -7,6 +7,8 @@ import { deepFind, esc, scrollable } from '../util.js';
 import { runningChannel, setTestWanted } from '../channel.js';
 import { RAC_VERSION } from '../version.js';
 
+const SIREN_HOLD = 5 * 60 * 1000; // so lange gilt die Sirene ohne gemeldeten Zustand als eingeschaltet
+
 export default {
   /* ---------- Aufbau ---------- */
   _build() {
@@ -170,6 +172,27 @@ export default {
     return { list: own || BTN_DEFAULT, custom: !!own };
   },
 
+  /* Sirene: Reolink meldet keinen Zustand (immer „unknown“). Dann merkt sich die Karte das Einschalten selbst,
+     damit der Knopf rot bleibt und ein zweiter Tipp ohne Rückfrage ausschaltet. Nach 5 Minuten verfällt die Markierung;
+     ein echter Zustand (on/off) hat immer Vorrang. */
+  _sirenOn(id) {
+    const s = this._st(id);
+    if (s && (s.state === 'on' || s.state === 'off')) return s.state === 'on';
+    const t = this._sirenAt && this._sirenAt[id];
+    return !!t && Date.now() - t < SIREN_HOLD;
+  },
+
+  _sirenMark(id, on) {
+    this._sirenAt = this._sirenAt || {};
+    this._sirenT = this._sirenT || {};
+    clearTimeout(this._sirenT[id]);
+    if (on) {
+      this._sirenAt[id] = Date.now();
+      this._sirenT[id] = setTimeout(() => { delete this._sirenAt[id]; if (this.isConnected) this._update(); }, SIREN_HOLD);
+    } else delete this._sirenAt[id];
+    this._update();
+  },
+
   _controls() {
     const c = this._cam, siren = this._e('siren'), light = this._e('light'), mrec = this._e('manual_rec'), privacy = this._e('privacy');
     const build = {
@@ -192,9 +215,13 @@ export default {
           label: active ? this._t('hang_up') : legacy ? this._t('talk_app') : this._t('talk'),
           run: () => (legacy ? this._talk() : this._toggleTalk()) };
       },
-      siren: () => this._st(siren) && { icon: 'mdi:alarm-light-outline', label: this._t('siren'), on: this._on(siren), warn: true,
-        run: async () => (this._on(siren) ? this._call('siren', 'turn_off', siren)
-          : ((await this._ask(this._t('siren_confirm', { name: c.name }), this._t('siren_btn'), true)) && this._call('siren', 'turn_on', siren))) },
+      siren: () => this._st(siren) && { icon: 'mdi:alarm-light-outline', label: this._t('siren'), on: this._sirenOn(siren), warn: true,
+        run: async () => {
+          if (this._sirenOn(siren)) { this._sirenMark(siren, false); return this._call('siren', 'turn_off', siren); }
+          if (!(await this._ask(this._t('siren_confirm', { name: c.name }), this._t('siren_btn'), true))) return;
+          this._sirenMark(siren, true);
+          return this._call('siren', 'turn_on', siren);
+        } },
       light: () => this._st(light) && { icon: 'mdi:flashlight', label: this._t('spotlight'), on: this._on(light), run: () => this._call('light', 'toggle', light) },
       // Manuelle Aufnahme: läuft, bis man sie wieder ausschaltet (unabhängig von den Auslösern der Kamera)
       rec: () => this._st(mrec) && { icon: 'mdi:record-rec', label: this._t('manual_record'), on: this._on(mrec), warn: true,
