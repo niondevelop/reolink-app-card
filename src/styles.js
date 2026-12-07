@@ -95,6 +95,11 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
 .toast.wrap { white-space: normal; width: max-content; max-width: calc(100% - 32px); text-align: left; line-height: 1.3; }
 .toast ha-icon { --mdc-icon-size: 18px; }
+#badge.act, .cell .cst.act { cursor: pointer; background: rgba(255,149,0,.85); }
+.cell .cst { margin-left: 2px; display: inline-flex; align-items: center; gap: 3px; font-weight: 500; opacity: .9; }
+.cell .cst.act { margin-left: 4px; padding: 0 6px; border-radius: 8px; opacity: 1; }
+.cell .cst[hidden] { display: none; }
+.cell .cst ha-icon { --mdc-icon-size: 12px; }
 .rec { width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { opacity: .3; } }
 .preload { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 14px; background: rgba(0,0,0,.55); color: #fff; font-size: 13px; font-weight: 600; backdrop-filter: blur(4px); z-index: 3; pointer-events: none; }

@@ -14,6 +14,8 @@ function findVideo(root, depth = 0) {
   return null;
 }
 
+const STALL_MS = 6000; // so lange ohne Fortschritt gilt das Livebild als stehengeblieben
+
 export default {
   /* ---------- Qualität ---------- */
   _normQ(q) { q = Q_ALIAS[String(q).toLowerCase()] || String(q).toLowerCase(); return Q[q] ? q : 'fluent'; },
@@ -124,6 +126,8 @@ export default {
     this._pics = [];
     this._micReset();
     this._streamType = null;
+    this._lvState = 'connecting';
+    this._watchLive();
     if (!this._live) { host.innerHTML = ''; this._renderGrid([]); return; }
     if (this._grid) {
       // Kameras im Privatsphäre-Modus liefern kein Bild: ihre Kachel zeigt nur den Hinweis
@@ -193,8 +197,9 @@ export default {
       const snap = this._snaps[i];
       cell.innerHTML = `<img class="prev${snap ? ' ok' : ''}" alt="" ${snap ? `src="${esc(snap.url)}"` : ''}><div class="pic"></div>
         <span class="cpriv"><ha-icon icon="mdi:eye-off"></ha-icon>${esc(this._t('privacy'))}</span>
-        <span class="cl"><span class="dot"></span>${esc(c.name)}<span class="cb"></span></span>`;
-      if (liveEls[i]) cell.querySelector('.pic').appendChild(liveEls[i]);
+        <span class="cl"><span class="dot"></span>${esc(c.name)}<span class="cb"></span><span class="cst" hidden></span></span>`;
+      if (liveEls[i]) { cell.querySelector('.pic').appendChild(liveEls[i]); this._cellState(cell, 'connecting'); }
+      cell.querySelector('.cst').onclick = (e) => { if (cell.dataset.st !== 'stalled') return; e.stopPropagation(); this._reconnect(i); };
       const pv = cell.querySelector('.prev');
       pv.addEventListener('load', () => this._natSize(i, pv.naturalWidth, pv.naturalHeight));
       // Erster Tipp wählt die Kachel (Tasten wirken auf sie), ein weiterer Tipp auf die gewählte öffnet sie gross
@@ -285,8 +290,72 @@ export default {
     this._update();
   },
 
+  /* ---------- Zustand des Livebilds (LIVE nur, wenn das Video wirklich läuft) ----------
+     'connecting': noch kein Bild; 'live': das Video läuft weiter; 'stalled': seit STALL_MS kein Fortschritt */
+  _liveState(el) {
+    if (!el) return 'connecting';
+    if (el.tagName === 'IMG') return el.naturalWidth > 0 ? 'live' : 'connecting';
+    // Auch im eigenen Shadow-DOM des Elements suchen (Player bzw. Bildentitäts-Karte)
+    const find = (sel) => (el.shadowRoot && deepFind(el.shadowRoot, sel)) || deepFind(el, sel);
+    const s = el.tagName === 'HA-CAMERA-STREAM' ? el : find('ha-camera-stream');
+    const v = (s && 'videoElement' in s && s.videoElement) || find('video');
+    if (!v) { const img = find('img'); return img && img.naturalWidth > 0 ? 'live' : 'connecting'; }
+    this._prog = this._prog || new WeakMap();
+    const now = Date.now(), ct = v.currentTime;
+    let p = this._prog.get(el);
+    // Neues Video-Element (z. B. nach Neuverbinden im Player): von vorne beginnen
+    if (!p || p.v !== v) { p = { v, ct, at: 0 }; this._prog.set(el, p); return 'connecting'; }
+    if (ct !== p.ct && v.readyState >= 2) { p.ct = ct; p.at = now; return 'live'; }
+    if (!p.at) return 'connecting';
+    return now - p.at > STALL_MS ? 'stalled' : 'live';
+  },
+
+  /* Jede Sekunde prüfen; geändert wird nur, was sich ändert (Abzeichen bzw. Hinweis in der Rasterkachel) */
+  _watchLive() {
+    clearInterval(this._healthT);
+    if (!this._live) return;
+    this._healthT = setInterval(() => this._checkLive(), 1000);
+  },
+
+  _checkLive() {
+    if (!this._live || !this.$) return;
+    if (this._grid) {
+      this.$('grid').querySelectorAll('.cell').forEach((cell) => {
+        const i = +cell.dataset.i, st = this._pics[i] ? this._liveState(this._pics[i]) : null;
+        this._cellState(cell, st);
+      });
+      return;
+    }
+    const st = this._liveState(this._pics[0]);
+    if (st !== this._lvState) { this._lvState = st; this._update(); }
+  },
+
+  _cellState(cell, st) {
+    if (cell.dataset.st === (st || '')) return;
+    cell.dataset.st = st || '';
+    const box = cell.querySelector('.cst');
+    if (!box) return;
+    box.hidden = !st || st === 'live';
+    box.innerHTML = st === 'stalled' ? `<ha-icon icon="mdi:refresh"></ha-icon>${esc(this._t('live_stalled'))}`
+      : st === 'connecting' ? esc(this._t('live_connecting')) : '';
+    box.title = st === 'stalled' ? this._t('live_reconnect') : '';
+    box.classList.toggle('act', st === 'stalled');
+  },
+
+  /* Stehengebliebenes Livebild neu verbinden (Abzeichen bzw. Hinweis in der Kachel antippen) */
+  _reconnect(i) {
+    if (!this._live) return;
+    if (this._grid) {
+      const cell = this.$('grid').querySelector(`.cell[data-i="${i}"]`);
+      if (cell) this._cellState(cell, 'connecting');
+      this._swapCell(i);
+    } else this._makePic();
+    this._update();
+  },
+
   _stopLive(silent) {
     clearInterval(this._tick);
+    clearInterval(this._healthT);
     if (!this._live) return;
     this._live = false;
     this._makePic();

@@ -1,6 +1,6 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CAM_STATES, launch, openCard, startServer, wait } from './helpers.js';
+import { CAM_STATES, TWO_CAMS, launch, openCard, startServer, wait } from './helpers.js';
 
 let browser, server;
 before(async () => { server = await startServer(); browser = await launch(); });
@@ -190,4 +190,72 @@ test('Sprache Kroatisch: Karte und Editor', async () => {
   const d = await openCard(browser, server, { config: { cameras: [{ name: 'Garten', prefix: 'garten' }] }, hass: { states: CAM_STATES, language: 'hr' } });
   assert.equal(await d.run(() => window.__card._lang), 'hr');
   await d.close();
+});
+
+/* ---------- LIVE nur, wenn das Video wirklich läuft ---------- */
+// Video im (nachgebildeten) Player: läuft weiter, solange window.__run[i] gesetzt ist
+const fakeVideos = (c) => c.run(() => {
+  window.__ct = window.__ct || {};
+  window.__run = window.__run || {};
+  if (!window.__runT) window.__runT = setInterval(() => Object.keys(window.__run).forEach((k) => { if (window.__run[k]) window.__ct[k] += 0.2; }), 200);
+  window.__card._pics.forEach((el, i) => {
+    const s = el && (el.tagName === 'HA-CAMERA-STREAM' ? el : null);
+    const v = s && s.player.shadowRoot.querySelector('video');
+    if (!v || v.__fake) return;
+    v.__fake = true;
+    window.__ct[i] = 0;
+    Object.defineProperty(v, 'readyState', { get: () => (window.__ct[i] > 0 ? 4 : 0) });
+    Object.defineProperty(v, 'currentTime', { get: () => window.__ct[i] });
+  });
+});
+const run = (c, i, on = true) => c.run(([k, v]) => { window.__run[k] = v; }, [i, on]);
+// Letzten Fortschritt künstlich zurückdatieren, statt 6 Sekunden zu warten
+const age = (c, i) => c.run((k) => { const p = window.__card._prog.get(window.__card._pics[k]); if (p && p.at) p.at -= 7000; }, i);
+
+test('#41 Einzelansicht: Verbinde … bis das Video läuft, dann LIVE; ohne Fortschritt Stockt, antippen verbindet neu', async () => {
+  const c = await openCard(browser, server, { config: { cameras: [{ name: 'Garten', prefix: 'garten' }], auto_live: true, show_hub: false, language: 'de' }, hass: { states: CAM_STATES } });
+  await wait(500);
+  const badge = () => c.run(() => { const b = window.__card.shadowRoot.getElementById('badge'); return { text: b.textContent.trim(), act: b.classList.contains('act') }; });
+  assert.deepEqual(await badge(), { text: 'Verbinde …', act: false });
+  await fakeVideos(c);
+  await run(c, 0);
+  await wait(2200);
+  assert.deepEqual(await badge(), { text: 'LIVE', act: false });
+  await run(c, 0, false);
+  await wait(1100);
+  assert.equal((await badge()).text, 'LIVE');
+  await age(c, 0);
+  await wait(1100);
+  assert.deepEqual(await badge(), { text: 'Stockt', act: true });
+  const before = (await c.rec()).connects;
+  await c.click('#badge');
+  await wait(400);
+  assert.ok((await c.rec()).connects > before);
+  assert.equal((await badge()).text, 'Verbinde …');
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});
+
+test('#41 Raster: Hinweis pro Kachel; Stockt antippen verbindet nur diese Kachel neu und öffnet sie nicht', async () => {
+  const c = await openCard(browser, server, { config: { ...TWO_CAMS, start_view: 'grid', language: 'de' }, hass: { states: CAM_STATES } });
+  await wait(600);
+  const cells = () => c.run(() => [...window.__card.shadowRoot.querySelectorAll('#grid .cell')].map((x) => { const s = x.querySelector('.cst'); return s.hidden ? '' : s.textContent.trim(); }));
+  assert.deepEqual(await cells(), ['Verbinde …', 'Verbinde …']);
+  await fakeVideos(c);
+  await run(c, 0); await run(c, 1);
+  await wait(2200);
+  assert.deepEqual(await cells(), ['', '']);
+  await run(c, 1, false);
+  await wait(1100);
+  await age(c, 1);
+  await wait(1100);
+  assert.deepEqual(await cells(), ['', 'Stockt']);
+  const before = (await c.rec()).connects;
+  await c.run(() => window.__card.shadowRoot.querySelector('#grid .cell[data-i="1"] .cst').click());
+  await wait(400);
+  assert.equal((await c.rec()).connects, before + 1);
+  assert.equal(await c.run(() => window.__card._grid), true);
+  assert.deepEqual(await cells(), ['', 'Verbinde …']);
+  assert.deepEqual(c.errors, []);
+  await c.close();
 });

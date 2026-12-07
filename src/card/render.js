@@ -151,6 +151,8 @@ export default {
       this._t0 = 0;
     }, true);
     $('prev').onload = () => { $('prev').classList.add('ok'); };
+    // Abzeichen „Stockt“ antippen: neu verbinden
+    $('badge').onclick = () => { if (this._live && !this._grid && !this._playing && this._lvState === 'stalled') this._reconnect(this._idx); };
     $('prev').onerror = () => { $('prev').classList.remove('ok'); };
     const v = $('video');
     v.addEventListener('ended', () => { if (this._config.autoplay_next) this._playNext(true); });
@@ -396,10 +398,15 @@ export default {
     // Option playback_badge: false (Karte oder pro Kamera) blendet die Uhrzeit des Clips aus, z. B. wenn die Kamera sie ins Bild brennt
     const pb = this._cam.playback_badge !== undefined ? this._cam.playback_badge : this._config.playback_badge;
     $('badge').innerHTML = playing ? (pb === false ? '' : `<ha-icon icon="mdi:history"></ha-icon>${esc(this._playing.time)}`)
-      : this._live ? '<i class="rec"></i>LIVE'
+      : this._live ? (this._grid || this._lvState === 'live' ? '<i class="rec"></i>LIVE'
+        : this._lvState === 'stalled' ? `<ha-icon icon="mdi:refresh"></ha-icon>${esc(this._t('live_stalled'))}`
+          : esc(this._t('live_connecting')))
         : !this._grid && this._privacy() ? `<ha-icon icon="mdi:eye-off"></ha-icon>${this._t('privacy')}`
         : this._on(this._e('sleep')) ? `<ha-icon icon="mdi:sleep"></ha-icon>${this._t('sleeping')}${tm ? ' · ' + tm : ''}`
           : `${this._t('paused')}${tm ? ' · ' + this._t('preview_at', { time: tm }) : ''}`;
+    const stalled = this._live && !this._grid && !playing && this._lvState === 'stalled';
+    $('badge').classList.toggle('act', stalled);
+    $('badge').title = stalled ? this._t('live_reconnect') : '';
 
     let stat = '';
     if (!this._grid) {

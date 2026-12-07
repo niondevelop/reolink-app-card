@@ -256,6 +256,9 @@
       playback: "Wiedergabe",
       settings: "Einstellungen",
       paused: "Pausiert",
+      live_connecting: "Verbinde …",
+      live_stalled: "Stockt",
+      live_reconnect: "Neu verbinden",
       sleeping: "Schlafmodus",
       start_live: "Live starten",
       stop_live: "Live beenden",
@@ -522,6 +525,9 @@
       playback: "Playback",
       settings: "Settings",
       paused: "Paused",
+      live_connecting: "Connecting …",
+      live_stalled: "Stalled",
+      live_reconnect: "Reconnect",
       sleeping: "Sleeping",
       start_live: "Start live",
       stop_live: "Stop live",
@@ -788,6 +794,9 @@
       playback: "Lecture",
       settings: "Réglages",
       paused: "En pause",
+      live_connecting: "Connexion …",
+      live_stalled: "Figé",
+      live_reconnect: "Reconnecter",
       sleeping: "En veille",
       start_live: "Démarrer le direct",
       stop_live: "Arrêter le direct",
@@ -1054,6 +1063,9 @@
       playback: "Reprodukcija",
       settings: "Postavke",
       paused: "Pauzirano",
+      live_connecting: "Povezivanje …",
+      live_stalled: "Zastoj",
+      live_reconnect: "Ponovno poveži",
       sleeping: "Spava",
       start_live: "Pokreni uživo",
       stop_live: "Zaustavi uživo",
@@ -2735,6 +2747,7 @@
     }
     return null;
   }
+  var STALL_MS = 6e3;
   var live_default = {
     /* ---------- Qualität ---------- */
     _normQ(q) {
@@ -2857,6 +2870,8 @@
       this._pics = [];
       this._micReset();
       this._streamType = null;
+      this._lvState = "connecting";
+      this._watchLive();
       if (!this._live) {
         host.innerHTML = "";
         this._renderGrid([]);
@@ -2928,8 +2943,16 @@
         const snap = this._snaps[i];
         cell.innerHTML = `<img class="prev${snap ? " ok" : ""}" alt="" ${snap ? `src="${esc(snap.url)}"` : ""}><div class="pic"></div>
         <span class="cpriv"><ha-icon icon="mdi:eye-off"></ha-icon>${esc(this._t("privacy"))}</span>
-        <span class="cl"><span class="dot"></span>${esc(c.name)}<span class="cb"></span></span>`;
-        if (liveEls[i]) cell.querySelector(".pic").appendChild(liveEls[i]);
+        <span class="cl"><span class="dot"></span>${esc(c.name)}<span class="cb"></span><span class="cst" hidden></span></span>`;
+        if (liveEls[i]) {
+          cell.querySelector(".pic").appendChild(liveEls[i]);
+          this._cellState(cell, "connecting");
+        }
+        cell.querySelector(".cst").onclick = (e) => {
+          if (cell.dataset.st !== "stalled") return;
+          e.stopPropagation();
+          this._reconnect(i);
+        };
         const pv = cell.querySelector(".prev");
         pv.addEventListener("load", () => this._natSize(i, pv.naturalWidth, pv.naturalHeight));
         cell.onclick = () => {
@@ -3039,8 +3062,78 @@
       this._makePic();
       this._update();
     },
+    /* ---------- Zustand des Livebilds (LIVE nur, wenn das Video wirklich läuft) ----------
+       'connecting': noch kein Bild; 'live': das Video läuft weiter; 'stalled': seit STALL_MS kein Fortschritt */
+    _liveState(el) {
+      if (!el) return "connecting";
+      if (el.tagName === "IMG") return el.naturalWidth > 0 ? "live" : "connecting";
+      const find = (sel) => el.shadowRoot && deepFind(el.shadowRoot, sel) || deepFind(el, sel);
+      const s = el.tagName === "HA-CAMERA-STREAM" ? el : find("ha-camera-stream");
+      const v = s && "videoElement" in s && s.videoElement || find("video");
+      if (!v) {
+        const img = find("img");
+        return img && img.naturalWidth > 0 ? "live" : "connecting";
+      }
+      this._prog = this._prog || /* @__PURE__ */ new WeakMap();
+      const now = Date.now(), ct = v.currentTime;
+      let p = this._prog.get(el);
+      if (!p || p.v !== v) {
+        p = { v, ct, at: 0 };
+        this._prog.set(el, p);
+        return "connecting";
+      }
+      if (ct !== p.ct && v.readyState >= 2) {
+        p.ct = ct;
+        p.at = now;
+        return "live";
+      }
+      if (!p.at) return "connecting";
+      return now - p.at > STALL_MS ? "stalled" : "live";
+    },
+    /* Jede Sekunde prüfen; geändert wird nur, was sich ändert (Abzeichen bzw. Hinweis in der Rasterkachel) */
+    _watchLive() {
+      clearInterval(this._healthT);
+      if (!this._live) return;
+      this._healthT = setInterval(() => this._checkLive(), 1e3);
+    },
+    _checkLive() {
+      if (!this._live || !this.$) return;
+      if (this._grid) {
+        this.$("grid").querySelectorAll(".cell").forEach((cell) => {
+          const i = +cell.dataset.i, st2 = this._pics[i] ? this._liveState(this._pics[i]) : null;
+          this._cellState(cell, st2);
+        });
+        return;
+      }
+      const st = this._liveState(this._pics[0]);
+      if (st !== this._lvState) {
+        this._lvState = st;
+        this._update();
+      }
+    },
+    _cellState(cell, st) {
+      if (cell.dataset.st === (st || "")) return;
+      cell.dataset.st = st || "";
+      const box = cell.querySelector(".cst");
+      if (!box) return;
+      box.hidden = !st || st === "live";
+      box.innerHTML = st === "stalled" ? `<ha-icon icon="mdi:refresh"></ha-icon>${esc(this._t("live_stalled"))}` : st === "connecting" ? esc(this._t("live_connecting")) : "";
+      box.title = st === "stalled" ? this._t("live_reconnect") : "";
+      box.classList.toggle("act", st === "stalled");
+    },
+    /* Stehengebliebenes Livebild neu verbinden (Abzeichen bzw. Hinweis in der Kachel antippen) */
+    _reconnect(i) {
+      if (!this._live) return;
+      if (this._grid) {
+        const cell = this.$("grid").querySelector(`.cell[data-i="${i}"]`);
+        if (cell) this._cellState(cell, "connecting");
+        this._swapCell(i);
+      } else this._makePic();
+      this._update();
+    },
     _stopLive(silent) {
       clearInterval(this._tick);
+      clearInterval(this._healthT);
       if (!this._live) return;
       this._live = false;
       this._makePic();
@@ -4481,6 +4574,11 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
 .toast.wrap { white-space: normal; width: max-content; max-width: calc(100% - 32px); text-align: left; line-height: 1.3; }
 .toast ha-icon { --mdc-icon-size: 18px; }
+#badge.act, .cell .cst.act { cursor: pointer; background: rgba(255,149,0,.85); }
+.cell .cst { margin-left: 2px; display: inline-flex; align-items: center; gap: 3px; font-weight: 500; opacity: .9; }
+.cell .cst.act { margin-left: 4px; padding: 0 6px; border-radius: 8px; opacity: 1; }
+.cell .cst[hidden] { display: none; }
+.cell .cst ha-icon { --mdc-icon-size: 12px; }
 .rec { width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { opacity: .3; } }
 .preload { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 14px; background: rgba(0,0,0,.55); color: #fff; font-size: 13px; font-weight: 600; backdrop-filter: blur(4px); z-index: 3; pointer-events: none; }
@@ -4868,6 +4966,9 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("prev").onload = () => {
         $("prev").classList.add("ok");
       };
+      $("badge").onclick = () => {
+        if (this._live && !this._grid && !this._playing && this._lvState === "stalled") this._reconnect(this._idx);
+      };
       $("prev").onerror = () => {
         $("prev").classList.remove("ok");
       };
@@ -5187,7 +5288,10 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       const snap = this._snaps[this._idx];
       const tm = snap ? snap.time.toLocaleTimeString(LOCALES[this._lang], { hour: "2-digit", minute: "2-digit" }) : "";
       const pb = this._cam.playback_badge !== void 0 ? this._cam.playback_badge : this._config.playback_badge;
-      $("badge").innerHTML = playing ? pb === false ? "" : `<ha-icon icon="mdi:history"></ha-icon>${esc(this._playing.time)}` : this._live ? '<i class="rec"></i>LIVE' : !this._grid && this._privacy() ? `<ha-icon icon="mdi:eye-off"></ha-icon>${this._t("privacy")}` : this._on(this._e("sleep")) ? `<ha-icon icon="mdi:sleep"></ha-icon>${this._t("sleeping")}${tm ? " · " + tm : ""}` : `${this._t("paused")}${tm ? " · " + this._t("preview_at", { time: tm }) : ""}`;
+      $("badge").innerHTML = playing ? pb === false ? "" : `<ha-icon icon="mdi:history"></ha-icon>${esc(this._playing.time)}` : this._live ? this._grid || this._lvState === "live" ? '<i class="rec"></i>LIVE' : this._lvState === "stalled" ? `<ha-icon icon="mdi:refresh"></ha-icon>${esc(this._t("live_stalled"))}` : esc(this._t("live_connecting")) : !this._grid && this._privacy() ? `<ha-icon icon="mdi:eye-off"></ha-icon>${this._t("privacy")}` : this._on(this._e("sleep")) ? `<ha-icon icon="mdi:sleep"></ha-icon>${this._t("sleeping")}${tm ? " · " + tm : ""}` : `${this._t("paused")}${tm ? " · " + this._t("preview_at", { time: tm }) : ""}`;
+      const stalled = this._live && !this._grid && !playing && this._lvState === "stalled";
+      $("badge").classList.toggle("act", stalled);
+      $("badge").title = stalled ? this._t("live_reconnect") : "";
       let stat = "";
       if (!this._grid) {
         const w = this._num(this._e("wifi"));

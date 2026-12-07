@@ -30,7 +30,7 @@ Une carte Lovelace pour Home Assistant qui ressemble à l’app officielle Reoli
 
 ## Fonctions
 
-- **Vrai direct** qui démarre quand la carte est visible et se met en pause après 5 minutes (réglable) ou dès que vous quittez la vue.
+- **Vrai direct** qui démarre quand la carte est visible et se met en pause après 5 minutes (réglable) ou dès que vous quittez la vue. Le **LIVE** rouge n’apparaît que si la vidéo avance vraiment : « Connexion … » avant la première image, « Figé » si l’image se bloque (appuyer pour reconnecter), aussi sur chaque vignette de la grille.
 - **Aperçu économe :** en pause, la carte affiche la dernière image au lieu d’interroger sans cesse la caméra sur batterie.
 - **Son :** le bouton haut-parleur sur l’image active ou coupe le son de la caméra. Avec `audio: auto`, le son est activé dès que le direct démarre.
 - **Interphone :** parler à travers la caméra directement depuis la carte, avec un bouton combiné et un écran d’appel comme dans l’app Reolink. Nécessite la fonction Labs « Audio bidirectionnel » de Home Assistant (2026.11+), une caméra qui la prend en charge en RTSP et un accès en **HTTPS** ; sinon le bouton est grisé. Un appui sur le combiné démarre l’appel avec le son ; maintenir le **bouton bleu** (le combiné pendant l’appel) pour parler, raccrocher avec le bouton rouge à droite (le son de la caméra est coupé pendant ce temps, pas de larsen), relâcher pour écouter (`talk_mode: open` : micro ouvert pendant tout l’appel). Avec `talk_prepare: true` (aussi par caméra), le direct s’ouvre avec un canal de parole muet et l’interphone démarre aussitôt.
