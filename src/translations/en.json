@@ -258,6 +258,7 @@
     "grid": "Show in grid view",
     "thumbnails": "Thumbnails in the event list",
     "detections": "Detections (alert, jump to camera, event list; empty = all)",
-    "playback_badge": "Show the clip time in the image (playback)"
+    "playback_badge": "Show the clip time in the image (playback)",
+    "ptz_speed": "PTZ speed 1–64 (empty = integration default)"
   }
 }

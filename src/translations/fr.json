@@ -258,6 +258,7 @@
     "grid": "Afficher dans la grille",
     "thumbnails": "Miniatures dans la liste des événements",
     "detections": "Détections (alerte, passage à la caméra, liste des événements ; vide = toutes)",
-    "playback_badge": "Afficher l’heure du clip dans l’image (lecture)"
+    "playback_badge": "Afficher l’heure du clip dans l’image (lecture)",
+    "ptz_speed": "Vitesse PTZ 1–64 (vide = valeur par défaut de l’intégration)"
   }
 }

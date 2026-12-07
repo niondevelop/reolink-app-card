@@ -126,6 +126,7 @@ cameras:
 | `autoplay_next`           | `true`        | Play the next clip when a clip ends |
 | `playback_badge`          | `true`        | Show the time of the clip at the top of the image during playback. `false` hides it, e.g. when the camera already burns the time into the video. Can also be set per camera |
 | `detections`              | all           | Detections the card reacts to: notice, red mark, jump to the camera, detection chips and event list. A list of `person`, `vehicle`, `animal`, `motion`, `smart` (zones and lines), `doorbell`, `package`, `face`, `crying`. Clips without any detection (e.g. continuous recording) always stay in the list. Can also be set per camera |
+| `ptz_speed`               | integration   | Speed of pan, tilt and zoom, `1` (very slow) to `64` (fast). The card then moves with `reolink.ptz_move`. The speed set in the Reolink app isn't available in Home Assistant. Can also be set per camera |
 | `battery_warning`         | `20`          | Battery warning at or below this charge (%). `0` = off |
 | `temperature_warning`     | `45`          | Warning at or above this battery temperature (°C, also when Home Assistant shows °F: the value is converted). `false` = off |
 | `temperature_low_warning` | `-10`         | Warning at or below this battery temperature (°C). `false` = off |
@@ -167,6 +168,7 @@ cameras:
 | `live_timeout` | Live limit of this camera in seconds (`0` = no limit), e.g. short for battery cameras |
 | `aspect_ratio` | Image format of this camera: `16:9`, `auto` or e.g. `4:3` |
 | `detections` | Detections of this camera the card reacts to, e.g. `[person]` (see above) |
+| `ptz_speed` | Pan/tilt speed of this camera, `1` to `64` (see above) |
 | `playback_badge` | `false`: no clip time in the image during playback for this camera |
 | `grid`       | `false`: the camera is left out of the grid view and starts no stream there (e.g. battery or solar cameras); it stays in the camera list |
 | `talk_app`   | `true`: the handset always opens the Reolink app for this camera (link from `talk_url`, otherwise automatic on Android). Useful when Home Assistant reports two-way audio but no sound reaches the camera (see notes). Can also be set for the whole card |

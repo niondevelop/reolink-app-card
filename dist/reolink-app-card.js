@@ -507,7 +507,8 @@
       grid: "In der Rasteransicht zeigen",
       thumbnails: "Vorschaubilder in der Ereignisliste",
       detections: "Erkennungen (Hinweis, Sprung zur Kamera, Ereignisliste; leer = alle)",
-      playback_badge: "Uhrzeit des Clips im Bild zeigen (Wiedergabe)"
+      playback_badge: "Uhrzeit des Clips im Bild zeigen (Wiedergabe)",
+      ptz_speed: "PTZ-Geschwindigkeit 1–64 (leer = Standard der Integration)"
     }
   };
 
@@ -772,7 +773,8 @@
       grid: "Show in grid view",
       thumbnails: "Thumbnails in the event list",
       detections: "Detections (alert, jump to camera, event list; empty = all)",
-      playback_badge: "Show the clip time in the image (playback)"
+      playback_badge: "Show the clip time in the image (playback)",
+      ptz_speed: "PTZ speed 1–64 (empty = integration default)"
     }
   };
 
@@ -1037,7 +1039,8 @@
       grid: "Afficher dans la grille",
       thumbnails: "Miniatures dans la liste des événements",
       detections: "Détections (alerte, passage à la caméra, liste des événements ; vide = toutes)",
-      playback_badge: "Afficher l’heure du clip dans l’image (lecture)"
+      playback_badge: "Afficher l’heure du clip dans l’image (lecture)",
+      ptz_speed: "Vitesse PTZ 1–64 (vide = valeur par défaut de l’intégration)"
     }
   };
 
@@ -1302,7 +1305,8 @@
       grid: "Prikaži u prikazu mreže",
       thumbnails: "Sličice u popisu događaja",
       detections: "Detekcije (obavijest, prelazak na kameru, popis događaja; prazno = sve)",
-      playback_badge: "Prikaži vrijeme isječka na slici (reprodukcija)"
+      playback_badge: "Prikaži vrijeme isječka na slici (reprodukcija)",
+      ptz_speed: "Brzina PTZ 1–64 (prazno = zadano iz integracije)"
     }
   };
 
@@ -1912,7 +1916,7 @@
         const entity = c.entity || (/^camera\./.test(String(c.prefix || "")) ? c.prefix : void 0);
         const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split(".").pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, "").replace(CAM_SUFFIX, "");
         const lens = c.lens != null && c.lens !== "" && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
+        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, ptz_speed: c.ptz_speed, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
       });
       this._idx = 0;
       this._mode = "live";
@@ -4303,6 +4307,20 @@
     _press(id) {
       if (this._st(id)) this._call("button", "press", id);
     },
+    /* Geschwindigkeit (1–64) aus ptz_speed der Kamera oder der Karte; ohne Angabe die der Integration */
+    _ptzSpeed(cam = this._cam) {
+      const v = cam && cam.ptz_speed !== void 0 && cam.ptz_speed !== "" ? cam.ptz_speed : this._config.ptz_speed;
+      const n = Math.round(+v);
+      return n >= 1 ? Math.min(64, n) : null;
+    },
+    /* Bewegen: mit Geschwindigkeit über reolink.ptz_move, sofern der Knopf es unterstützt (Merkmal 2), sonst Knopfdruck */
+    _ptzMove(id) {
+      const s = this._st(id);
+      if (!s) return;
+      const speed = this._ptzSpeed();
+      if (speed && (s.attributes || {}).supported_features & 2) this._call("reolink", "ptz_move", id, { speed });
+      else this._press(id);
+    },
     /* Gedrückt halten bewegt, Loslassen stoppt (mindestens 250 ms, damit ein kurzer Tipp sichtbar etwas bewegt) */
     _bindHold(btn, key) {
       let since = 0, active = false;
@@ -4320,7 +4338,7 @@
           btn.setPointerCapture(e.pointerId);
         } catch (_) {
         }
-        this._press(this._e(key));
+        this._ptzMove(this._e(key));
       });
       ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => btn.addEventListener(t, stop));
       btn.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -5603,6 +5621,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       const T0 = STR[this._lang] || STR.en;
       const detOpts = EVT_ORDER.filter((k) => k !== "other").map((k) => ({ value: k, label: T0[`evt_${k}`] || k }));
       const detField = { name: "detections", selector: { select: { multiple: true, mode: "list", options: detOpts } } };
+      const ptzField = { name: "ptz_speed", selector: { number: { min: 1, max: 64, step: 1, mode: "box" } } };
       const detected = detectCameras(this._hass);
       const camOpts = detected.map((c) => ({ value: c.prefix, label: detected.filter((d) => d.name === c.name).length > 1 ? `${c.name} (${c.prefix})` : c.name }));
       const others = otherCameras(this._hass);
@@ -5648,7 +5667,8 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             { name: "auto_switch", selector: { boolean: {} } },
             { name: "alert_other_only", selector: { boolean: {} } }
           ] },
-          detField
+          detField,
+          ptzField
         ]),
         group("grp_playback", "mdi:play-box-multiple-outline", [
           { type: "grid", name: "", schema: [
@@ -5683,6 +5703,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         { name: "aspect_ratio", selector: { select: { mode: "dropdown", options: [{ value: "16:9", label: L.ar_169 }, { value: "auto", label: L.ar_auto }, { value: "4:3", label: L.ar_43 }] } } },
         { name: "playback_badge", selector: { boolean: {} } },
         detField,
+        ptzField,
         // Voreingestellter Bildausschnitt, z. B. bei Fischaugen-Objektiven
         { type: "expandable", name: "zoom_grp", flatten: true, title: L.zoom_grp, icon: "mdi:magnify-plus-outline", schema: [
           { name: "zoom", selector: { number: { min: 1, max: 4, step: 0.1, mode: "slider" } } },
@@ -5692,7 +5713,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           ] }
         ] }
       ];
-      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, thumbnails: true, playback_badge: true, detections: [], layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
+      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, thumbnails: true, playback_badge: true, detections: [], ptz_speed: void 0, layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
       const lensField = { name: "lens", selector: { select: { mode: "dropdown", options: [{ value: "0", label: L.lens_0 }, { value: "1", label: L.lens_1 }] } } };
       const effLens = (c) => c.lens != null && c.lens !== "" ? +c.lens || 0 : lensOf(c.entity);
       const withLens = (c) => ({ ...c, lens: String(effLens(c)) });
@@ -5874,7 +5895,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         const v = e.detail.value, cfg = { ...this._config };
         delete cfg.show_hub;
         Object.keys(defaults).forEach((k) => {
-          if (v[k] === void 0 || v[k] === null || v[k] === defOf(k) || Array.isArray(v[k]) && !v[k].length) delete cfg[k];
+          if (v[k] === void 0 || v[k] === null || v[k] === "" || v[k] === defOf(k) || Array.isArray(v[k]) && !v[k].length) delete cfg[k];
           else cfg[k] = v[k];
         });
         if (cfg.grid_columns !== void 0) cfg.grid_columns = +cfg.grid_columns;

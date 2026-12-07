@@ -396,3 +396,25 @@ test('Sirene ohne Zustand (unknown): bleibt nach dem Einschalten aktiv, zweiter 
   assert.equal(await on(), false);
   await c.close();
 });
+
+test('Editor: ptz_speed für die Karte und pro Kamera; leer wird nicht gespeichert', async () => {
+  const c = await openCard(browser, server, { config: { cameras: [{ prefix: 'haustur' }], auto_live: false }, hass: HASS });
+  await editor(c, { cameras: [{ prefix: 'haustur' }] });
+  const r = await c.run(async () => {
+    const ed = window.__ed, out = {};
+    const gen = () => ed.shadowRoot.querySelector('#gen ha-form');
+    const cam = () => ed.shadowRoot.querySelector('#cams ha-form');
+    const has = (f) => JSON.stringify(f().schema).includes('"name":"ptz_speed"');
+    out.fields = [has(gen), has(cam)];
+    gen().dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...gen().data, ptz_speed: 8 } } }));
+    out.card = window.__edCfg.ptz_speed;
+    cam().dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...cam().data, ptz_speed: 3 } } }));
+    out.cam = window.__edCfg.cameras[0].ptz_speed;
+    gen().dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...gen().data, ptz_speed: undefined } } }));
+    out.cleared = 'ptz_speed' in window.__edCfg;
+    return out;
+  });
+  assert.deepEqual(r, { fields: [true, true], card: 8, cam: 3, cleared: false });
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});

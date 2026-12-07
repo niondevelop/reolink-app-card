@@ -258,6 +258,7 @@
     "grid": "In der Rasteransicht zeigen",
     "thumbnails": "Vorschaubilder in der Ereignisliste",
     "detections": "Erkennungen (Hinweis, Sprung zur Kamera, Ereignisliste; leer = alle)",
-    "playback_badge": "Uhrzeit des Clips im Bild zeigen (Wiedergabe)"
+    "playback_badge": "Uhrzeit des Clips im Bild zeigen (Wiedergabe)",
+    "ptz_speed": "PTZ-Geschwindigkeit 1–64 (leer = Standard der Integration)"
   }
 }

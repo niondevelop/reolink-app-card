@@ -258,6 +258,7 @@
     "grid": "Prikaži u prikazu mreže",
     "thumbnails": "Sličice u popisu događaja",
     "detections": "Detekcije (obavijest, prelazak na kameru, popis događaja; prazno = sve)",
-    "playback_badge": "Prikaži vrijeme isječka na slici (reprodukcija)"
+    "playback_badge": "Prikaži vrijeme isječka na slici (reprodukcija)",
+    "ptz_speed": "Brzina PTZ 1–64 (prazno = zadano iz integracije)"
   }
 }

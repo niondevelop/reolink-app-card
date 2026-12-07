@@ -39,6 +39,8 @@ export class ReolinkAppCardEditor extends HTMLElement {
     const T0 = STR[this._lang] || STR.en;
     const detOpts = EVT_ORDER.filter((k) => k !== 'other').map((k) => ({ value: k, label: T0[`evt_${k}`] || k }));
     const detField = { name: 'detections', selector: { select: { multiple: true, mode: 'list', options: detOpts } } };
+    // PTZ-Geschwindigkeit 1–64 (leer = Standard der Integration)
+    const ptzField = { name: 'ptz_speed', selector: { number: { min: 1, max: 64, step: 1, mode: 'box' } } };
     const detected = detectCameras(this._hass);
     // Nur den Namen zeigen; den technischen Teil der Entity-IDs nur, wenn zwei Kameras gleich heissen
     const camOpts = detected.map((c) => ({ value: c.prefix, label: detected.filter((d) => d.name === c.name).length > 1 ? `${c.name} (${c.prefix})` : c.name }));
@@ -88,6 +90,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
           { name: 'alert_other_only', selector: { boolean: {} } },
         ] },
         detField,
+        ptzField,
       ]),
       group('grp_playback', 'mdi:play-box-multiple-outline', [
         { type: 'grid', name: '', schema: [
@@ -122,6 +125,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
       { name: 'aspect_ratio', selector: { select: { mode: 'dropdown', options: [{ value: '16:9', label: L.ar_169 }, { value: 'auto', label: L.ar_auto }, { value: '4:3', label: L.ar_43 }] } } },
       { name: 'playback_badge', selector: { boolean: {} } },
       detField,
+      ptzField,
       // Voreingestellter Bildausschnitt, z. B. bei Fischaugen-Objektiven
       { type: 'expandable', name: 'zoom_grp', flatten: true, title: L.zoom_grp, icon: 'mdi:magnify-plus-outline', schema: [
         { name: 'zoom', selector: { number: { min: 1, max: 4, step: 0.1, mode: 'slider' } } },
@@ -131,7 +135,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
         ] },
       ] },
     ];
-    const defaults = { mode_entity: '', audio: 'manual', doorbell_timeout: 30, doorbell_sound: true, default_quality: 'fluent', live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: 'single', talk_mode: 'ptt', grid_columns: 'auto', grid_focus: false, thumbnails: true, playback_badge: true, detections: [], layout: 'auto', panel: 'events', playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: 'reolink_hub', language: 'auto' };
+    const defaults = { mode_entity: '', audio: 'manual', doorbell_timeout: 30, doorbell_sound: true, default_quality: 'fluent', live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: 'single', talk_mode: 'ptt', grid_columns: 'auto', grid_focus: false, thumbnails: true, playback_badge: true, detections: [], ptz_speed: undefined, layout: 'auto', panel: 'events', playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: 'reolink_hub', language: 'auto' };
     // Kameras mit zwei Objektiven: Auswahl, welches Objektiv die Kamera zeigt (lens; ergibt sich sonst aus entity)
     const lensField = { name: 'lens', selector: { select: { mode: 'dropdown', options: [{ value: '0', label: L.lens_0 }, { value: '1', label: L.lens_1 }] } } };
     const effLens = (c) => (c.lens != null && c.lens !== '' ? +c.lens || 0 : lensOf(c.entity));
@@ -281,7 +285,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
     gen.addEventListener('value-changed', (e) => {
       const v = e.detail.value, cfg = { ...this._config };
       delete cfg.show_hub;
-      Object.keys(defaults).forEach((k) => { if (v[k] === undefined || v[k] === null || v[k] === defOf(k) || (Array.isArray(v[k]) && !v[k].length)) delete cfg[k]; else cfg[k] = v[k]; });
+      Object.keys(defaults).forEach((k) => { if (v[k] === undefined || v[k] === null || v[k] === '' || v[k] === defOf(k) || (Array.isArray(v[k]) && !v[k].length)) delete cfg[k]; else cfg[k] = v[k]; });
       // Spaltenzahl als Zahl speichern
       if (cfg.grid_columns !== undefined) cfg.grid_columns = +cfg.grid_columns;
       gen.data = { ...v };

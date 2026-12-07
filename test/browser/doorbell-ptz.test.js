@@ -82,3 +82,32 @@ test('PTZ nur bei Kameras mit PTZ-Entitäten; halten, stoppen, zoomen, Position'
   assert.ok(calls.includes('select.select_option select.eingang_ptz_preset Garage'));
   await c.close();
 });
+
+test('ptz_speed: Bewegung mit Geschwindigkeit über reolink.ptz_move, pro Kamera vor der Karte; Stopp und Knöpfe ohne Unterstützung wie bisher', async () => {
+  const st = { ...STATES, ...Object.fromEntries(['left', 'right', 'up', 'down'].map((k) => [`button.eingang_ptz_${k}`, ['unknown', { supported_features: 2 }]])) };
+  const run = async (cfg) => {
+    const c = await openCard(browser, server, { config: cfg, hass: { states: st } });
+    await c.run(() => window.__card._select(1));
+    await wait(300);
+    await c.click('[data-id="ptz"]');
+    await wait(200);
+    const center = (k) => c.run((key) => { const r = window.__card.shadowRoot.querySelector(`[data-k="${key}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, k);
+    for (const k of ['ptz_left', 'ptz_zoom_in']) {
+      await c.page.mouse.move(...await center(k));
+      await c.page.mouse.down(); await wait(300); await c.page.mouse.up(); await wait(400);
+    }
+    const calls = (await c.rec()).calls;
+    await c.close();
+    return calls;
+  };
+  let calls = await run({ ...CFG, ptz_speed: 5 });
+  assert.ok(calls.includes('reolink.ptz_move button.eingang_ptz_left speed=5'));
+  assert.ok(!calls.includes('button.press button.eingang_ptz_left'));
+  assert.ok(calls.includes('button.press button.eingang_ptz_stop'));
+  assert.ok(calls.includes('button.press button.eingang_ptz_zoom_in'));
+  calls = await run({ ...CFG, ptz_speed: 5, cameras: [CFG.cameras[0], { ...CFG.cameras[1], ptz_speed: 2 }] });
+  assert.ok(calls.includes('reolink.ptz_move button.eingang_ptz_left speed=2'));
+  calls = await run(CFG);
+  assert.ok(calls.includes('button.press button.eingang_ptz_left'));
+  assert.ok(!calls.some((x) => x.startsWith('reolink.')));
+});
