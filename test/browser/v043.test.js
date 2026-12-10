@@ -259,3 +259,43 @@ test('#41 Raster: Hinweis pro Kachel; Stockt antippen verbindet nur diese Kachel
   assert.deepEqual(c.errors, []);
   await c.close();
 });
+
+/* ---------- Qualität pro Kamera merken ---------- */
+test('#49 Qualität pro Kamera: Wechsel zu einer Kamera ohne „Klar“ vergisst die Wahl nicht; gespeichert pro Gerät', async () => {
+  const states = { ...CAM_STATES, 'camera.garten_hochauflosung': ['idle', { entity_picture: '/x.jpg' }] };
+  const cfg = { ...TWO_CAMS, auto_live: false };
+  let c = await openCard(browser, server, { config: cfg, hass: { states } });
+  const q = () => c.run(() => window.__card._quality);
+  await c.run(() => window.__card._setQuality('clear'));
+  assert.equal(await q(), 'clear');
+  // Eingang hat kein „Klar“: vorübergehend Flüssig
+  await c.run(() => window.__card._select(1));
+  await wait(200);
+  assert.equal(await q(), 'fluent');
+  // Zurück zum Garten: wieder Klar
+  await c.run(() => window.__card._select(0));
+  await wait(200);
+  assert.equal(await q(), 'clear');
+  const stored = await c.run(() => localStorage.getItem('reolink-app-card:quality_cams'));
+  assert.deepEqual(JSON.parse(stored), { 'garten|0': 'clear' });
+  await c.close();
+  // Neu geladen, Start auf dem Eingang mit eigener Wahl Flüssig: Garten bleibt Klar
+  c = await openCard(browser, server, { config: cfg, hass: { states }, storage: { 'reolink-app-card:quality_cams': JSON.stringify({ 'garten|0': 'clear', 'eingang|0': 'fluent' }), 'reolink-app-card:quality': 'fluent' } });
+  await wait(200);
+  assert.equal(await q(), 'clear');
+  await c.run(() => window.__card._select(1));
+  await wait(200);
+  assert.equal(await q(), 'fluent');
+  await c.close();
+});
+
+test('#49 default_quality: clear gilt für Kameras ohne eigene Wahl, die nächstbeste Stufe, wenn „Klar“ fehlt', async () => {
+  const states = { ...CAM_STATES, 'camera.garten_hochauflosung': ['idle', {}], 'camera.eingang_ausgewogen': ['idle', {}] };
+  const c = await openCard(browser, server, { config: { ...TWO_CAMS, auto_live: false, default_quality: 'clear' }, hass: { states } });
+  await wait(200);
+  assert.equal(await c.run(() => window.__card._quality), 'clear');
+  await c.run(() => window.__card._select(1));
+  await wait(200);
+  assert.equal(await c.run(() => window.__card._quality), 'balanced');
+  await c.close();
+});

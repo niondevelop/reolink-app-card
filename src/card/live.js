@@ -1,5 +1,5 @@
 /* Livebild: Qualität, Stream, Raster, Schnappschüsse, Zoom – Methoden der Klasse ReolinkAppCard */
-import { Q, Q_ALIAS, Q_ORDER, Q_STORE } from '../constants.js';
+import { Q, Q_ALIAS, Q_CAM_STORE, Q_ORDER, Q_STORE } from '../constants.js';
 import { deepFind, esc } from '../util.js';
 
 /* Erstes Video-Element, auch in eingebetteten Shadow-DOMs (Player von Home Assistant) */
@@ -33,17 +33,41 @@ export default {
 
   _qAvail() { return this._foreign() ? [] : Q_ORDER.filter((q) => this._st(this._qEntity(q))); },
 
+  /* Gewünschte Qualität der Kamera: ihre eigene Wahl auf diesem Gerät, sonst die zuletzt gewählte bzw. default_quality */
+  _qKey(cam = this._cam) { return `${cam.entity || cam.prefix}|${cam.lens || 0}`; },
+
+  _qWant(cam = this._cam) {
+    const own = cam && this._qCams && this._qCams[this._qKey(cam)];
+    return own && Q[own] ? own : this._qStart || 'fluent';
+  },
+
+  /* Qualität der gewählten Kamera einstellen. Fehlt ihr die gewünschte Stufe, läuft vorübergehend die nächst
+     niedrigere (sonst die erste vorhandene) – die Wahl selbst bleibt gespeichert und gilt wieder, sobald es geht. */
   _ensureQ() {
     const a = this._qAvail();
-    if (a.length && !a.includes(this._quality)) { this._quality = a[0]; return true; }
-    return false;
+    if (!a.length) return false;
+    const want = this._qWant();
+    let q = want;
+    if (!a.includes(want)) {
+      const lower = a.filter((x) => x !== 'tele' && Q_ORDER.indexOf(x) <= Q_ORDER.indexOf(want));
+      q = lower.length ? lower[lower.length - 1] : a[0];
+    }
+    if (q === this._quality) return false;
+    this._quality = q;
+    return true;
   },
 
   _setQuality(q) {
     this._qOpen = false;
     // Im Raster nur die gewählte Kachel neu aufbauen, nicht alle Streams
     if (q !== this._quality) { this._quality = q; if (this._live) { if (this._grid) this._swapCell(this._idx); else this._makePic(); } }
-    try { localStorage.setItem(Q_STORE, q); } catch (_) { /* privater Modus o. ä. */ }
+    // Für diese Kamera merken; die zuletzt gewählte Stufe gilt auch für Kameras ohne eigene Wahl
+    this._qCams = { ...(this._qCams || {}), [this._qKey()]: q };
+    if (q !== 'tele') this._qStart = q;
+    try {
+      localStorage.setItem(Q_CAM_STORE, JSON.stringify(this._qCams));
+      if (q !== 'tele') localStorage.setItem(Q_STORE, q);
+    } catch (_) { /* privater Modus o. ä. */ }
     this._update();
   },
 

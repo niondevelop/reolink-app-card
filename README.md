@@ -115,7 +115,7 @@ cameras:
 | ------------------------- | ------------- | ----------- |
 | `cameras`                 | –             | **Required.** List of cameras (see below) |
 | `audio`                   | `manual`      | Audio output: `manual` (live view starts muted, sound with the speaker button) or `auto` (sound on as soon as the live view runs; browsers only allow this after you tapped the page once) |
-| `default_quality`         | `fluent`      | Start quality: `fluent`, `balanced` or `clear` |
+| `default_quality`         | `fluent`      | Start quality: `fluent`, `balanced` or `clear`. The quality you pick is remembered per camera on each device. If a camera lacks the level (in Home Assistant the Reolink “Clear” stream is disabled by default), the next lower one runs without losing your choice |
 | `live_timeout`            | `300`         | Seconds after which the live view pauses. `0` = no limit. Can also be set per camera; in the grid the shortest applies |
 | `talk_mode`               | `ptt`         | Two-way audio: `ptt` (press and hold to talk, the camera sound is muted meanwhile) or `open` (microphone open for the whole call) |
 | `auto_live`               | `true`        | Start the live view automatically when the card becomes visible |

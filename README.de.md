@@ -113,7 +113,7 @@ cameras:
 | ------------------------- | ------------- | ------------ |
 | `cameras`                 | –             | **Pflicht.** Liste der Kameras (siehe unten) |
 | `audio`                   | `manual`      | Audioausgabe: `manual` (Livebild startet stumm, Ton über den Lautsprecher-Button) oder `auto` (Ton an, sobald das Livebild läuft; Browser erlauben das erst, nachdem du einmal auf die Seite getippt hast) |
-| `default_quality`         | `fluent`      | Startqualität: `fluent` (Flüssig), `balanced` (Balanciert) oder `clear` (Klar) |
+| `default_quality`         | `fluent`      | Startqualität: `fluent` (Flüssig), `balanced` (Balanciert) oder `clear` (Klar). Die gewählte Qualität merkt sich jedes Gerät pro Kamera. Fehlt einer Kamera die Stufe (in Home Assistant ist der Reolink-Stream „Klar“ standardmässig deaktiviert), läuft die nächst niedrigere, ohne dass die Wahl verloren geht |
 | `live_timeout`            | `300`         | Sekunden, nach denen das Livebild pausiert. `0` = kein Limit. Auch pro Kamera möglich, im Raster gilt das kürzeste |
 | `talk_mode`               | `ptt`         | Gegensprechen: `ptt` (gedrückt halten zum Sprechen, der Ton der Kamera ist dabei stumm) oder `open` (Mikrofon das ganze Gespräch offen) |
 | `auto_live`               | `true`        | Livebild automatisch starten, sobald die Karte sichtbar ist |

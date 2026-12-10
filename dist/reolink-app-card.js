@@ -1345,6 +1345,7 @@
   var Q_ORDER = ["fluent", "balanced", "clear", "tele"];
   var Q_BASE = ["fluent", "balanced", "clear"];
   var Q_STORE = "reolink-app-card:quality";
+  var Q_CAM_STORE = "reolink-app-card:quality_cams";
   var PLAY_Q_STORE = "reolink-app-card:playback_quality";
   var PANEL_STORE = "reolink-app-card:panel";
   var Q_ALIAS = { sd: "fluent", low: "fluent", hd: "clear", high: "clear", medium: "balanced" };
@@ -1939,6 +1940,13 @@
       } catch (_) {
       }
       this._quality = this._normQ(saved && Q[saved] ? saved : this._config.default_quality);
+      this._qCams = {};
+      try {
+        const m = JSON.parse(localStorage.getItem(Q_CAM_STORE) || "{}");
+        if (m && typeof m === "object") this._qCams = m;
+      } catch (_) {
+      }
+      this._qStart = this._quality;
       this._qOpen = false;
       let playQ = null;
       try {
@@ -2768,13 +2776,28 @@
     _qAvail() {
       return this._foreign() ? [] : Q_ORDER.filter((q) => this._st(this._qEntity(q)));
     },
+    /* Gewünschte Qualität der Kamera: ihre eigene Wahl auf diesem Gerät, sonst die zuletzt gewählte bzw. default_quality */
+    _qKey(cam = this._cam) {
+      return `${cam.entity || cam.prefix}|${cam.lens || 0}`;
+    },
+    _qWant(cam = this._cam) {
+      const own = cam && this._qCams && this._qCams[this._qKey(cam)];
+      return own && Q[own] ? own : this._qStart || "fluent";
+    },
+    /* Qualität der gewählten Kamera einstellen. Fehlt ihr die gewünschte Stufe, läuft vorübergehend die nächst
+       niedrigere (sonst die erste vorhandene) – die Wahl selbst bleibt gespeichert und gilt wieder, sobald es geht. */
     _ensureQ() {
       const a = this._qAvail();
-      if (a.length && !a.includes(this._quality)) {
-        this._quality = a[0];
-        return true;
+      if (!a.length) return false;
+      const want = this._qWant();
+      let q = want;
+      if (!a.includes(want)) {
+        const lower = a.filter((x) => x !== "tele" && Q_ORDER.indexOf(x) <= Q_ORDER.indexOf(want));
+        q = lower.length ? lower[lower.length - 1] : a[0];
       }
-      return false;
+      if (q === this._quality) return false;
+      this._quality = q;
+      return true;
     },
     _setQuality(q) {
       this._qOpen = false;
@@ -2785,8 +2808,11 @@
           else this._makePic();
         }
       }
+      this._qCams = { ...this._qCams || {}, [this._qKey()]: q };
+      if (q !== "tele") this._qStart = q;
       try {
-        localStorage.setItem(Q_STORE, q);
+        localStorage.setItem(Q_CAM_STORE, JSON.stringify(this._qCams));
+        if (q !== "tele") localStorage.setItem(Q_STORE, q);
       } catch (_) {
       }
       this._update();
