@@ -7,6 +7,8 @@ import { deepFind, esc, scrollable } from '../util.js';
 import { runningChannel, setTestWanted } from '../channel.js';
 import { RAC_VERSION } from '../version.js';
 
+const SIREN_HOLD = 5 * 60 * 1000; // so lange gilt die Sirene ohne gemeldeten Zustand als eingeschaltet
+
 export default {
   /* ---------- Aufbau ---------- */
   _build() {
@@ -77,7 +79,7 @@ export default {
           <div class="days" id="days"></div>
           <div class="pqrow" id="pqrow"><span id="pq-l"></span><div class="pq" id="pq"><button data-q="low"></button><button data-q="high"></button><button data-q="tele"></button></div></div>
           <div class="filters" id="filters"></div>
-          <div class="tl"><div class="tlbar" id="tlbar"></div><div class="tlh"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>
+          <div class="tl" id="tl"><div class="tlbar" id="tlbar"></div><div class="tlh" id="tlh"></div><button class="tlreset" id="tlreset" hidden><ha-icon icon="mdi:arrow-expand-horizontal"></ha-icon></button></div>
           <div class="list" id="list"></div>
         </div>
       </ha-card>`;
@@ -114,6 +116,7 @@ export default {
     $('speed').onclick = () => this._cycleSpeed();
     $('next').onclick = () => this._playNext();
     $('dl').onclick = () => this._download();
+    $('tlreset').onclick = () => this._tlReset();
     $('unzoom').onclick = () => this._unzoom();
     $('lens').onclick = () => this._toggleLens();
     $('pip').onclick = () => this._pip();
@@ -148,6 +151,8 @@ export default {
       this._t0 = 0;
     }, true);
     $('prev').onload = () => { $('prev').classList.add('ok'); };
+    // Abzeichen „Stockt“ antippen: neu verbinden
+    $('badge').onclick = () => { if (this._live && !this._grid && !this._playing && this._lvState === 'stalled') this._reconnect(this._idx); };
     $('prev').onerror = () => { $('prev').classList.remove('ok'); };
     const v = $('video');
     v.addEventListener('ended', () => { if (this._config.autoplay_next) this._playNext(true); });
@@ -167,6 +172,27 @@ export default {
   _btnList(cam = this._cam) {
     const own = Array.isArray(cam.buttons) ? cam.buttons : Array.isArray(this._config.buttons) ? this._config.buttons : null;
     return { list: own || BTN_DEFAULT, custom: !!own };
+  },
+
+  /* Sirene: Reolink meldet keinen Zustand (immer „unknown“). Dann merkt sich die Karte das Einschalten selbst,
+     damit der Knopf rot bleibt und ein zweiter Tipp ohne Rückfrage ausschaltet. Nach 5 Minuten verfällt die Markierung;
+     ein echter Zustand (on/off) hat immer Vorrang. */
+  _sirenOn(id) {
+    const s = this._st(id);
+    if (s && (s.state === 'on' || s.state === 'off')) return s.state === 'on';
+    const t = this._sirenAt && this._sirenAt[id];
+    return !!t && Date.now() - t < SIREN_HOLD;
+  },
+
+  _sirenMark(id, on) {
+    this._sirenAt = this._sirenAt || {};
+    this._sirenT = this._sirenT || {};
+    clearTimeout(this._sirenT[id]);
+    if (on) {
+      this._sirenAt[id] = Date.now();
+      this._sirenT[id] = setTimeout(() => { delete this._sirenAt[id]; if (this.isConnected) this._update(); }, SIREN_HOLD);
+    } else delete this._sirenAt[id];
+    this._update();
   },
 
   _controls() {
@@ -191,9 +217,13 @@ export default {
           label: active ? this._t('hang_up') : legacy ? this._t('talk_app') : this._t('talk'),
           run: () => (legacy ? this._talk() : this._toggleTalk()) };
       },
-      siren: () => this._st(siren) && { icon: 'mdi:alarm-light-outline', label: this._t('siren'), on: this._on(siren), warn: true,
-        run: async () => (this._on(siren) ? this._call('siren', 'turn_off', siren)
-          : ((await this._ask(this._t('siren_confirm', { name: c.name }), this._t('siren_btn'), true)) && this._call('siren', 'turn_on', siren))) },
+      siren: () => this._st(siren) && { icon: 'mdi:alarm-light-outline', label: this._t('siren'), on: this._sirenOn(siren), warn: true,
+        run: async () => {
+          if (this._sirenOn(siren)) { this._sirenMark(siren, false); return this._call('siren', 'turn_off', siren); }
+          if (!(await this._ask(this._t('siren_confirm', { name: c.name }), this._t('siren_btn'), true))) return;
+          this._sirenMark(siren, true);
+          return this._call('siren', 'turn_on', siren);
+        } },
       light: () => this._st(light) && { icon: 'mdi:flashlight', label: this._t('spotlight'), on: this._on(light), run: () => this._call('light', 'toggle', light) },
       // Manuelle Aufnahme: läuft, bis man sie wieder ausschaltet (unabhängig von den Auslösern der Kamera)
       rec: () => this._st(mrec) && { icon: 'mdi:record-rec', label: this._t('manual_record'), on: this._on(mrec), warn: true,
@@ -365,11 +395,18 @@ export default {
 
     const snap = this._snaps[this._idx];
     const tm = snap ? snap.time.toLocaleTimeString(LOCALES[this._lang], { hour: '2-digit', minute: '2-digit' }) : '';
-    $('badge').innerHTML = playing ? `<ha-icon icon="mdi:history"></ha-icon>${esc(this._playing.time)}`
-      : this._live ? '<i class="rec"></i>LIVE'
+    // Option playback_badge: false (Karte oder pro Kamera) blendet die Uhrzeit des Clips aus, z. B. wenn die Kamera sie ins Bild brennt
+    const pb = this._cam.playback_badge !== undefined ? this._cam.playback_badge : this._config.playback_badge;
+    $('badge').innerHTML = playing ? (pb === false ? '' : `<ha-icon icon="mdi:history"></ha-icon>${esc(this._playing.time)}`)
+      : this._live ? (this._grid || this._lvState === 'live' ? '<i class="rec"></i>LIVE'
+        : this._lvState === 'stalled' ? `<ha-icon icon="mdi:refresh"></ha-icon>${esc(this._t('live_stalled'))}`
+          : esc(this._t('live_connecting')))
         : !this._grid && this._privacy() ? `<ha-icon icon="mdi:eye-off"></ha-icon>${this._t('privacy')}`
         : this._on(this._e('sleep')) ? `<ha-icon icon="mdi:sleep"></ha-icon>${this._t('sleeping')}${tm ? ' · ' + tm : ''}`
           : `${this._t('paused')}${tm ? ' · ' + this._t('preview_at', { time: tm }) : ''}`;
+    const stalled = this._live && !this._grid && !playing && this._lvState === 'stalled';
+    $('badge').classList.toggle('act', stalled);
+    $('badge').title = stalled ? this._t('live_reconnect') : '';
 
     let stat = '';
     if (!this._grid) {

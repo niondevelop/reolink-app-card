@@ -7,6 +7,9 @@
     "playback": "Playback",
     "settings": "Settings",
     "paused": "Paused",
+    "live_connecting": "Connecting …",
+    "live_stalled": "Stalled",
+    "live_reconnect": "Reconnect",
     "sleeping": "Sleeping",
     "start_live": "Start live",
     "stop_live": "Stop live",
@@ -165,7 +168,8 @@
     "play_fallback_low": "High resolution recording can’t be loaded – low resolution",
     "play_failed_hint": "Recording can’t be loaded: the camera closed the connection. Please try again later",
     "pip": "Picture in picture",
-    "pip_failed": "Picture in picture is not available here"
+    "pip_failed": "Picture in picture is not available here",
+    "tl_all": "Whole day"
   },
   "editor": {
     "mode_entity": "Mode selector on top (e.g. an input_select for notifications)",
@@ -255,6 +259,9 @@
     "talk_app": "Handset opens the Reolink app (e.g. battery camera on a hub)",
     "grid_focus": "Grid: selected camera large",
     "grid": "Show in grid view",
-    "thumbnails": "Thumbnails in the event list"
+    "thumbnails": "Thumbnails in the event list",
+    "detections": "Detections (alert, jump to camera, event list; empty = all)",
+    "playback_badge": "Show the clip time in the image (playback)",
+    "ptz_speed": "PTZ speed 1–64 (empty = integration default)"
   }
 }

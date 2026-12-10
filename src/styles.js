@@ -95,6 +95,11 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
 .toast.wrap { white-space: normal; width: max-content; max-width: calc(100% - 32px); text-align: left; line-height: 1.3; }
 .toast ha-icon { --mdc-icon-size: 18px; }
+#badge.act, .cell .cst.act { cursor: pointer; background: rgba(255,149,0,.85); }
+.cell .cst { margin-left: 2px; display: inline-flex; align-items: center; gap: 3px; font-weight: 500; opacity: .9; }
+.cell .cst.act { margin-left: 4px; padding: 0 6px; border-radius: 8px; opacity: 1; }
+.cell .cst[hidden] { display: none; }
+.cell .cst ha-icon { --mdc-icon-size: 12px; }
 .rec { width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { opacity: .3; } }
 .preload { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 14px; background: rgba(0,0,0,.55); color: #fff; font-size: 13px; font-weight: 600; backdrop-filter: blur(4px); z-index: 3; pointer-events: none; }
@@ -228,11 +233,19 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .pq button.sel { background: var(--rb); color: var(--ra); opacity: 1; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
 .tl { padding: 12px 12px 2px; }
 .tlbar { position: relative; height: 22px; border-radius: 6px; background: var(--secondary-background-color); overflow: hidden; }
-.tlbar { cursor: pointer; }
+.tlbar { cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.tlbar.zoomed { cursor: grab; }
+.tl { position: relative; }
+.tlreset { position: absolute; right: 12px; bottom: 0; width: 30px; height: 18px; display: grid; place-items: center; border-radius: 6px; background: var(--secondary-background-color); color: var(--primary-text-color); }
+.tlreset[hidden] { display: none; }
+.tlreset ha-icon { --mdc-icon-size: 14px; }
 .tlbar i { position: absolute; top: 3px; bottom: 3px; min-width: 3px; border-radius: 2px; cursor: pointer; }
 .tlbar i.cur { top: 0; bottom: 0; box-shadow: 0 0 0 2px var(--primary-text-color); }
 .tlbar .ph { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--primary-text-color); pointer-events: none; }
-.tlh { display: flex; justify-content: space-between; font-size: 10px; color: var(--secondary-text-color); padding-top: 2px; }
+.tlh { position: relative; height: 14px; margin-top: 2px; font-size: 10px; color: var(--secondary-text-color); }
+.tl.zoomed .tlh { height: 18px; margin-top: 3px; margin-right: 38px; line-height: 18px; }
+.tlh span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tlh span.first { transform: none; } .tlh span.last { transform: translateX(-100%); }
 .list { padding: 4px 6px 0; max-height: 420px; overflow-y: auto; }
 .item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 6px; border-radius: 10px; text-align: left; }
 .item.sel { background: var(--secondary-background-color); }

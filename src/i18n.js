@@ -6,14 +6,15 @@
 import de from './translations/de.json' with { type: 'json' };
 import en from './translations/en.json' with { type: 'json' };
 import fr from './translations/fr.json' with { type: 'json' };
+import hr from './translations/hr.json' with { type: 'json' };
 
-const ALL = { de, en, fr };
+const ALL = { de, en, fr, hr };
 
 export const STR = Object.fromEntries(Object.entries(ALL).map(([l, t]) => [l, t.card]));
 
-export const LANGS = ['en', 'de', 'fr'];
+export const LANGS = ['en', 'de', 'fr', 'hr'];
 
-export const LOCALES = { de: 'de-CH', fr: 'fr-CH', en: undefined };
+export const LOCALES = { de: 'de-CH', fr: 'fr-CH', hr: 'hr-HR', en: undefined };
 
 /* Sprache wählen: Option > Sprache von Home Assistant > Englisch */
 export const pickLang = (opt, hass) => {

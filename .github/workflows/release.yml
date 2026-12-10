@@ -16,9 +16,11 @@ jobs:
 
       - name: Check version in code
         run: |
+          # Pre-release tags like v0.4.3-beta.1 are checked against 0.4.3
           TAG="${GITHUB_REF_NAME#v}"
+          BASE="${TAG%%-*}"
           CODE=$(grep -oP "RAC_VERSION = [\"']\K[^\"']+" dist/reolink-app-card.js)
-          if [ "$TAG" != "$CODE" ]; then
+          if [ "$BASE" != "$CODE" ]; then
             echo "Tag v$TAG does not match RAC_VERSION $CODE"; exit 1
           fi
 
@@ -27,3 +29,5 @@ jobs:
         with:
           files: dist/reolink-app-card.js
           generate_release_notes: true
+          # A tag with a suffix (v0.4.3-beta.1) is a pre-release
+          prerelease: ${{ contains(github.ref_name, '-') }}

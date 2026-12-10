@@ -41,7 +41,7 @@ Eine Lovelace-Karte für Home Assistant, die sich wie die offizielle Reolink-App
 
 ## Funktionen
 
-- **Echtes Livebild:** startet automatisch, sobald die Karte sichtbar ist, und pausiert nach 5 Minuten (einstellbar) oder sofort, wenn du wegscrollst oder die App verlässt.
+- **Echtes Livebild:** startet automatisch, sobald die Karte sichtbar ist, und pausiert nach 5 Minuten (einstellbar) oder sofort, wenn du wegscrollst oder die App verlässt. Das rote **LIVE** steht nur, solange das Video wirklich läuft: Vor dem ersten Bild steht „Verbinde …“, bleibt das Bild stehen, steht „Stockt“ (antippen verbindet neu), im Raster auf jeder Kachel.
 - **Schonende Vorschau:** Im pausierten Zustand zeigt die Karte das letzte Bild als Standbild, statt die Akkukamera ständig neu abzufragen.
 - **Ton:** Der Lautsprecher-Button im Bild schaltet den Ton der Kamera ein und aus. Mit `audio: auto` ist der Ton an, sobald das Livebild läuft.
 - **Gegensprechen:** direkt aus der Karte durch die Kamera sprechen, mit Hörer-Button und Gesprächsansicht wie in der Reolink-App (Labs-Funktion von Home Assistant, siehe Hinweise).
@@ -54,17 +54,17 @@ Eine Lovelace-Karte für Home Assistant, die sich wie die offizielle Reolink-App
 - **Kameras anderer Hersteller:** jede andere Kamera-Entität (z. B. Tapo, Unifi) lässt sich mit `entity:` hinzufügen. Sie zeigt Livebild, Schnappschuss, Zoom, Gegensprechen (wenn die Kamera es kann) und die eigenen Knöpfe des Bedienpanels; reine Reolink-Funktionen sind ausgeblendet.
 - **Eigenes Bedienpanel:** eingebaute Knöpfe ein- und ausblenden, beliebig anordnen und eigene Knöpfe ergänzen, z. B. einen Türöffner oder das Terrassenlicht. Für die ganze Karte oder pro Kamera, im visuellen Editor (siehe [Bedienpanel](#bedienpanel)).
 - **Modus-Auswahl oben:** entweder der Reolink-Szenenmodus des Hubs (Deaktiviert / Zuhause / Abwesend) oder ein eigener Modus aus Home Assistant (`mode_entity`), etwa für Push-Benachrichtigungen. Dazu die Belegung der SD-Karte: der gewählten Kamera, wenn sie eine eigene hat, sonst die des Hubs, mit Warnung, wenn sie fast voll ist.
-- **Automatischer Sprung bei Erkennung:** Erkennt eine Kamera eine Person, ein Fahrzeug oder ein Tier, wechselt die Karte dorthin und zeigt die Erkennung im Bild an. Ein Hinweis erscheint nur für eine Kamera, die gerade nicht im Bild ist. Das gilt auch für Zonen und Linien der smarten Erkennung (Grenzlinie, Eindringen, Herumlungern …); der Hinweis nennt dann die Zone, z. B. „Person-Grenzlinie Garten erkannt“.
+- **Automatischer Sprung bei Erkennung:** Erkennt eine Kamera eine Person, ein Fahrzeug oder ein Tier, wechselt die Karte dorthin und zeigt die Erkennung im Bild an. Ein Hinweis erscheint nur für eine Kamera, die gerade nicht im Bild ist. Das gilt auch für Zonen und Linien der smarten Erkennung (Grenzlinie, Eindringen, Herumlungern …); der Hinweis nennt dann die Zone, z. B. „Person-Grenzlinie Garten erkannt“. Mit `detections` legst du fest, welche Erkennungen zählen, z. B. beim Eingang nur Personen: Fahrzeuge dort geben dann keinen Hinweis, keinen Sprung und erscheinen nicht in seiner Ereignisliste.
 - **Alle Kameras gleichzeitig:** Rasteransicht mit allen Livebildern. Ein Tipp wählt eine Kamera (blauer Rahmen); die Steuerleiste, Schwenken & Neigen und die Qualität gelten dann für sie. Ein weiterer Tipp öffnet sie gross. Eine Erkennung markiert ihre Kachel rot, ändert die Auswahl aber nicht.
 - **Digitaler Zoom:** mit zwei Fingern zoomen, doppeltippen zum Vergrössern, mit dem Mausrad bei gedrückter Ctrl-Taste. Pro Kamera lässt sich ein Start-Ausschnitt einstellen (`zoom`), z. B. bei einem Fischaugen-Objektiv.
 - **Bild im Bild:** Der Knopf unten im Livebild öffnet die Kamera in einem kleinen schwebenden Fenster, so behältst du die Haustür im Blick, während du anderes machst. Ab Home Assistant 2026.12 für alle Streams (auch MJPEG); dort schaltet die Karte zudem den Ton ohne Neuaufbau der Verbindung ein, was Ton und Gegensprechen schneller macht.
 - **Einstellungen in Gruppen:** Allgemein, Erkennung (PIR- und KI-Empfindlichkeit), Bild (Helligkeit, Kontrast, Sättigung, Schärfe), Flutlicht, Ton & Aufnahme – mit Reglern und Auswahllisten.
-- **Wiedergabe:** Tagesauswahl, Filter nach Ereignistyp (Person, Fahrzeug, Tier, Bewegung, dazu Klingeln, Paket, Gesicht und Smart-Ereignisse, wenn sie vorkommen), farbige 24-Stunden-Zeitleiste (Tippen auf eine Lücke springt zum nächsten Clip; am PC: Leertaste = Pause, ←/→ = vorheriger/nächster Clip, Umschalt + ←/→ = 10 s), Geschwindigkeit (0,5× bis 4×), nächster Clip automatisch, Clip herunterladen und ein Umschalter **Niedrig / Hoch** für die Auflösung, der auf jedem Gerät gespeichert wird (unabhängig von der Livebild-Qualität).
+- **Wiedergabe:** Tagesauswahl, Filter nach Ereignistyp (Person, Fahrzeug, Tier, Bewegung, dazu Klingeln, Paket, Gesicht und Smart-Ereignisse, wenn sie vorkommen), farbige 24-Stunden-Zeitleiste (mit Mausrad oder zwei Fingern vom ganzen Tag bis auf Minuten zoomen, Ziehen verschiebt; Tippen auf eine Lücke springt zum nächsten Clip; am PC: Leertaste = Pause, ←/→ = vorheriger/nächster Clip, Umschalt + ←/→ = 10 s), Geschwindigkeit (0,5× bis 4×), nächster Clip automatisch, Clip herunterladen und ein Umschalter **Niedrig / Hoch** für die Auflösung, der auf jedem Gerät gespeichert wird (unabhängig von der Livebild-Qualität).
 - **Privatsphäre-Modus:** Hat eine Kamera einen Privatsphäre-Modus (z. B. E1), schaltet ihn ein Knopf im Bedienpanel ein und aus. Ist er an, lädt die Karte weder Livebild noch Standbild, sondern zeigt einen Hinweis mit **Ausschalten**; danach startet das Livebild von selbst wieder.
 - **Akku-Warnung:** Hinweis bei schwachem Akku und bei zu hoher oder zu tiefer Batterietemperatur. Ein Tipp auf den Ladestand im Bild öffnet seinen Verlauf.
 - **Visueller Editor:** Kameras werden automatisch erkannt und lassen sich per Klick hinzufügen.
 - **Kartenvorschläge:** Bei *Zum Dashboard hinzufügen* an einer Reolink-Kamera (oder am Hub) erscheint die Karte unter den Community-Vorschlägen, fertig eingerichtet.
-- **Englisch, Deutsch und Französisch,** passend zur Sprache von Home Assistant.
+- **Englisch, Deutsch, Französisch und Kroatisch,** passend zur Sprache von Home Assistant.
 
 Einträge für Entitäten, die es nicht gibt oder die deaktiviert sind, blendet die Karte automatisch aus.
 
@@ -113,7 +113,7 @@ cameras:
 | ------------------------- | ------------- | ------------ |
 | `cameras`                 | –             | **Pflicht.** Liste der Kameras (siehe unten) |
 | `audio`                   | `manual`      | Audioausgabe: `manual` (Livebild startet stumm, Ton über den Lautsprecher-Button) oder `auto` (Ton an, sobald das Livebild läuft; Browser erlauben das erst, nachdem du einmal auf die Seite getippt hast) |
-| `default_quality`         | `fluent`      | Startqualität: `fluent` (Flüssig), `balanced` (Balanciert) oder `clear` (Klar) |
+| `default_quality`         | `fluent`      | Startqualität: `fluent` (Flüssig), `balanced` (Balanciert) oder `clear` (Klar). Die gewählte Qualität merkt sich jedes Gerät pro Kamera. Fehlt einer Kamera die Stufe (in Home Assistant ist der Reolink-Stream „Klar“ standardmässig deaktiviert), läuft die nächst niedrigere, ohne dass die Wahl verloren geht |
 | `live_timeout`            | `300`         | Sekunden, nach denen das Livebild pausiert. `0` = kein Limit. Auch pro Kamera möglich, im Raster gilt das kürzeste |
 | `talk_mode`               | `ptt`         | Gegensprechen: `ptt` (gedrückt halten zum Sprechen, der Ton der Kamera ist dabei stumm) oder `open` (Mikrofon das ganze Gespräch offen) |
 | `auto_live`               | `true`        | Livebild automatisch starten, sobald die Karte sichtbar ist |
@@ -122,6 +122,9 @@ cameras:
 | `alert_other_only`        | `false`       | Auch im Raster keinen Erkennungs-Hinweis (dort sind alle Kameras im Bild). In der Einzelansicht gibt es für die Kamera im Bild nie einen Hinweis, das zeigen schon ihre Erkennungs-Chips |
 | `playback_preload`        | automatisch   | Aufnahmen vor dem Abspielen ganz laden. Standard: nur auf iPhone/iPad, weil iOS die Wiedergabe-URL der Reolink-Integration sonst nicht abspielt (sie unterstützt keine Range-Anfragen). `true`/`false` erzwingt es |
 | `autoplay_next`           | `true`        | Nach dem Ende eines Clips den nächsten abspielen |
+| `playback_badge`          | `true`        | Uhrzeit des Clips oben im Bild während der Wiedergabe. `false` blendet sie aus, z. B. wenn die Kamera die Uhrzeit schon ins Video brennt. Auch pro Kamera |
+| `detections`              | alle          | Erkennungen, auf die die Karte reagiert: Hinweis, rote Markierung, Sprung zur Kamera, Erkennungs-Chips und Ereignisliste. Liste aus `person`, `vehicle`, `animal`, `motion`, `smart` (Zonen und Linien), `doorbell`, `package`, `face`, `crying`. Clips ohne Erkennung (z. B. Daueraufnahme) bleiben immer in der Liste. Auch pro Kamera |
+| `ptz_speed`               | Integration   | Geschwindigkeit für Schwenken, Neigen und Zoomen, `1` (sehr langsam) bis `64` (schnell). Die Karte bewegt dann mit `reolink.ptz_move`. Die Geschwindigkeit aus der Reolink-App ist in Home Assistant nicht verfügbar. Auch pro Kamera |
 | `battery_warning`         | `20`          | Akku-Warnung ab diesem Ladestand (%). `0` = aus |
 | `temperature_warning`     | `45`          | Warnung bei Batterietemperatur ab (°C, auch wenn Home Assistant °F anzeigt: der Wert wird umgerechnet). `false` = aus |
 | `temperature_low_warning` | `-10`         | Warnung bei Batterietemperatur bis (°C). `false` = aus |
@@ -144,7 +147,7 @@ cameras:
 | `buttons`                 | alle          | Knöpfe des Bedienpanels und ihre Reihenfolge, siehe [Bedienpanel](#bedienpanel). Auch pro Kamera möglich |
 | `hub_prefix`              | automatisch   | Gemeinsamer Teil der Hub-Entity-IDs. Nur nötig, wenn der Hub nicht automatisch gefunden wird |
 | `hub_entities`            | –             | Hub-Entitäten einzeln setzen: `scene`, `storage` |
-| `language`                | `auto`        | `auto`, `en`, `de` oder `fr` |
+| `language`                | `auto`        | `auto`, `en`, `de`, `fr` oder `hr` |
 | `layout`                  | `auto`        | Anordnung bei breiter Karte (ab etwa 760 px): `auto` (Seitenleiste rechts), `right`, `left` oder `bottom`. Schmale Karten und Handys zeigen immer alles untereinander |
 | `panel`                   | `events`      | Seitenleiste beim ersten Öffnen: `events` (Ereignisse), `settings` (Einstellungen) oder `none` (zugeklappt). Danach gilt die zuletzt auf dem Gerät gewählte |
 | `playback`                | `true`        | `false` blendet den Reiter „Wiedergabe“ aus. Bei Kameras, für die Home Assistant keine Aufnahmen anbietet, geschieht das automatisch |
@@ -162,6 +165,9 @@ cameras:
 | `media_name` | Name der Kamera in der Reolink-Medienquelle (Medien → Reolink). Nötig für die Wiedergabe, wenn er vom Gerätenamen abweicht |
 | `live_timeout` | Live-Limit dieser Kamera in Sekunden (`0` = kein Limit), z. B. kurz für Akku-Kameras |
 | `aspect_ratio` | Bildformat dieser Kamera: `16:9`, `auto` oder z. B. `4:3` |
+| `detections` | Erkennungen dieser Kamera, auf die die Karte reagiert, z. B. `[person]` (siehe oben) |
+| `ptz_speed` | Geschwindigkeit für Schwenken und Neigen dieser Kamera, `1` bis `64` (siehe oben) |
+| `playback_badge` | `false`: keine Uhrzeit des Clips im Bild während der Wiedergabe dieser Kamera |
 | `grid`       | `false`: Kamera erscheint nicht in der Rasteransicht und startet dort keinen Stream (z. B. Akku- oder Solarkameras); in der Kameraliste bleibt sie |
 | `talk_app`   | `true`: Der Hörer öffnet bei dieser Kamera immer die Reolink-App (Link aus `talk_url`, sonst automatisch auf Android). Sinnvoll, wenn Home Assistant Zwei-Wege-Audio meldet, der Ton aber nicht an der Kamera ankommt (siehe Hinweise). Auch für die ganze Karte möglich |
 | `talk_prepare` | Gegensprechen für diese Kamera vorbereiten (siehe oben), z. B. nur bei der Klingel |

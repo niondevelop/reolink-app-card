@@ -7,6 +7,22 @@ export default {
 
   _press(id) { if (this._st(id)) this._call('button', 'press', id); },
 
+  /* Geschwindigkeit (1–64) aus ptz_speed der Kamera oder der Karte; ohne Angabe die der Integration */
+  _ptzSpeed(cam = this._cam) {
+    const v = cam && cam.ptz_speed !== undefined && cam.ptz_speed !== '' ? cam.ptz_speed : this._config.ptz_speed;
+    const n = Math.round(+v);
+    return n >= 1 ? Math.min(64, n) : null;
+  },
+
+  /* Bewegen: mit Geschwindigkeit über reolink.ptz_move, sofern der Knopf es unterstützt (Merkmal 2), sonst Knopfdruck */
+  _ptzMove(id) {
+    const s = this._st(id);
+    if (!s) return;
+    const speed = this._ptzSpeed();
+    if (speed && ((s.attributes || {}).supported_features & 2)) this._call('reolink', 'ptz_move', id, { speed });
+    else this._press(id);
+  },
+
   /* Gedrückt halten bewegt, Loslassen stoppt (mindestens 250 ms, damit ein kurzer Tipp sichtbar etwas bewegt) */
   _bindHold(btn, key) {
     let since = 0, active = false;
@@ -16,7 +32,7 @@ export default {
       const wait = Math.max(0, 250 - (Date.now() - since));
       setTimeout(() => this._press(this._e('ptz_stop')), wait);
     };
-    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); active = true; since = Date.now(); try { btn.setPointerCapture(e.pointerId); } catch (_) { /* ignorieren */ } this._press(this._e(key)); });
+    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); active = true; since = Date.now(); try { btn.setPointerCapture(e.pointerId); } catch (_) { /* ignorieren */ } this._ptzMove(this._e(key)); });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => btn.addEventListener(t, stop));
     btn.addEventListener('contextmenu', (e) => e.preventDefault());
   },

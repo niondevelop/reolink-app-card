@@ -43,7 +43,7 @@ A Lovelace card for Home Assistant that feels like the official Reolink app: liv
 
 ## Features
 
-- **Real live view:** starts automatically when the card becomes visible and pauses after 5 minutes (configurable), or as soon as you scroll away or leave the app.
+- **Real live view:** starts automatically when the card becomes visible and pauses after 5 minutes (configurable), or as soon as you scroll away or leave the app. The red **LIVE** only shows while the video is actually running: before the first frame it says “Connecting …”, and if the picture freezes it says “Stalled” (tap to reconnect), in the grid on each tile.
 - **Battery-friendly preview:** while paused, the card shows the last image as a still instead of polling the battery camera all the time.
 - **Sound:** the speaker button on the video turns the camera's sound on and off. With `audio: auto` the sound is on as soon as the live view runs.
 - **Two-way audio:** talk through the camera right from the card, with a handset button and a call screen like in the Reolink app (Home Assistant Labs feature, see notes).
@@ -56,17 +56,17 @@ A Lovelace card for Home Assistant that feels like the official Reolink app: liv
 - **Cameras from other makers:** any other camera entity (e.g. Tapo, Unifi) can be added with `entity:`. It shows the live view, snapshot, zoom, two-way audio if the camera supports it, and your own control panel buttons; Reolink-only features are hidden.
 - **Your own control panel:** show or hide the built-in buttons, put them in any order, and add your own buttons, e.g. a door opener or the patio light. For the whole card or per camera, in the visual editor (see [Control panel](#control-panel)).
 - **Mode selector on top:** either the Reolink scene mode of the hub (disarmed / home / away) or your own mode from Home Assistant (`mode_entity`), e.g. for push notifications. Plus the SD card usage: of the selected camera if it has its own SD card, otherwise of the hub, with a warning when it is almost full.
-- **Jump on detection:** when a camera detects a person, vehicle or animal, the card switches to it and shows the detection in the image. A notice appears only for a camera that is not on screen. This includes the zones and lines of smart detection (line crossing, intrusion, loitering …); the notice then names the zone, e.g. “Person crossline Garden detected”.
+- **Jump on detection:** when a camera detects a person, vehicle or animal, the card switches to it and shows the detection in the image. A notice appears only for a camera that is not on screen. This includes the zones and lines of smart detection (line crossing, intrusion, loitering …); the notice then names the zone, e.g. “Person crossline Garden detected”. With `detections` you choose which detections count, e.g. only people at the entrance: then vehicles there trigger no notice, no jump, and don’t show up in its event list.
 - **All cameras at once:** grid view with every live stream. Tap a camera to select it (blue frame); the control bar, pan & tilt and the quality then apply to it. Tap it again to open it. A detection marks its tile red but doesn’t change the selection.
 - **Digital zoom:** pinch with two fingers, double-tap to zoom in, or ctrl + mouse wheel. Per camera you can also set a starting crop (`zoom`), e.g. for a fisheye lens.
 - **Picture in picture:** the button at the bottom of the live view opens the camera in a small floating window, so you can keep an eye on the front door while doing something else. From Home Assistant 2026.12 for every stream type (also MJPEG); there the card also turns the sound on without reconnecting, which makes sound and two-way audio faster.
 - **Grouped settings:** general, detection (PIR and AI sensitivity), image (brightness, contrast, saturation, sharpness), floodlight, audio & recording – with sliders and dropdowns.
-- **Playback:** day picker, event type filter (person, vehicle, animal, motion, plus doorbell, package, face and smart events when they occur), coloured 24-hour timeline (tap an empty spot to jump to the next clip; on a PC: space = pause, ←/→ = previous/next clip, shift + ←/→ = 10 s), speed (0.5× to 4×), autoplay next clip, clip download, and a **Low / High** resolution switch that is remembered on each device (independent of the live view quality).
+- **Playback:** day picker, event type filter (person, vehicle, animal, motion, plus doorbell, package, face and smart events when they occur), coloured 24-hour timeline (zoom from the whole day down to minutes with the mouse wheel or two fingers, drag to move; tap an empty spot to jump to the next clip; on a PC: space = pause, ←/→ = previous/next clip, shift + ←/→ = 10 s), speed (0.5× to 4×), autoplay next clip, clip download, and a **Low / High** resolution switch that is remembered on each device (independent of the live view quality).
 - **Privacy mode:** if a camera has a privacy mode (e.g. E1), a button in the control panel turns it on and off. While it is on, the card loads neither live view nor snapshot and shows a hint with **Turn off**; afterwards the live view starts again on its own.
 - **Battery warnings** for low charge and for battery temperature that is too high or too low. Tap the battery level in the image to open its history.
 - **Visual editor:** cameras are detected automatically and can be added with one click.
 - **Card suggestions:** under *Add to dashboard* on a Reolink camera (or the hub), the card shows up under the community suggestions, ready configured.
-- **English, German and French,** following the Home Assistant language.
+- **English, German, French and Croatian,** following the Home Assistant language.
 
 Entries for entities that don't exist or are disabled are hidden automatically.
 
@@ -115,7 +115,7 @@ cameras:
 | ------------------------- | ------------- | ----------- |
 | `cameras`                 | –             | **Required.** List of cameras (see below) |
 | `audio`                   | `manual`      | Audio output: `manual` (live view starts muted, sound with the speaker button) or `auto` (sound on as soon as the live view runs; browsers only allow this after you tapped the page once) |
-| `default_quality`         | `fluent`      | Start quality: `fluent`, `balanced` or `clear` |
+| `default_quality`         | `fluent`      | Start quality: `fluent`, `balanced` or `clear`. The quality you pick is remembered per camera on each device. If a camera lacks the level (in Home Assistant the Reolink “Clear” stream is disabled by default), the next lower one runs without losing your choice |
 | `live_timeout`            | `300`         | Seconds after which the live view pauses. `0` = no limit. Can also be set per camera; in the grid the shortest applies |
 | `talk_mode`               | `ptt`         | Two-way audio: `ptt` (press and hold to talk, the camera sound is muted meanwhile) or `open` (microphone open for the whole call) |
 | `auto_live`               | `true`        | Start the live view automatically when the card becomes visible |
@@ -124,6 +124,9 @@ cameras:
 | `alert_other_only`        | `false`       | Also no detection notice in the grid view (all cameras are on screen there). In the single view the card never shows a notice for the camera on screen, its detection chips already show it |
 | `playback_preload`        | automatic     | Download recordings completely before playing. Default: only on iPhone/iPad, because iOS can't play the Reolink integration's playback URL otherwise (it doesn't support range requests). `true`/`false` forces it |
 | `autoplay_next`           | `true`        | Play the next clip when a clip ends |
+| `playback_badge`          | `true`        | Show the time of the clip at the top of the image during playback. `false` hides it, e.g. when the camera already burns the time into the video. Can also be set per camera |
+| `detections`              | all           | Detections the card reacts to: notice, red mark, jump to the camera, detection chips and event list. A list of `person`, `vehicle`, `animal`, `motion`, `smart` (zones and lines), `doorbell`, `package`, `face`, `crying`. Clips without any detection (e.g. continuous recording) always stay in the list. Can also be set per camera |
+| `ptz_speed`               | integration   | Speed of pan, tilt and zoom, `1` (very slow) to `64` (fast). The card then moves with `reolink.ptz_move`. The speed set in the Reolink app isn't available in Home Assistant. Can also be set per camera |
 | `battery_warning`         | `20`          | Battery warning at or below this charge (%). `0` = off |
 | `temperature_warning`     | `45`          | Warning at or above this battery temperature (°C, also when Home Assistant shows °F: the value is converted). `false` = off |
 | `temperature_low_warning` | `-10`         | Warning at or below this battery temperature (°C). `false` = off |
@@ -146,7 +149,7 @@ cameras:
 | `buttons`                 | all           | Buttons of the control panel and their order, see [Control panel](#control-panel). Can also be set per camera |
 | `hub_prefix`              | automatic     | Common part of the hub entity IDs. Only needed if the hub is not found automatically |
 | `hub_entities`            | –             | Set hub entities individually: `scene`, `storage` |
-| `language`                | `auto`        | `auto`, `en`, `de` or `fr` |
+| `language`                | `auto`        | `auto`, `en`, `de`, `fr` or `hr` |
 | `layout`                  | `auto`        | Arrangement on a wide card (from about 760 px): `auto` (sidebar right), `right`, `left` or `bottom`. Narrow cards and phones always stack everything |
 | `panel`                   | `events`      | Side panel on first open: `events`, `settings` or `none` (collapsed). After that the choice last made on the device applies |
 | `playback`                | `true`        | `false` hides the playback tab. It is hidden automatically for cameras that Home Assistant offers no recordings for |
@@ -164,6 +167,9 @@ cameras:
 | `media_name` | Name of the camera in the Reolink media source (Media → Reolink). Needed for playback if it differs from the device name |
 | `live_timeout` | Live limit of this camera in seconds (`0` = no limit), e.g. short for battery cameras |
 | `aspect_ratio` | Image format of this camera: `16:9`, `auto` or e.g. `4:3` |
+| `detections` | Detections of this camera the card reacts to, e.g. `[person]` (see above) |
+| `ptz_speed` | Pan/tilt speed of this camera, `1` to `64` (see above) |
+| `playback_badge` | `false`: no clip time in the image during playback for this camera |
 | `grid`       | `false`: the camera is left out of the grid view and starts no stream there (e.g. battery or solar cameras); it stays in the camera list |
 | `talk_app`   | `true`: the handset always opens the Reolink app for this camera (link from `talk_url`, otherwise automatic on Android). Useful when Home Assistant reports two-way audio but no sound reaches the camera (see notes). Can also be set for the whole card |
 | `talk_prepare` | Prepare two-way audio for this camera (see above), e.g. only for the doorbell |

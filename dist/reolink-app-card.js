@@ -256,6 +256,9 @@
       playback: "Wiedergabe",
       settings: "Einstellungen",
       paused: "Pausiert",
+      live_connecting: "Verbinde …",
+      live_stalled: "Stockt",
+      live_reconnect: "Neu verbinden",
       sleeping: "Schlafmodus",
       start_live: "Live starten",
       stop_live: "Live beenden",
@@ -414,7 +417,8 @@
       play_fallback_low: "Aufnahme in hoher Auflösung lässt sich nicht laden – niedrige Auflösung",
       play_failed_hint: "Aufnahme lässt sich nicht laden: Die Kamera hat die Verbindung beendet. Bitte später nochmals versuchen",
       pip: "Bild im Bild",
-      pip_failed: "Bild im Bild geht hier nicht"
+      pip_failed: "Bild im Bild geht hier nicht",
+      tl_all: "Ganzer Tag"
     },
     editor: {
       mode_entity: "Modus-Auswahl oben (z. B. input_select für Benachrichtigungen)",
@@ -504,7 +508,10 @@
       talk_app: "Hörer öffnet die Reolink-App (z. B. Akku-Kamera am Hub)",
       grid_focus: "Raster: gewählte Kamera gross",
       grid: "In der Rasteransicht zeigen",
-      thumbnails: "Vorschaubilder in der Ereignisliste"
+      thumbnails: "Vorschaubilder in der Ereignisliste",
+      detections: "Erkennungen (Hinweis, Sprung zur Kamera, Ereignisliste; leer = alle)",
+      playback_badge: "Uhrzeit des Clips im Bild zeigen (Wiedergabe)",
+      ptz_speed: "PTZ-Geschwindigkeit 1–64 (leer = Standard der Integration)"
     }
   };
 
@@ -518,6 +525,9 @@
       playback: "Playback",
       settings: "Settings",
       paused: "Paused",
+      live_connecting: "Connecting …",
+      live_stalled: "Stalled",
+      live_reconnect: "Reconnect",
       sleeping: "Sleeping",
       start_live: "Start live",
       stop_live: "Stop live",
@@ -676,7 +686,8 @@
       play_fallback_low: "High resolution recording can’t be loaded – low resolution",
       play_failed_hint: "Recording can’t be loaded: the camera closed the connection. Please try again later",
       pip: "Picture in picture",
-      pip_failed: "Picture in picture is not available here"
+      pip_failed: "Picture in picture is not available here",
+      tl_all: "Whole day"
     },
     editor: {
       mode_entity: "Mode selector on top (e.g. an input_select for notifications)",
@@ -766,7 +777,10 @@
       talk_app: "Handset opens the Reolink app (e.g. battery camera on a hub)",
       grid_focus: "Grid: selected camera large",
       grid: "Show in grid view",
-      thumbnails: "Thumbnails in the event list"
+      thumbnails: "Thumbnails in the event list",
+      detections: "Detections (alert, jump to camera, event list; empty = all)",
+      playback_badge: "Show the clip time in the image (playback)",
+      ptz_speed: "PTZ speed 1–64 (empty = integration default)"
     }
   };
 
@@ -780,6 +794,9 @@
       playback: "Lecture",
       settings: "Réglages",
       paused: "En pause",
+      live_connecting: "Connexion …",
+      live_stalled: "Figé",
+      live_reconnect: "Reconnecter",
       sleeping: "En veille",
       start_live: "Démarrer le direct",
       stop_live: "Arrêter le direct",
@@ -938,7 +955,8 @@
       play_fallback_low: "Enregistrement haute résolution impossible à charger – basse résolution",
       play_failed_hint: "Enregistrement impossible à charger : la caméra a fermé la connexion. Réessayez plus tard",
       pip: "Image dans l’image",
-      pip_failed: "Image dans l’image indisponible ici"
+      pip_failed: "Image dans l’image indisponible ici",
+      tl_all: "Journée entière"
     },
     editor: {
       mode_entity: "Sélecteur de mode en haut (p. ex. un input_select pour les notifications)",
@@ -1028,15 +1046,287 @@
       talk_app: "Le combiné ouvre l’app Reolink (p. ex. caméra sur batterie au hub)",
       grid_focus: "Grille : caméra choisie en grand",
       grid: "Afficher dans la grille",
-      thumbnails: "Miniatures dans la liste des événements"
+      thumbnails: "Miniatures dans la liste des événements",
+      detections: "Détections (alerte, passage à la caméra, liste des événements ; vide = toutes)",
+      playback_badge: "Afficher l’heure du clip dans l’image (lecture)",
+      ptz_speed: "Vitesse PTZ 1–64 (vide = valeur par défaut de l’intégration)"
+    }
+  };
+
+  // src/translations/hr.json
+  var hr_default = {
+    card: {
+      play_res: "Rezolucija",
+      play_res_low: "Niska",
+      play_res_high: "Visoka",
+      live: "Uživo",
+      playback: "Reprodukcija",
+      settings: "Postavke",
+      paused: "Pauzirano",
+      live_connecting: "Povezivanje …",
+      live_stalled: "Zastoj",
+      live_reconnect: "Ponovno poveži",
+      sleeping: "Spava",
+      start_live: "Pokreni uživo",
+      stop_live: "Zaustavi uživo",
+      fullscreen: "Cijeli zaslon",
+      ring_title: "Netko zvoni",
+      answer: "Javi se",
+      decline: "Odbij",
+      ptz: "Zakretanje i nagib",
+      ptz_presets: "Pozicije",
+      zoom_in: "Povećaj",
+      zoom_out: "Smanji",
+      ptz_stop: "Stop",
+      ev_missing: "U ovo vrijeme nema snimke",
+      ev_wait: "Snimka se još sprema …",
+      sound_on: "Uključi zvuk",
+      sound_off: "Isključi zvuk",
+      no_audio: "Prijenos ove kamere nema zvuk",
+      talk: "Govori",
+      talk_app: "Govori (otvara Reolink aplikaciju)",
+      hang_up: "Prekini",
+      siren: "Sirena",
+      siren_confirm: "Uključiti sirenu na „{name}”?",
+      spotlight: "Reflektor",
+      record: "Snimaj",
+      snapshot: "Fotografija",
+      quality: "Kvaliteta",
+      q_fluent: "Niska",
+      q_balanced: "Srednja",
+      q_clear: "Najbolja",
+      q_tele: "Teleobjektiv",
+      dir_u: "gore",
+      dir_d: "dolje",
+      dir_l: "lijevo",
+      dir_r: "desno",
+      q_lens2: "Druga leća",
+      not_enabled: "nije uključeno – dodirni za pomoć",
+      q_off_hint: "Stream „{q}” kamere {name} isključen je u Home Assistantu (Reolink ga prema zadanim postavkama isključuje). Uključi ga u Postavke → Uređaji i usluge → Reolink → {name} → Entiteti.",
+      no_talk_url: "Za ovaj uređaj nije postavljena poveznica na Reolink aplikaciju (opcija „talk_url”).",
+      grid: "Sve kamere",
+      single: "Pojedinačni prikaz",
+      detected: "Otkriveno: {type} · {name}",
+      evt_person: "Osoba",
+      evt_vehicle: "Vozilo",
+      evt_animal: "Životinja",
+      evt_motion: "Pokret",
+      evt_other: "Snimka",
+      evt_doorbell: "Zvono",
+      evt_package: "Paket",
+      evt_face: "Lice",
+      evt_smart: "Pametni događaj",
+      evt_crying: "Plač",
+      all: "Sve",
+      today: "Danas",
+      yesterday: "Jučer",
+      loading: "Učitavanje snimaka …",
+      loading_day: "Učitavanje dana …",
+      no_rec: "Na SD kartici nema snimaka.",
+      no_filter: "Nema događaja za ovaj filtar.",
+      error: "Greška",
+      cam_not_found: "Kamera nije pronađena u izvoru medija",
+      play_error: "Snimku nije moguće učitati",
+      loading_clip: "Učitavam snimku …",
+      clip_too_big: "Snimka je prevelika za prethodno učitavanje – odaberi nisku rezoluciju",
+      hq_unsupported: "Ovaj preglednik ne može reproducirati visoku rezoluciju (H.265) – prikazuje se niska rezolucija",
+      speed: "Brzina",
+      next: "Sljedeći isječak",
+      download: "Preuzmi",
+      reset_zoom: "Poništi zumiranje",
+      preview_at: "Slika {time}",
+      bat_low: "Slaba baterija · {name} {v} %",
+      temp_high: "Baterija je pretopla · {name} {v} {u}",
+      temp_low: "Baterija je prehladna · {name} {v} {u}",
+      sd: "SD {v} % popunjeno",
+      scene_off: "Isključeno",
+      scene_disarm: "Deaktivirano",
+      scene_home: "Kod kuće",
+      scene_away: "Izvan kuće",
+      g_general: "Općenito",
+      g_detect: "Detekcija",
+      g_image: "Slika",
+      g_flood: "Reflektorsko svjetlo",
+      g_ptz: "PTZ i praćenje",
+      g_audio: "Zvuk i snimanje",
+      pir: "PIR detekcija",
+      rec: "Snimanje",
+      push: "Push obavijesti",
+      auto_track: "Automatsko praćenje",
+      track_method: "Način praćenja",
+      guard_return: "Povratak na početni položaj",
+      guard_time: "Povratak nakon (s)",
+      patrol: "Patrola",
+      pir_reduce: "Smanji lažne PIR alarme",
+      daynight: "Dan/noć",
+      ir: "Infracrveno noću",
+      status_led: "Statusna LED dioda",
+      prealarm: "Predalarm",
+      play_btn: "Reproduciraj",
+      restart: "Ponovno pokreni kameru",
+      restart_btn: "Ponovno pokreni",
+      cancel: "Odustani",
+      siren_btn: "Uključi",
+      restart_confirm: "Ponovno pokrenuti kameru „{name}”?",
+      pir_sens: "Osjetljivost PIR-a",
+      ai_person: "AI osjetljivost za osobe",
+      ai_vehicle: "AI osjetljivost za vozila",
+      ai_animal: "AI osjetljivost za životinje",
+      img_bright: "Svjetlina",
+      img_contrast: "Kontrast",
+      img_sat: "Zasićenost",
+      img_sharp: "Oštrina",
+      anti_flicker: "Smanjenje treperenja",
+      ir_bright: "Svjetlina infracrvenog svjetla",
+      fl_mode: "Način rada",
+      fl_bright: "Svjetlina pri uključivanju",
+      volume: "Glasnoća",
+      post_rec: "Naknadno snimanje",
+      rec_audio: "Snimaj zvuk",
+      siren_event: "Sirena pri događaju",
+      prealarm_event: "Predalarm pri događaju",
+      hub_ring_event: "Melodija huba pri događaju",
+      need_cameras: "Definiraj „cameras”",
+      need_prefix: "Svaka kamera treba „entity” (ili „prefix”)",
+      wifi: "Wi-Fi",
+      camera: "Kamera",
+      talking: "Razgovor",
+      talk_connecting: "Povezivanje …",
+      talk_failed: "Dvosmjerni zvuk nije uspio",
+      talk_na_feature: "Dvosmjerni zvuk nije dostupan – uključi „Two-way audio” u Home Assistantu pod Postavke → Sustav → Labs",
+      talk_na_https: "Dvosmjerni zvuk zahtijeva HTTPS – otvori Home Assistant preko https://",
+      talk_na_webrtc: "Dvosmjerni zvuk radi samo s WebRTC streamom",
+      talk_denied: "Nema pristupa mikrofonu – dopusti ga u pregledniku ili aplikaciji",
+      test_on: "Testna verzija {v} – dodirni za stabilnu verziju",
+      test_missing: "Testna datoteka nije pronađena – pokrenuta je stabilna verzija. Dodirni za završetak",
+      test_back: "Vratiti se na stabilnu verziju? Stranica će se ponovno učitati.",
+      test_back_btn: "Vrati se",
+      talk_na_nostream: "Dvosmjerni zvuk zahtijeva video stream – ova kamera u Home Assistantu daje samo statične slike",
+      events: "Događaji",
+      panel_hide: "Sakrij bočnu ploču",
+      panel_show: "Prikaži bočnu ploču",
+      back_live: "Natrag na prikaz uživo",
+      confirm_action: "Pokrenuti „{name}”?",
+      confirm_btn: "Pokreni",
+      sd_full: "SD kartica {name} gotovo puna ({v} %)",
+      hub: "Hub",
+      battery_history: "Povijest razine baterije",
+      lens_switch: "Druga leća",
+      ptt_hold: "Drži za razgovor",
+      ptt_speaking: "Govorim …",
+      no_date: "Nema datuma",
+      manual_record: "Ručno snimanje",
+      manual_rec_hint: "Ručno snimanje traje dok ga ne isključiš",
+      privacy: "Privatnost",
+      privacy_on: "Način privatnosti je uključen – kamera ne prikazuje sliku",
+      privacy_off: "Isključi",
+      privacy_waking: "Kamera se pokreće …",
+      play_fallback_low: "Snimka u visokoj rezoluciji ne može se učitati – prikazuje se niska rezolucija",
+      play_failed_hint: "Snimka se ne može učitati: kamera je prekinula vezu. Pokušaj ponovno kasnije",
+      pip: "Slika u slici",
+      pip_failed: "Slika u slici ovdje nije dostupna",
+      tl_all: "Cijeli dan"
+    },
+    editor: {
+      mode_entity: "Odabir načina na vrhu (npr. input_select za obavijesti)",
+      default_quality: "Početna kvaliteta",
+      live_timeout: "Ograničenje prijenosa uživo (sekunde, 0 = bez ograničenja)",
+      auto_live: "Automatski pokreni prijenos uživo",
+      auto_switch: "Prebaci na kameru pri detekciji",
+      alert_other_only: "Obavijest o detekciji samo za druge kamere",
+      autoplay_next: "Automatski reproduciraj sljedeći isječak",
+      battery_warning: "Upozorenje o bateriji na (%)",
+      temperature_warning: "Upozorenje o temperaturi na (°C)",
+      show_hub: "Prikaži način scene i SD karticu",
+      hub_prefix: "Prefiks huba",
+      language: "Jezik",
+      prefix: "Kamera",
+      doorbell: "Okidač zvona (neobavezno, npr. tipka ili senzor posjetitelja)",
+      doorbell_timeout: "Prikaži zvonjenje (sekunde)",
+      doorbell_sound: "Reproduciraj zvuk zvona",
+      name: "Prikazani naziv",
+      media_name: "Naziv u izvoru medija (za reprodukciju)",
+      lens: "Leća pri pokretanju",
+      lens_0: "Prva leća",
+      lens_1: "Druga leća (teleobjektiv)",
+      aspect_ratio: "Format slike",
+      ar_169: "16:9 (zadano)",
+      ar_auto: "Automatski (kao kamera)",
+      ar_43: "4:3",
+      cameras: "Kamere",
+      add: "Dodaj kameru",
+      remove: "Ukloni",
+      up: "Pomakni gore",
+      auto: "Automatski",
+      options: "Opcije",
+      audio: "Izlaz zvuka",
+      audio_auto: "Automatski (zvuk se uključuje čim počne prijenos uživo)",
+      audio_manual: "Ručno (tipkom zvučnika)",
+      layout: "Raspored (na širokoj kartici)",
+      layout_auto: "Automatski (bočna traka desno kad je dovoljno široko)",
+      layout_right: "Bočna traka desno",
+      layout_left: "Bočna traka lijevo",
+      layout_bottom: "Sve ispod",
+      playback: "Prikaži reprodukciju",
+      panel: "Bočna ploča pri pokretanju (široka kartica)",
+      panel_events: "Događaji",
+      panel_settings: "Postavke",
+      panel_none: "Skupljeno",
+      general: "Opće postavke kartice",
+      buttons: "Upravljačka ploča",
+      buttons_hint: "Prikaži ili sakrij tipke i rasporedi ih strelicama. Tipka se prikazuje samo ako kamera ima tu funkciju. Tipka za govor uvijek je u sredini: ono što je prije nje ide lijevo, a ono što je poslije ide desno.",
+      own_buttons: "Vlastita upravljačka ploča za ovu kameru",
+      add_button: "Prilagođena tipka (npr. svjetlo ili otvaranje vrata)",
+      custom_button: "prilagođena tipka",
+      down: "Pomakni dolje",
+      btn_entity: "Entitet",
+      btn_name: "Naziv (neobavezno)",
+      btn_icon: "Ikona (neobavezno)",
+      btn_service: "Usluga (neobavezno, npr. lock.open)",
+      btn_confirm: "Traži potvrdu",
+      grp_display: "Prikaz",
+      grp_scene: "Način scene i SD kartica",
+      grp_stream: "Streaming (uživo)",
+      grp_playback: "Reprodukcija",
+      grp_doorbell: "Zvono",
+      grp_warn: "Upozorenja",
+      show_scene: "Prikaži Reolink način scene (samo bez vlastitog odabira načina)",
+      show_sd: "Prikaži zauzeće SD kartice",
+      buttons_sub: "Tipke ispod slike",
+      zoom_grp: "Izrezivanje slike (zum)",
+      zoom: "Faktor zuma (1 = cijela slika)",
+      zoom_x: "Središte vodoravno",
+      zoom_y: "Središte okomito",
+      other_cam: "druga kamera (prikaz uživo i upravljačka ploča)",
+      show_camera_tabs: "Prikaži odabir kamere na vrhu",
+      show_live_playback: "Prikaži prekidač Uživo / Reprodukcija",
+      show_controls: "Prikaži upravljačku ploču ispod slike",
+      show_settings: "Prikaži postavke",
+      show_mode: "Prikaži red načina",
+      talk_prepare: "Pripremi dvosmjerni zvuk (brži početak, kanal za govor otvoren tijekom prikaza uživo)",
+      grid_columns: "Stupci u prikazu mreže",
+      start_view: "Početni prikaz",
+      start_single: "Jedna kamera",
+      start_grid: "Sve kamere (mreža)",
+      talk_mode: "Dvosmjerni zvuk",
+      talk_mode_ptt: "Drži za razgovor (push-to-talk)",
+      talk_mode_open: "Mikrofon uvijek otvoren (kao telefonski poziv)",
+      media_folder: "Mapa sa snimkama (neobavezno, npr. /media/kuna/front)",
+      talk_app: "Slušalica otvara Reolink aplikaciju (npr. kamera na baterije spojena na hub)",
+      grid_focus: "Mreža: odabrana kamera velika",
+      grid: "Prikaži u prikazu mreže",
+      thumbnails: "Sličice u popisu događaja",
+      detections: "Detekcije (obavijest, prelazak na kameru, popis događaja; prazno = sve)",
+      playback_badge: "Prikaži vrijeme isječka na slici (reprodukcija)",
+      ptz_speed: "Brzina PTZ 1–64 (prazno = zadano iz integracije)"
     }
   };
 
   // src/i18n.js
-  var ALL = { de: de_default, en: en_default, fr: fr_default };
+  var ALL = { de: de_default, en: en_default, fr: fr_default, hr: hr_default };
   var STR = Object.fromEntries(Object.entries(ALL).map(([l, t]) => [l, t.card]));
-  var LANGS = ["en", "de", "fr"];
-  var LOCALES = { de: "de-CH", fr: "fr-CH", en: void 0 };
+  var LANGS = ["en", "de", "fr", "hr"];
+  var LOCALES = { de: "de-CH", fr: "fr-CH", hr: "hr-HR", en: void 0 };
   var pickLang = (opt, hass) => {
     const l = String((opt && opt !== "auto" ? opt : hass && (hass.locale && hass.locale.language || hass.language)) || "en").toLowerCase();
     return LANGS.find((x) => l.startsWith(x)) || "en";
@@ -1055,6 +1345,7 @@
   var Q_ORDER = ["fluent", "balanced", "clear", "tele"];
   var Q_BASE = ["fluent", "balanced", "clear"];
   var Q_STORE = "reolink-app-card:quality";
+  var Q_CAM_STORE = "reolink-app-card:quality_cams";
   var PLAY_Q_STORE = "reolink-app-card:playback_quality";
   var PANEL_STORE = "reolink-app-card:panel";
   var Q_ALIAS = { sd: "fluent", low: "fluent", hd: "clear", high: "clear", medium: "balanced" };
@@ -1638,7 +1929,7 @@
         const entity = c.entity || (/^camera\./.test(String(c.prefix || "")) ? c.prefix : void 0);
         const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split(".").pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, "").replace(CAM_SUFFIX, "");
         const lens = c.lens != null && c.lens !== "" && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
+        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, ptz_speed: c.ptz_speed, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
       });
       this._idx = 0;
       this._mode = "live";
@@ -1649,6 +1940,13 @@
       } catch (_) {
       }
       this._quality = this._normQ(saved && Q[saved] ? saved : this._config.default_quality);
+      this._qCams = {};
+      try {
+        const m = JSON.parse(localStorage.getItem(Q_CAM_STORE) || "{}");
+        if (m && typeof m === "object") this._qCams = m;
+      } catch (_) {
+      }
+      this._qStart = this._quality;
       this._qOpen = false;
       let playQ = null;
       try {
@@ -1964,8 +2262,18 @@
       if (old.states === hass.states) return false;
       return this._watchIds().some((id) => old.states[id] !== hass.states[id]);
     },
+    /* Erkennungen, auf die die Karte reagiert (Option detections pro Kamera oder für die Karte, z. B. [person, vehicle]):
+       Hinweis, Markierung, Sprung zur Kamera und Ereignisliste. Ohne Option alle. 'smart' steht für Zonen und Linien. */
+    _detAllowed(cam) {
+      const c = cam || this._cam;
+      let v = c && c.detections !== void 0 ? c.detections : this._config.detections;
+      if (typeof v === "string") v = v.split(",");
+      if (!Array.isArray(v) || !v.length) return null;
+      return new Set(v.map((x) => String(x).trim().toLowerCase()).filter(Boolean));
+    },
     _det(cam) {
-      return DET.filter((k) => this._on(this._e(`det_${k}`, cam)));
+      const ok = this._detAllowed(cam);
+      return DET.filter((k) => (!ok || ok.has(k)) && this._on(this._e(`det_${k}`, cam)));
     },
     /* Smarte Erkennung mit Zonen und Linien (Grenzlinie, Eindringen, Herumlungern, vergessene/entfernte Gegenstände):
        alle Sensoren des Geräts, mit Namen ohne Gerätenamen, z. B. „Person-Grenzlinie Garten“ */
@@ -1993,6 +2301,8 @@
     },
     /* Gerade ausgelöste Zonen bzw. Linien */
     _zones(cam) {
+      const ok = this._detAllowed(cam);
+      if (ok && !ok.has("smart")) return [];
       return this._zoneSensors(cam).filter((z) => this._on(z.id));
     },
     /* Irgendeine Erkennung aktiv (Person, Fahrzeug, Tier, Bewegung oder Zone/Linie) */
@@ -2445,6 +2755,7 @@
     }
     return null;
   }
+  var STALL_MS = 6e3;
   var live_default = {
     /* ---------- Qualität ---------- */
     _normQ(q) {
@@ -2465,13 +2776,28 @@
     _qAvail() {
       return this._foreign() ? [] : Q_ORDER.filter((q) => this._st(this._qEntity(q)));
     },
+    /* Gewünschte Qualität der Kamera: ihre eigene Wahl auf diesem Gerät, sonst die zuletzt gewählte bzw. default_quality */
+    _qKey(cam = this._cam) {
+      return `${cam.entity || cam.prefix}|${cam.lens || 0}`;
+    },
+    _qWant(cam = this._cam) {
+      const own = cam && this._qCams && this._qCams[this._qKey(cam)];
+      return own && Q[own] ? own : this._qStart || "fluent";
+    },
+    /* Qualität der gewählten Kamera einstellen. Fehlt ihr die gewünschte Stufe, läuft vorübergehend die nächst
+       niedrigere (sonst die erste vorhandene) – die Wahl selbst bleibt gespeichert und gilt wieder, sobald es geht. */
     _ensureQ() {
       const a = this._qAvail();
-      if (a.length && !a.includes(this._quality)) {
-        this._quality = a[0];
-        return true;
+      if (!a.length) return false;
+      const want = this._qWant();
+      let q = want;
+      if (!a.includes(want)) {
+        const lower = a.filter((x) => x !== "tele" && Q_ORDER.indexOf(x) <= Q_ORDER.indexOf(want));
+        q = lower.length ? lower[lower.length - 1] : a[0];
       }
-      return false;
+      if (q === this._quality) return false;
+      this._quality = q;
+      return true;
     },
     _setQuality(q) {
       this._qOpen = false;
@@ -2482,8 +2808,11 @@
           else this._makePic();
         }
       }
+      this._qCams = { ...this._qCams || {}, [this._qKey()]: q };
+      if (q !== "tele") this._qStart = q;
       try {
-        localStorage.setItem(Q_STORE, q);
+        localStorage.setItem(Q_CAM_STORE, JSON.stringify(this._qCams));
+        if (q !== "tele") localStorage.setItem(Q_STORE, q);
       } catch (_) {
       }
       this._update();
@@ -2567,6 +2896,8 @@
       this._pics = [];
       this._micReset();
       this._streamType = null;
+      this._lvState = "connecting";
+      this._watchLive();
       if (!this._live) {
         host.innerHTML = "";
         this._renderGrid([]);
@@ -2638,8 +2969,16 @@
         const snap = this._snaps[i];
         cell.innerHTML = `<img class="prev${snap ? " ok" : ""}" alt="" ${snap ? `src="${esc(snap.url)}"` : ""}><div class="pic"></div>
         <span class="cpriv"><ha-icon icon="mdi:eye-off"></ha-icon>${esc(this._t("privacy"))}</span>
-        <span class="cl"><span class="dot"></span>${esc(c.name)}<span class="cb"></span></span>`;
-        if (liveEls[i]) cell.querySelector(".pic").appendChild(liveEls[i]);
+        <span class="cl"><span class="dot"></span>${esc(c.name)}<span class="cb"></span><span class="cst" hidden></span></span>`;
+        if (liveEls[i]) {
+          cell.querySelector(".pic").appendChild(liveEls[i]);
+          this._cellState(cell, "connecting");
+        }
+        cell.querySelector(".cst").onclick = (e) => {
+          if (cell.dataset.st !== "stalled") return;
+          e.stopPropagation();
+          this._reconnect(i);
+        };
         const pv = cell.querySelector(".prev");
         pv.addEventListener("load", () => this._natSize(i, pv.naturalWidth, pv.naturalHeight));
         cell.onclick = () => {
@@ -2749,8 +3088,78 @@
       this._makePic();
       this._update();
     },
+    /* ---------- Zustand des Livebilds (LIVE nur, wenn das Video wirklich läuft) ----------
+       'connecting': noch kein Bild; 'live': das Video läuft weiter; 'stalled': seit STALL_MS kein Fortschritt */
+    _liveState(el) {
+      if (!el) return "connecting";
+      if (el.tagName === "IMG") return el.naturalWidth > 0 ? "live" : "connecting";
+      const find = (sel) => el.shadowRoot && deepFind(el.shadowRoot, sel) || deepFind(el, sel);
+      const s = el.tagName === "HA-CAMERA-STREAM" ? el : find("ha-camera-stream");
+      const v = s && "videoElement" in s && s.videoElement || find("video");
+      if (!v) {
+        const img = find("img");
+        return img && img.naturalWidth > 0 ? "live" : "connecting";
+      }
+      this._prog = this._prog || /* @__PURE__ */ new WeakMap();
+      const now = Date.now(), ct = v.currentTime;
+      let p = this._prog.get(el);
+      if (!p || p.v !== v) {
+        p = { v, ct, at: 0 };
+        this._prog.set(el, p);
+        return "connecting";
+      }
+      if (ct !== p.ct && v.readyState >= 2) {
+        p.ct = ct;
+        p.at = now;
+        return "live";
+      }
+      if (!p.at) return "connecting";
+      return now - p.at > STALL_MS ? "stalled" : "live";
+    },
+    /* Jede Sekunde prüfen; geändert wird nur, was sich ändert (Abzeichen bzw. Hinweis in der Rasterkachel) */
+    _watchLive() {
+      clearInterval(this._healthT);
+      if (!this._live) return;
+      this._healthT = setInterval(() => this._checkLive(), 1e3);
+    },
+    _checkLive() {
+      if (!this._live || !this.$) return;
+      if (this._grid) {
+        this.$("grid").querySelectorAll(".cell").forEach((cell) => {
+          const i = +cell.dataset.i, st2 = this._pics[i] ? this._liveState(this._pics[i]) : null;
+          this._cellState(cell, st2);
+        });
+        return;
+      }
+      const st = this._liveState(this._pics[0]);
+      if (st !== this._lvState) {
+        this._lvState = st;
+        this._update();
+      }
+    },
+    _cellState(cell, st) {
+      if (cell.dataset.st === (st || "")) return;
+      cell.dataset.st = st || "";
+      const box = cell.querySelector(".cst");
+      if (!box) return;
+      box.hidden = !st || st === "live";
+      box.innerHTML = st === "stalled" ? `<ha-icon icon="mdi:refresh"></ha-icon>${esc(this._t("live_stalled"))}` : st === "connecting" ? esc(this._t("live_connecting")) : "";
+      box.title = st === "stalled" ? this._t("live_reconnect") : "";
+      box.classList.toggle("act", st === "stalled");
+    },
+    /* Stehengebliebenes Livebild neu verbinden (Abzeichen bzw. Hinweis in der Kachel antippen) */
+    _reconnect(i) {
+      if (!this._live) return;
+      if (this._grid) {
+        const cell = this.$("grid").querySelector(`.cell[data-i="${i}"]`);
+        if (cell) this._cellState(cell, "connecting");
+        this._swapCell(i);
+      } else this._makePic();
+      this._update();
+    },
     _stopLive(silent) {
       clearInterval(this._tick);
+      clearInterval(this._healthT);
       if (!this._live) return;
       this._live = false;
       this._makePic();
@@ -3069,6 +3478,9 @@
   }
 
   // src/card/playback.js
+  var TL_DAY = 86400;
+  var TL_MIN = 300;
+  var TL_STEPS = [21600, 10800, 7200, 3600, 1800, 900, 600, 300, 120, 60];
   var PRELOAD_MAX = 150 * 1024 * 1024;
   var playback_default = {
     /* Passende Aufnahme zum Zeitpunkt der Meldung suchen und abspielen */
@@ -3436,7 +3848,9 @@
       };
     },
     get _visibleFiles() {
-      return Array.isArray(this._files) ? this._files.filter((f) => this._filter === "all" || f.types.includes(this._filter)) : [];
+      if (!Array.isArray(this._files)) return [];
+      const ok = this._detAllowed();
+      return this._files.filter((f) => (!ok || f.type === "other" || f.types.some((t) => ok.has(t))) && (this._filter === "all" || f.types.includes(this._filter)));
     },
     _observeThumbnails() {
       const images = this.$("list").querySelectorAll("img[data-thumbnail]");
@@ -3584,7 +3998,7 @@
       }
       this._update();
     },
-    /* Laufende Stelle auf der Zeitleiste */
+    /* Laufende Stelle auf der Zeitleiste; ist sie im gezoomten Ausschnitt nicht zu sehen, rückt der Ausschnitt nach */
     _updatePlayhead() {
       const ph = this.$ && this.$("ph");
       if (!ph) return;
@@ -3593,8 +4007,163 @@
         ph.style.display = "none";
         return;
       }
+      const at = f.start + (v && v.currentTime || 0), tv = this._tlv();
+      if (tv.span < TL_DAY && at >= 0 && at <= TL_DAY && (at < tv.t0 || at > tv.t0 + tv.span)) {
+        tv.t0 = this._tlClamp(at - tv.span * 0.1, tv.span);
+        this._drawTimeline();
+        return;
+      }
       ph.style.display = "";
-      ph.style.left = `${((f.start + (v && v.currentTime || 0)) / 864).toFixed(3)}%`;
+      ph.style.left = `${((at - tv.t0) / tv.span * 100).toFixed(3)}%`;
+    },
+    /* ---------- Zoombare Zeitleiste ----------
+       Mausrad oder zwei Finger zoomen zwischen Tag, Stunden und Minuten (bis 5 Minuten), Ziehen verschiebt den
+       Ausschnitt, Tippen spielt den Clip an dieser Stelle. Der Ausschnitt gilt für den gewählten Tag der Kamera. */
+    _tlv() {
+      const key = `${this._idx}|${this._dayIdx}`;
+      if (!this._tlView || this._tlView.key !== key) this._tlView = { key, t0: 0, span: TL_DAY };
+      return this._tlView;
+    },
+    _tlClamp(t0, span) {
+      return Math.min(TL_DAY - span, Math.max(0, t0));
+    },
+    /* Ausschnitt zoomen (factor < 1 vergrössert) um die Stelle frac (0–1) der Leiste */
+    _tlZoom(factor, frac) {
+      const tv = this._tlv();
+      const at = tv.t0 + frac * tv.span;
+      const span = Math.min(TL_DAY, Math.max(TL_MIN, tv.span * factor));
+      if (span === tv.span) return false;
+      tv.span = span;
+      tv.t0 = this._tlClamp(at - frac * span, span);
+      this._drawTimeline();
+      return true;
+    },
+    _tlReset() {
+      const tv = this._tlv();
+      tv.t0 = 0;
+      tv.span = TL_DAY;
+      this._drawTimeline();
+    },
+    _drawTimeline() {
+      const bar = this.$ && this.$("tlbar");
+      if (!bar) return;
+      const files = this._tlFiles || [], tv = this._tlv();
+      const cur = this._playing && this._playing.node.media_content_id;
+      bar.innerHTML = files.map((f, i) => {
+        if (f.start + Math.max(f.dur, 1) < tv.t0 || f.start > tv.t0 + tv.span) return "";
+        const l = ((f.start - tv.t0) / tv.span * 100).toFixed(3);
+        const w = Math.max(0.35, f.dur / tv.span * 100).toFixed(3);
+        return `<i data-i="${i}" class="${f.node.media_content_id === cur ? "cur" : ""}" style="left:${l}%;width:${w}%;background:${EVT[f.type].color}"></i>`;
+      }).join("") + '<b class="ph" id="ph"></b>';
+      bar.classList.toggle("zoomed", tv.span < TL_DAY);
+      if (this.$("tl")) this.$("tl").classList.toggle("zoomed", tv.span < TL_DAY);
+      const reset = this.$("tlreset");
+      if (reset) {
+        reset.hidden = tv.span >= TL_DAY;
+        reset.title = this._t("tl_all");
+      }
+      this._drawTicks();
+      this._bindTimeline(bar);
+      this._updatePlayhead();
+    },
+    /* Beschriftung: ganze Tage wie bisher 0 6 12 18 24, gezoomt Stunden oder Minuten */
+    _drawTicks() {
+      const box = this.$("tlh");
+      if (!box) return;
+      const tv = this._tlv();
+      const step = TL_STEPS.find((s) => tv.span / s >= 3) || TL_STEPS[TL_STEPS.length - 1];
+      const lbl = (t) => {
+        const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60);
+        return step >= 3600 && tv.span >= 6 * 3600 ? String(h) : `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+      };
+      let html = "";
+      for (let t = Math.ceil(tv.t0 / step) * step; t <= tv.t0 + tv.span + 0.5; t += step) {
+        const pct = (t - tv.t0) / tv.span * 100;
+        const cls = pct < 4 ? "first" : pct > 96 ? "last" : "";
+        html += `<span class="${cls}" style="left:${pct.toFixed(3)}%">${lbl(t)}</span>`;
+      }
+      box.innerHTML = html;
+    },
+    /* Zeiger und Mausrad auf der Zeitleiste (einmal pro Leiste) */
+    _bindTimeline(bar) {
+      if (bar._racTl) return;
+      bar._racTl = true;
+      const frac = (x) => {
+        const r = bar.getBoundingClientRect();
+        return r.width ? Math.min(1, Math.max(0, (x - r.left) / r.width)) : 0;
+      };
+      bar.addEventListener("wheel", (e) => {
+        const tv = this._tlv();
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+          if (tv.span >= TL_DAY) return;
+          e.preventDefault();
+          tv.t0 = this._tlClamp(tv.t0 + e.deltaX / (bar.getBoundingClientRect().width || 1) * tv.span, tv.span);
+          this._drawTimeline();
+          return;
+        }
+        if (e.deltaY > 0 && tv.span >= TL_DAY) return;
+        e.preventDefault();
+        const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+        this._tlZoom(Math.exp(e.deltaY * unit * 25e-4), frac(e.clientX));
+      }, { passive: false });
+      const pts = /* @__PURE__ */ new Map();
+      let down = null, pinch = null;
+      bar.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        pts.set(e.pointerId, e.clientX);
+        try {
+          bar.setPointerCapture(e.pointerId);
+        } catch (_) {
+        }
+        const tv = this._tlv();
+        if (pts.size === 1) down = { x: e.clientX, i: e.target && e.target.dataset ? e.target.dataset.i : void 0, t0: tv.t0, moved: false };
+        if (pts.size === 2) {
+          const [a, b] = [...pts.values()];
+          pinch = { dist: Math.max(10, Math.abs(a - b)), span: tv.span, at: tv.t0 + frac((a + b) / 2) * tv.span };
+          if (down) down.moved = true;
+        }
+      });
+      bar.addEventListener("pointermove", (e) => {
+        if (!pts.has(e.pointerId)) return;
+        pts.set(e.pointerId, e.clientX);
+        const tv = this._tlv();
+        if (pts.size >= 2 && pinch) {
+          const [a, b] = [...pts.values()];
+          const span = Math.min(TL_DAY, Math.max(TL_MIN, pinch.span * (pinch.dist / Math.max(10, Math.abs(a - b)))));
+          tv.span = span;
+          tv.t0 = this._tlClamp(pinch.at - frac((a + b) / 2) * span, span);
+          this._drawTimeline();
+          return;
+        }
+        if (!down) return;
+        const dx = e.clientX - down.x;
+        if (!down.moved && Math.abs(dx) > 6) down.moved = true;
+        if (down.moved && tv.span < TL_DAY) {
+          tv.t0 = this._tlClamp(down.t0 - dx / (bar.getBoundingClientRect().width || 1) * tv.span, tv.span);
+          this._drawTimeline();
+        }
+      });
+      const end = (e) => {
+        if (!pts.has(e.pointerId)) return;
+        pts.delete(e.pointerId);
+        if (pts.size < 2) pinch = null;
+        if (pts.size) return;
+        const d = down;
+        down = null;
+        if (!d || d.moved || e.type !== "pointerup") return;
+        const files = this._tlFiles || [];
+        if (d.i !== void 0 && files[+d.i]) {
+          this._play(files[+d.i]);
+          return;
+        }
+        const tv = this._tlv();
+        const t = tv.t0 + frac(e.clientX) * tv.span;
+        const byTime = [...files].sort((a, b) => a.start - b.start);
+        const f = byTime.find((x) => x.start + x.dur >= t) || byTime[byTime.length - 1];
+        if (f) this._play(f);
+      };
+      bar.addEventListener("pointerup", end);
+      bar.addEventListener("pointercancel", end);
     },
     /* Zeitlich späterer Clip (die Liste ist absteigend sortiert, „nächster Clip“ ist der ältere) */
     _playNewer() {
@@ -3724,7 +4293,9 @@
     _renderFilters() {
       const box = this.$("filters");
       const seen = new Set(Array.isArray(this._files) ? this._files.flatMap((f) => f.types) : []);
-      const keys = ["all", ...EVT_ORDER.filter((k) => k !== "other" && (DET.includes(k) || seen.has(k) || this._filter === k))];
+      const ok = this._detAllowed();
+      if (ok && this._filter !== "all" && !ok.has(this._filter)) this._filter = "all";
+      const keys = ["all", ...EVT_ORDER.filter((k) => k !== "other" && (!ok || ok.has(k)) && (DET.includes(k) || seen.has(k) || this._filter === k))];
       const sig = `${keys.join()}|${this._lang}`;
       if (box.dataset.sig === sig) return;
       box.dataset.sig = sig;
@@ -3786,6 +4357,7 @@
       const list = $("list"), bar = $("tlbar");
       const msg = (t) => {
         this._clearThumbnails();
+        this._tlFiles = [];
         list.dataset.sig = "";
         bar.dataset.sig = "";
         list.innerHTML = `<div class="msg">${t}</div>`;
@@ -3803,25 +4375,8 @@
       const timelineSig = `${sig}|${cur || ""}`;
       if (bar.dataset.sig === timelineSig) return;
       bar.dataset.sig = timelineSig;
-      bar.innerHTML = files.map((f, i) => {
-        const l = (f.start / 864).toFixed(3);
-        const w = Math.max(0.35, f.dur / 864).toFixed(3);
-        return `<i data-i="${i}" class="${f.node.media_content_id === cur ? "cur" : ""}" style="left:${l}%;width:${w}%;background:${EVT[f.type].color}"></i>`;
-      }).join("") + '<b class="ph" id="ph"></b>';
-      bar.querySelectorAll("i").forEach((el) => {
-        el.onclick = (e) => {
-          e.stopPropagation();
-          this._play(files[+el.dataset.i]);
-        };
-      });
-      bar.onclick = (e) => {
-        const r2 = bar.getBoundingClientRect();
-        const t = (e.clientX - r2.left) / r2.width * 86400;
-        const byTime = [...files].sort((a, b) => a.start - b.start);
-        const f = byTime.find((x) => x.start + x.dur >= t) || byTime[byTime.length - 1];
-        if (f) this._play(f);
-      };
-      this._updatePlayhead();
+      this._tlFiles = files;
+      this._drawTimeline();
       if (list.dataset.sig === sig) {
         const previous = list.querySelector(".item.sel");
         previous?.classList.remove("sel");
@@ -3871,6 +4426,20 @@
     _press(id) {
       if (this._st(id)) this._call("button", "press", id);
     },
+    /* Geschwindigkeit (1–64) aus ptz_speed der Kamera oder der Karte; ohne Angabe die der Integration */
+    _ptzSpeed(cam = this._cam) {
+      const v = cam && cam.ptz_speed !== void 0 && cam.ptz_speed !== "" ? cam.ptz_speed : this._config.ptz_speed;
+      const n = Math.round(+v);
+      return n >= 1 ? Math.min(64, n) : null;
+    },
+    /* Bewegen: mit Geschwindigkeit über reolink.ptz_move, sofern der Knopf es unterstützt (Merkmal 2), sonst Knopfdruck */
+    _ptzMove(id) {
+      const s = this._st(id);
+      if (!s) return;
+      const speed = this._ptzSpeed();
+      if (speed && (s.attributes || {}).supported_features & 2) this._call("reolink", "ptz_move", id, { speed });
+      else this._press(id);
+    },
     /* Gedrückt halten bewegt, Loslassen stoppt (mindestens 250 ms, damit ein kurzer Tipp sichtbar etwas bewegt) */
     _bindHold(btn, key) {
       let since = 0, active = false;
@@ -3888,7 +4457,7 @@
           btn.setPointerCapture(e.pointerId);
         } catch (_) {
         }
-        this._press(this._e(key));
+        this._ptzMove(this._e(key));
       });
       ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => btn.addEventListener(t, stop));
       btn.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -4031,6 +4600,11 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
 .toast.wrap { white-space: normal; width: max-content; max-width: calc(100% - 32px); text-align: left; line-height: 1.3; }
 .toast ha-icon { --mdc-icon-size: 18px; }
+#badge.act, .cell .cst.act { cursor: pointer; background: rgba(255,149,0,.85); }
+.cell .cst { margin-left: 2px; display: inline-flex; align-items: center; gap: 3px; font-weight: 500; opacity: .9; }
+.cell .cst.act { margin-left: 4px; padding: 0 6px; border-radius: 8px; opacity: 1; }
+.cell .cst[hidden] { display: none; }
+.cell .cst ha-icon { --mdc-icon-size: 12px; }
 .rec { width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { opacity: .3; } }
 .preload { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 14px; background: rgba(0,0,0,.55); color: #fff; font-size: 13px; font-weight: 600; backdrop-filter: blur(4px); z-index: 3; pointer-events: none; }
@@ -4164,11 +4738,19 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .pq button.sel { background: var(--rb); color: var(--ra); opacity: 1; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
 .tl { padding: 12px 12px 2px; }
 .tlbar { position: relative; height: 22px; border-radius: 6px; background: var(--secondary-background-color); overflow: hidden; }
-.tlbar { cursor: pointer; }
+.tlbar { cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.tlbar.zoomed { cursor: grab; }
+.tl { position: relative; }
+.tlreset { position: absolute; right: 12px; bottom: 0; width: 30px; height: 18px; display: grid; place-items: center; border-radius: 6px; background: var(--secondary-background-color); color: var(--primary-text-color); }
+.tlreset[hidden] { display: none; }
+.tlreset ha-icon { --mdc-icon-size: 14px; }
 .tlbar i { position: absolute; top: 3px; bottom: 3px; min-width: 3px; border-radius: 2px; cursor: pointer; }
 .tlbar i.cur { top: 0; bottom: 0; box-shadow: 0 0 0 2px var(--primary-text-color); }
 .tlbar .ph { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--primary-text-color); pointer-events: none; }
-.tlh { display: flex; justify-content: space-between; font-size: 10px; color: var(--secondary-text-color); padding-top: 2px; }
+.tlh { position: relative; height: 14px; margin-top: 2px; font-size: 10px; color: var(--secondary-text-color); }
+.tl.zoomed .tlh { height: 18px; margin-top: 3px; margin-right: 38px; line-height: 18px; }
+.tlh span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tlh span.first { transform: none; } .tlh span.last { transform: translateX(-100%); }
 .list { padding: 4px 6px 0; max-height: 420px; overflow-y: auto; }
 .item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 6px; border-radius: 10px; text-align: left; }
 .item.sel { background: var(--secondary-background-color); }
@@ -4239,9 +4821,10 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
 `;
 
   // src/version.js
-  var RAC_VERSION = "0.4.2";
+  var RAC_VERSION = "0.4.3";
 
   // src/card/render.js
+  var SIREN_HOLD = 5 * 60 * 1e3;
   var render_default = {
     /* ---------- Aufbau ---------- */
     _build() {
@@ -4312,7 +4895,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           <div class="days" id="days"></div>
           <div class="pqrow" id="pqrow"><span id="pq-l"></span><div class="pq" id="pq"><button data-q="low"></button><button data-q="high"></button><button data-q="tele"></button></div></div>
           <div class="filters" id="filters"></div>
-          <div class="tl"><div class="tlbar" id="tlbar"></div><div class="tlh"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>
+          <div class="tl" id="tl"><div class="tlbar" id="tlbar"></div><div class="tlh" id="tlh"></div><button class="tlreset" id="tlreset" hidden><ha-icon icon="mdi:arrow-expand-horizontal"></ha-icon></button></div>
           <div class="list" id="list"></div>
         </div>
       </ha-card>`;
@@ -4368,6 +4951,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("speed").onclick = () => this._cycleSpeed();
       $("next").onclick = () => this._playNext();
       $("dl").onclick = () => this._download();
+      $("tlreset").onclick = () => this._tlReset();
       $("unzoom").onclick = () => this._unzoom();
       $("lens").onclick = () => this._toggleLens();
       $("pip").onclick = () => this._pip();
@@ -4408,6 +4992,9 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("prev").onload = () => {
         $("prev").classList.add("ok");
       };
+      $("badge").onclick = () => {
+        if (this._live && !this._grid && !this._playing && this._lvState === "stalled") this._reconnect(this._idx);
+      };
       $("prev").onerror = () => {
         $("prev").classList.remove("ok");
       };
@@ -4435,6 +5022,28 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
     _btnList(cam = this._cam) {
       const own = Array.isArray(cam.buttons) ? cam.buttons : Array.isArray(this._config.buttons) ? this._config.buttons : null;
       return { list: own || BTN_DEFAULT, custom: !!own };
+    },
+    /* Sirene: Reolink meldet keinen Zustand (immer „unknown“). Dann merkt sich die Karte das Einschalten selbst,
+       damit der Knopf rot bleibt und ein zweiter Tipp ohne Rückfrage ausschaltet. Nach 5 Minuten verfällt die Markierung;
+       ein echter Zustand (on/off) hat immer Vorrang. */
+    _sirenOn(id) {
+      const s = this._st(id);
+      if (s && (s.state === "on" || s.state === "off")) return s.state === "on";
+      const t = this._sirenAt && this._sirenAt[id];
+      return !!t && Date.now() - t < SIREN_HOLD;
+    },
+    _sirenMark(id, on) {
+      this._sirenAt = this._sirenAt || {};
+      this._sirenT = this._sirenT || {};
+      clearTimeout(this._sirenT[id]);
+      if (on) {
+        this._sirenAt[id] = Date.now();
+        this._sirenT[id] = setTimeout(() => {
+          delete this._sirenAt[id];
+          if (this.isConnected) this._update();
+        }, SIREN_HOLD);
+      } else delete this._sirenAt[id];
+      this._update();
     },
     _controls() {
       const c = this._cam, siren = this._e("siren"), light = this._e("light"), mrec = this._e("manual_rec"), privacy = this._e("privacy");
@@ -4469,9 +5078,17 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         siren: () => this._st(siren) && {
           icon: "mdi:alarm-light-outline",
           label: this._t("siren"),
-          on: this._on(siren),
+          on: this._sirenOn(siren),
           warn: true,
-          run: async () => this._on(siren) ? this._call("siren", "turn_off", siren) : await this._ask(this._t("siren_confirm", { name: c.name }), this._t("siren_btn"), true) && this._call("siren", "turn_on", siren)
+          run: async () => {
+            if (this._sirenOn(siren)) {
+              this._sirenMark(siren, false);
+              return this._call("siren", "turn_off", siren);
+            }
+            if (!await this._ask(this._t("siren_confirm", { name: c.name }), this._t("siren_btn"), true)) return;
+            this._sirenMark(siren, true);
+            return this._call("siren", "turn_on", siren);
+          }
         },
         light: () => this._st(light) && { icon: "mdi:flashlight", label: this._t("spotlight"), on: this._on(light), run: () => this._call("light", "toggle", light) },
         // Manuelle Aufnahme: läuft, bis man sie wieder ausschaltet (unabhängig von den Auslösern der Kamera)
@@ -4696,7 +5313,11 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       if (this._snaps[this._idx] && $("prev").getAttribute("src") !== this._snaps[this._idx].url) $("prev").src = this._snaps[this._idx].url;
       const snap = this._snaps[this._idx];
       const tm = snap ? snap.time.toLocaleTimeString(LOCALES[this._lang], { hour: "2-digit", minute: "2-digit" }) : "";
-      $("badge").innerHTML = playing ? `<ha-icon icon="mdi:history"></ha-icon>${esc(this._playing.time)}` : this._live ? '<i class="rec"></i>LIVE' : !this._grid && this._privacy() ? `<ha-icon icon="mdi:eye-off"></ha-icon>${this._t("privacy")}` : this._on(this._e("sleep")) ? `<ha-icon icon="mdi:sleep"></ha-icon>${this._t("sleeping")}${tm ? " · " + tm : ""}` : `${this._t("paused")}${tm ? " · " + this._t("preview_at", { time: tm }) : ""}`;
+      const pb = this._cam.playback_badge !== void 0 ? this._cam.playback_badge : this._config.playback_badge;
+      $("badge").innerHTML = playing ? pb === false ? "" : `<ha-icon icon="mdi:history"></ha-icon>${esc(this._playing.time)}` : this._live ? this._grid || this._lvState === "live" ? '<i class="rec"></i>LIVE' : this._lvState === "stalled" ? `<ha-icon icon="mdi:refresh"></ha-icon>${esc(this._t("live_stalled"))}` : esc(this._t("live_connecting")) : !this._grid && this._privacy() ? `<ha-icon icon="mdi:eye-off"></ha-icon>${this._t("privacy")}` : this._on(this._e("sleep")) ? `<ha-icon icon="mdi:sleep"></ha-icon>${this._t("sleeping")}${tm ? " · " + tm : ""}` : `${this._t("paused")}${tm ? " · " + this._t("preview_at", { time: tm }) : ""}`;
+      const stalled = this._live && !this._grid && !playing && this._lvState === "stalled";
+      $("badge").classList.toggle("act", stalled);
+      $("badge").title = stalled ? this._t("live_reconnect") : "";
       let stat = "";
       if (!this._grid) {
         const w = this._num(this._e("wifi"));
@@ -5127,6 +5748,10 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       if (!this._config || !this._hass) return;
       if (!this.shadowRoot) this.attachShadow({ mode: "open" });
       const L = this._l;
+      const T0 = STR[this._lang] || STR.en;
+      const detOpts = EVT_ORDER.filter((k) => k !== "other").map((k) => ({ value: k, label: T0[`evt_${k}`] || k }));
+      const detField = { name: "detections", selector: { select: { multiple: true, mode: "list", options: detOpts } } };
+      const ptzField = { name: "ptz_speed", selector: { number: { min: 1, max: 64, step: 1, mode: "box" } } };
       const detected = detectCameras(this._hass);
       const camOpts = detected.map((c) => ({ value: c.prefix, label: detected.filter((d) => d.name === c.name).length > 1 ? `${c.name} (${c.prefix})` : c.name }));
       const others = otherCameras(this._hass);
@@ -5142,7 +5767,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             { name: "start_view", selector: { select: { mode: "dropdown", options: [{ value: "single", label: L.start_single }, { value: "grid", label: L.start_grid }] } } },
             { name: "grid_columns", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: L.auto }, ...["1", "2", "3", "4"].map((v) => ({ value: v, label: v }))] } } }
           ] },
-          { name: "language", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: L.auto }, { value: "en", label: "English" }, { value: "de", label: "Deutsch" }, { value: "fr", label: "Français" }] } } },
+          { name: "language", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: L.auto }, { value: "en", label: "English" }, { value: "de", label: "Deutsch" }, { value: "fr", label: "Français" }, { value: "hr", label: "Hrvatski" }] } } },
           { type: "grid", name: "", schema: [
             { name: "show_camera_tabs", selector: { boolean: {} } },
             { name: "show_live_playback", selector: { boolean: {} } },
@@ -5171,12 +5796,15 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             { name: "auto_live", selector: { boolean: {} } },
             { name: "auto_switch", selector: { boolean: {} } },
             { name: "alert_other_only", selector: { boolean: {} } }
-          ] }
+          ] },
+          detField,
+          ptzField
         ]),
         group("grp_playback", "mdi:play-box-multiple-outline", [
           { type: "grid", name: "", schema: [
             { name: "playback", selector: { boolean: {} } },
-            { name: "autoplay_next", selector: { boolean: {} } }
+            { name: "autoplay_next", selector: { boolean: {} } },
+            { name: "playback_badge", selector: { boolean: {} } }
           ] }
         ]),
         group("grp_doorbell", "mdi:doorbell-video", [
@@ -5203,6 +5831,9 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         { name: "live_timeout", selector: { number: { min: 0, max: 3600, step: 30, mode: "box", unit_of_measurement: "s" } } },
         // Bildformat: 16:9 (Standard), aus dem Bild der Kamera oder 4:3
         { name: "aspect_ratio", selector: { select: { mode: "dropdown", options: [{ value: "16:9", label: L.ar_169 }, { value: "auto", label: L.ar_auto }, { value: "4:3", label: L.ar_43 }] } } },
+        { name: "playback_badge", selector: { boolean: {} } },
+        detField,
+        ptzField,
         // Voreingestellter Bildausschnitt, z. B. bei Fischaugen-Objektiven
         { type: "expandable", name: "zoom_grp", flatten: true, title: L.zoom_grp, icon: "mdi:magnify-plus-outline", schema: [
           { name: "zoom", selector: { number: { min: 1, max: 4, step: 0.1, mode: "slider" } } },
@@ -5212,7 +5843,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           ] }
         ] }
       ];
-      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, thumbnails: true, layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
+      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, thumbnails: true, playback_badge: true, detections: [], ptz_speed: void 0, layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
       const lensField = { name: "lens", selector: { select: { mode: "dropdown", options: [{ value: "0", label: L.lens_0 }, { value: "1", label: L.lens_1 }] } } };
       const effLens = (c) => c.lens != null && c.lens !== "" ? +c.lens || 0 : lensOf(c.entity);
       const withLens = (c) => ({ ...c, lens: String(effLens(c)) });
@@ -5250,6 +5881,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       <div class="cb"><p class="hint">${L.buttons_hint}</p><div id="btns"></div></div></div>`;
       const label = (s) => L[s.name] || s.name;
       const cams = this.shadowRoot.getElementById("cams");
+      this._camRefresh = [];
       this._config.cameras.forEach((cam, i) => {
         const box = document.createElement("div");
         box.className = `cam${this._openCams.has(i) ? " open" : ""}`;
@@ -5260,9 +5892,20 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         const form = document.createElement("ha-form");
         form.hass = this._hass;
         form.schema = two ? [camSchema[0], camSchema[1], lensField, ...camSchema.slice(2)] : camSchema;
-        const shown = (c) => ({ ...c, grid: c.grid !== false, aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || "16:9" });
+        const cardBadge = () => this._config.playback_badge !== false;
+        const shown = (c) => ({
+          ...c,
+          grid: c.grid !== false,
+          aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || "16:9",
+          playback_badge: c.playback_badge !== void 0 ? c.playback_badge !== false : cardBadge(),
+          detections: c.detections || this._config.detections || []
+        });
         form.data = shown(two ? withLens(cam) : cam);
         form.computeLabel = label;
+        this._camRefresh.push(() => {
+          const cc = this._config.cameras[i];
+          if (cc) form.data = shown(two ? withLens(cc) : cc);
+        });
         form.addEventListener("value-changed", (e) => {
           const v = { ...e.detail.value };
           const hit = detected.find((d) => d.prefix === v.prefix);
@@ -5289,6 +5932,9 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           });
           if (v.grid !== false) delete v.grid;
           if (v.aspect_ratio === "16:9" && !this._config.aspect_ratio) delete v.aspect_ratio;
+          if (v.playback_badge === cardBadge()) delete v.playback_badge;
+          const sameDet = (a, b) => (a || []).slice().sort().join() === (b || []).slice().sort().join();
+          if (!Array.isArray(v.detections) || !v.detections.length || sameDet(v.detections, this._config.detections)) delete v.detections;
           if (!(+v.zoom > 1)) {
             delete v.zoom;
             delete v.zoom_x;
@@ -5379,12 +6025,13 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         const v = e.detail.value, cfg = { ...this._config };
         delete cfg.show_hub;
         Object.keys(defaults).forEach((k) => {
-          if (v[k] === void 0 || v[k] === null || v[k] === defOf(k)) delete cfg[k];
+          if (v[k] === void 0 || v[k] === null || v[k] === "" || v[k] === defOf(k) || Array.isArray(v[k]) && !v[k].length) delete cfg[k];
           else cfg[k] = v[k];
         });
         if (cfg.grid_columns !== void 0) cfg.grid_columns = +cfg.grid_columns;
         gen.data = { ...v };
         this._changed(cfg);
+        this._camRefresh.forEach((f) => f());
       });
       this.shadowRoot.getElementById("gen").appendChild(gen);
       this.shadowRoot.getElementById("btnhead").onclick = () => {

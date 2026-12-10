@@ -7,6 +7,9 @@
     "playback": "Wiedergabe",
     "settings": "Einstellungen",
     "paused": "Pausiert",
+    "live_connecting": "Verbinde …",
+    "live_stalled": "Stockt",
+    "live_reconnect": "Neu verbinden",
     "sleeping": "Schlafmodus",
     "start_live": "Live starten",
     "stop_live": "Live beenden",
@@ -165,7 +168,8 @@
     "play_fallback_low": "Aufnahme in hoher Auflösung lässt sich nicht laden – niedrige Auflösung",
     "play_failed_hint": "Aufnahme lässt sich nicht laden: Die Kamera hat die Verbindung beendet. Bitte später nochmals versuchen",
     "pip": "Bild im Bild",
-    "pip_failed": "Bild im Bild geht hier nicht"
+    "pip_failed": "Bild im Bild geht hier nicht",
+    "tl_all": "Ganzer Tag"
   },
   "editor": {
     "mode_entity": "Modus-Auswahl oben (z. B. input_select für Benachrichtigungen)",
@@ -255,6 +259,9 @@
     "talk_app": "Hörer öffnet die Reolink-App (z. B. Akku-Kamera am Hub)",
     "grid_focus": "Raster: gewählte Kamera gross",
     "grid": "In der Rasteransicht zeigen",
-    "thumbnails": "Vorschaubilder in der Ereignisliste"
+    "thumbnails": "Vorschaubilder in der Ereignisliste",
+    "detections": "Erkennungen (Hinweis, Sprung zur Kamera, Ereignisliste; leer = alle)",
+    "playback_badge": "Uhrzeit des Clips im Bild zeigen (Wiedergabe)",
+    "ptz_speed": "PTZ-Geschwindigkeit 1–64 (leer = Standard der Integration)"
   }
 }

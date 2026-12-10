@@ -1,5 +1,5 @@
 /* Livebild: Qualität, Stream, Raster, Schnappschüsse, Zoom – Methoden der Klasse ReolinkAppCard */
-import { Q, Q_ALIAS, Q_ORDER, Q_STORE } from '../constants.js';
+import { Q, Q_ALIAS, Q_CAM_STORE, Q_ORDER, Q_STORE } from '../constants.js';
 import { deepFind, esc } from '../util.js';
 
 /* Erstes Video-Element, auch in eingebetteten Shadow-DOMs (Player von Home Assistant) */
@@ -13,6 +13,8 @@ function findVideo(root, depth = 0) {
   }
   return null;
 }
+
+const STALL_MS = 6000; // so lange ohne Fortschritt gilt das Livebild als stehengeblieben
 
 export default {
   /* ---------- Qualität ---------- */
@@ -31,17 +33,41 @@ export default {
 
   _qAvail() { return this._foreign() ? [] : Q_ORDER.filter((q) => this._st(this._qEntity(q))); },
 
+  /* Gewünschte Qualität der Kamera: ihre eigene Wahl auf diesem Gerät, sonst die zuletzt gewählte bzw. default_quality */
+  _qKey(cam = this._cam) { return `${cam.entity || cam.prefix}|${cam.lens || 0}`; },
+
+  _qWant(cam = this._cam) {
+    const own = cam && this._qCams && this._qCams[this._qKey(cam)];
+    return own && Q[own] ? own : this._qStart || 'fluent';
+  },
+
+  /* Qualität der gewählten Kamera einstellen. Fehlt ihr die gewünschte Stufe, läuft vorübergehend die nächst
+     niedrigere (sonst die erste vorhandene) – die Wahl selbst bleibt gespeichert und gilt wieder, sobald es geht. */
   _ensureQ() {
     const a = this._qAvail();
-    if (a.length && !a.includes(this._quality)) { this._quality = a[0]; return true; }
-    return false;
+    if (!a.length) return false;
+    const want = this._qWant();
+    let q = want;
+    if (!a.includes(want)) {
+      const lower = a.filter((x) => x !== 'tele' && Q_ORDER.indexOf(x) <= Q_ORDER.indexOf(want));
+      q = lower.length ? lower[lower.length - 1] : a[0];
+    }
+    if (q === this._quality) return false;
+    this._quality = q;
+    return true;
   },
 
   _setQuality(q) {
     this._qOpen = false;
     // Im Raster nur die gewählte Kachel neu aufbauen, nicht alle Streams
     if (q !== this._quality) { this._quality = q; if (this._live) { if (this._grid) this._swapCell(this._idx); else this._makePic(); } }
-    try { localStorage.setItem(Q_STORE, q); } catch (_) { /* privater Modus o. ä. */ }
+    // Für diese Kamera merken; die zuletzt gewählte Stufe gilt auch für Kameras ohne eigene Wahl
+    this._qCams = { ...(this._qCams || {}), [this._qKey()]: q };
+    if (q !== 'tele') this._qStart = q;
+    try {
+      localStorage.setItem(Q_CAM_STORE, JSON.stringify(this._qCams));
+      if (q !== 'tele') localStorage.setItem(Q_STORE, q);
+    } catch (_) { /* privater Modus o. ä. */ }
     this._update();
   },
 
@@ -124,6 +150,8 @@ export default {
     this._pics = [];
     this._micReset();
     this._streamType = null;
+    this._lvState = 'connecting';
+    this._watchLive();
     if (!this._live) { host.innerHTML = ''; this._renderGrid([]); return; }
     if (this._grid) {
       // Kameras im Privatsphäre-Modus liefern kein Bild: ihre Kachel zeigt nur den Hinweis
@@ -193,8 +221,9 @@ export default {
       const snap = this._snaps[i];
       cell.innerHTML = `<img class="prev${snap ? ' ok' : ''}" alt="" ${snap ? `src="${esc(snap.url)}"` : ''}><div class="pic"></div>
         <span class="cpriv"><ha-icon icon="mdi:eye-off"></ha-icon>${esc(this._t('privacy'))}</span>
-        <span class="cl"><span class="dot"></span>${esc(c.name)}<span class="cb"></span></span>`;
-      if (liveEls[i]) cell.querySelector('.pic').appendChild(liveEls[i]);
+        <span class="cl"><span class="dot"></span>${esc(c.name)}<span class="cb"></span><span class="cst" hidden></span></span>`;
+      if (liveEls[i]) { cell.querySelector('.pic').appendChild(liveEls[i]); this._cellState(cell, 'connecting'); }
+      cell.querySelector('.cst').onclick = (e) => { if (cell.dataset.st !== 'stalled') return; e.stopPropagation(); this._reconnect(i); };
       const pv = cell.querySelector('.prev');
       pv.addEventListener('load', () => this._natSize(i, pv.naturalWidth, pv.naturalHeight));
       // Erster Tipp wählt die Kachel (Tasten wirken auf sie), ein weiterer Tipp auf die gewählte öffnet sie gross
@@ -285,8 +314,72 @@ export default {
     this._update();
   },
 
+  /* ---------- Zustand des Livebilds (LIVE nur, wenn das Video wirklich läuft) ----------
+     'connecting': noch kein Bild; 'live': das Video läuft weiter; 'stalled': seit STALL_MS kein Fortschritt */
+  _liveState(el) {
+    if (!el) return 'connecting';
+    if (el.tagName === 'IMG') return el.naturalWidth > 0 ? 'live' : 'connecting';
+    // Auch im eigenen Shadow-DOM des Elements suchen (Player bzw. Bildentitäts-Karte)
+    const find = (sel) => (el.shadowRoot && deepFind(el.shadowRoot, sel)) || deepFind(el, sel);
+    const s = el.tagName === 'HA-CAMERA-STREAM' ? el : find('ha-camera-stream');
+    const v = (s && 'videoElement' in s && s.videoElement) || find('video');
+    if (!v) { const img = find('img'); return img && img.naturalWidth > 0 ? 'live' : 'connecting'; }
+    this._prog = this._prog || new WeakMap();
+    const now = Date.now(), ct = v.currentTime;
+    let p = this._prog.get(el);
+    // Neues Video-Element (z. B. nach Neuverbinden im Player): von vorne beginnen
+    if (!p || p.v !== v) { p = { v, ct, at: 0 }; this._prog.set(el, p); return 'connecting'; }
+    if (ct !== p.ct && v.readyState >= 2) { p.ct = ct; p.at = now; return 'live'; }
+    if (!p.at) return 'connecting';
+    return now - p.at > STALL_MS ? 'stalled' : 'live';
+  },
+
+  /* Jede Sekunde prüfen; geändert wird nur, was sich ändert (Abzeichen bzw. Hinweis in der Rasterkachel) */
+  _watchLive() {
+    clearInterval(this._healthT);
+    if (!this._live) return;
+    this._healthT = setInterval(() => this._checkLive(), 1000);
+  },
+
+  _checkLive() {
+    if (!this._live || !this.$) return;
+    if (this._grid) {
+      this.$('grid').querySelectorAll('.cell').forEach((cell) => {
+        const i = +cell.dataset.i, st = this._pics[i] ? this._liveState(this._pics[i]) : null;
+        this._cellState(cell, st);
+      });
+      return;
+    }
+    const st = this._liveState(this._pics[0]);
+    if (st !== this._lvState) { this._lvState = st; this._update(); }
+  },
+
+  _cellState(cell, st) {
+    if (cell.dataset.st === (st || '')) return;
+    cell.dataset.st = st || '';
+    const box = cell.querySelector('.cst');
+    if (!box) return;
+    box.hidden = !st || st === 'live';
+    box.innerHTML = st === 'stalled' ? `<ha-icon icon="mdi:refresh"></ha-icon>${esc(this._t('live_stalled'))}`
+      : st === 'connecting' ? esc(this._t('live_connecting')) : '';
+    box.title = st === 'stalled' ? this._t('live_reconnect') : '';
+    box.classList.toggle('act', st === 'stalled');
+  },
+
+  /* Stehengebliebenes Livebild neu verbinden (Abzeichen bzw. Hinweis in der Kachel antippen) */
+  _reconnect(i) {
+    if (!this._live) return;
+    if (this._grid) {
+      const cell = this.$('grid').querySelector(`.cell[data-i="${i}"]`);
+      if (cell) this._cellState(cell, 'connecting');
+      this._swapCell(i);
+    } else this._makePic();
+    this._update();
+  },
+
   _stopLive(silent) {
     clearInterval(this._tick);
+    clearInterval(this._healthT);
     if (!this._live) return;
     this._live = false;
     this._makePic();

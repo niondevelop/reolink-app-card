@@ -1,5 +1,5 @@
 /* Visueller Editor der Karte */
-import { BTN_DEFAULT, BTN_LABEL, Q, Q_BASE } from './constants.js';
+import { BTN_DEFAULT, BTN_LABEL, EVT_ORDER, Q, Q_BASE } from './constants.js';
 import { detectCameras, hasSecondLens, lensOf, needsEntity, otherCameras, prefixOf } from './entities.js';
 import { ED_LABELS, STR, pickLang } from './i18n.js';
 import { esc } from './util.js';
@@ -35,6 +35,12 @@ export class ReolinkAppCardEditor extends HTMLElement {
     if (!this._config || !this._hass) return;
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     const L = this._l;
+    // Erkennungen (Option detections): leer = alle
+    const T0 = STR[this._lang] || STR.en;
+    const detOpts = EVT_ORDER.filter((k) => k !== 'other').map((k) => ({ value: k, label: T0[`evt_${k}`] || k }));
+    const detField = { name: 'detections', selector: { select: { multiple: true, mode: 'list', options: detOpts } } };
+    // PTZ-Geschwindigkeit 1–64 (leer = Standard der Integration)
+    const ptzField = { name: 'ptz_speed', selector: { number: { min: 1, max: 64, step: 1, mode: 'box' } } };
     const detected = detectCameras(this._hass);
     // Nur den Namen zeigen; den technischen Teil der Entity-IDs nur, wenn zwei Kameras gleich heissen
     const camOpts = detected.map((c) => ({ value: c.prefix, label: detected.filter((d) => d.name === c.name).length > 1 ? `${c.name} (${c.prefix})` : c.name }));
@@ -53,7 +59,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
           { name: 'start_view', selector: { select: { mode: 'dropdown', options: [{ value: 'single', label: L.start_single }, { value: 'grid', label: L.start_grid }] } } },
           { name: 'grid_columns', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: L.auto }, ...['1', '2', '3', '4'].map((v) => ({ value: v, label: v }))] } } },
         ] },
-        { name: 'language', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: L.auto }, { value: 'en', label: 'English' }, { value: 'de', label: 'Deutsch' }, { value: 'fr', label: 'Français' }] } } },
+        { name: 'language', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: L.auto }, { value: 'en', label: 'English' }, { value: 'de', label: 'Deutsch' }, { value: 'fr', label: 'Français' }, { value: 'hr', label: 'Hrvatski' }] } } },
         { type: 'grid', name: '', schema: [
           { name: 'show_camera_tabs', selector: { boolean: {} } },
           { name: 'show_live_playback', selector: { boolean: {} } },
@@ -83,11 +89,14 @@ export class ReolinkAppCardEditor extends HTMLElement {
           { name: 'auto_switch', selector: { boolean: {} } },
           { name: 'alert_other_only', selector: { boolean: {} } },
         ] },
+        detField,
+        ptzField,
       ]),
       group('grp_playback', 'mdi:play-box-multiple-outline', [
         { type: 'grid', name: '', schema: [
           { name: 'playback', selector: { boolean: {} } },
           { name: 'autoplay_next', selector: { boolean: {} } },
+          { name: 'playback_badge', selector: { boolean: {} } },
         ] },
       ]),
       group('grp_doorbell', 'mdi:doorbell-video', [
@@ -114,6 +123,9 @@ export class ReolinkAppCardEditor extends HTMLElement {
       { name: 'live_timeout', selector: { number: { min: 0, max: 3600, step: 30, mode: 'box', unit_of_measurement: 's' } } },
       // Bildformat: 16:9 (Standard), aus dem Bild der Kamera oder 4:3
       { name: 'aspect_ratio', selector: { select: { mode: 'dropdown', options: [{ value: '16:9', label: L.ar_169 }, { value: 'auto', label: L.ar_auto }, { value: '4:3', label: L.ar_43 }] } } },
+      { name: 'playback_badge', selector: { boolean: {} } },
+      detField,
+      ptzField,
       // Voreingestellter Bildausschnitt, z. B. bei Fischaugen-Objektiven
       { type: 'expandable', name: 'zoom_grp', flatten: true, title: L.zoom_grp, icon: 'mdi:magnify-plus-outline', schema: [
         { name: 'zoom', selector: { number: { min: 1, max: 4, step: 0.1, mode: 'slider' } } },
@@ -123,7 +135,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
         ] },
       ] },
     ];
-    const defaults = { mode_entity: '', audio: 'manual', doorbell_timeout: 30, doorbell_sound: true, default_quality: 'fluent', live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: 'single', talk_mode: 'ptt', grid_columns: 'auto', grid_focus: false, thumbnails: true, layout: 'auto', panel: 'events', playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: 'reolink_hub', language: 'auto' };
+    const defaults = { mode_entity: '', audio: 'manual', doorbell_timeout: 30, doorbell_sound: true, default_quality: 'fluent', live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: 'single', talk_mode: 'ptt', grid_columns: 'auto', grid_focus: false, thumbnails: true, playback_badge: true, detections: [], ptz_speed: undefined, layout: 'auto', panel: 'events', playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: 'reolink_hub', language: 'auto' };
     // Kameras mit zwei Objektiven: Auswahl, welches Objektiv die Kamera zeigt (lens; ergibt sich sonst aus entity)
     const lensField = { name: 'lens', selector: { select: { mode: 'dropdown', options: [{ value: '0', label: L.lens_0 }, { value: '1', label: L.lens_1 }] } } };
     const effLens = (c) => (c.lens != null && c.lens !== '' ? +c.lens || 0 : lensOf(c.entity));
@@ -163,6 +175,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
     const label = (s) => L[s.name] || s.name;
 
     const cams = this.shadowRoot.getElementById('cams');
+    this._camRefresh = [];
     this._config.cameras.forEach((cam, i) => {
       const box = document.createElement('div');
       box.className = `cam${this._openCams.has(i) ? ' open' : ''}`;
@@ -173,8 +186,13 @@ export class ReolinkAppCardEditor extends HTMLElement {
       const form = document.createElement('ha-form');
       form.hass = this._hass; form.schema = two ? [camSchema[0], camSchema[1], lensField, ...camSchema.slice(2)] : camSchema;
       // „In der Rasteransicht zeigen“ ist standardmässig an (gespeichert wird nur grid: false)
-      const shown = (c) => ({ ...c, grid: c.grid !== false, aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || '16:9' });
+      // Uhrzeit in der Wiedergabe und Erkennungen: ohne eigene Angabe wie bei der Karte
+      const cardBadge = () => this._config.playback_badge !== false;
+      const shown = (c) => ({ ...c, grid: c.grid !== false, aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || '16:9',
+        playback_badge: c.playback_badge !== undefined ? c.playback_badge !== false : cardBadge(), detections: c.detections || this._config.detections || [] });
       form.data = shown(two ? withLens(cam) : cam); form.computeLabel = label;
+      // Geänderte Karteneinstellungen (Bildformat, Uhrzeit, Erkennungen) gleich in der Anzeige der Kamera übernehmen
+      this._camRefresh.push(() => { const cc = this._config.cameras[i]; if (cc) form.data = shown(two ? withLens(cc) : cc); });
       form.addEventListener('value-changed', (e) => {
         const v = { ...e.detail.value };
         const hit = detected.find((d) => d.prefix === v.prefix);
@@ -189,6 +207,9 @@ export class ReolinkAppCardEditor extends HTMLElement {
         // Zoom 1× = ganzes Bild: Mittelpunkt nicht speichern; Mitte (50 %) ist Standard
         if (v.grid !== false) delete v.grid;
         if (v.aspect_ratio === '16:9' && !this._config.aspect_ratio) delete v.aspect_ratio;
+        if (v.playback_badge === cardBadge()) delete v.playback_badge;
+        const sameDet = (a, b) => (a || []).slice().sort().join() === (b || []).slice().sort().join();
+        if (!Array.isArray(v.detections) || !v.detections.length || sameDet(v.detections, this._config.detections)) delete v.detections;
         if (!(+v.zoom > 1)) { delete v.zoom; delete v.zoom_x; delete v.zoom_y; }
         ['zoom_x', 'zoom_y'].forEach((k) => { if (+v[k] === 50) delete v[k]; });
         const list = [...this._config.cameras]; list[i] = v;
@@ -264,11 +285,12 @@ export class ReolinkAppCardEditor extends HTMLElement {
     gen.addEventListener('value-changed', (e) => {
       const v = e.detail.value, cfg = { ...this._config };
       delete cfg.show_hub;
-      Object.keys(defaults).forEach((k) => { if (v[k] === undefined || v[k] === null || v[k] === defOf(k)) delete cfg[k]; else cfg[k] = v[k]; });
+      Object.keys(defaults).forEach((k) => { if (v[k] === undefined || v[k] === null || v[k] === '' || v[k] === defOf(k) || (Array.isArray(v[k]) && !v[k].length)) delete cfg[k]; else cfg[k] = v[k]; });
       // Spaltenzahl als Zahl speichern
       if (cfg.grid_columns !== undefined) cfg.grid_columns = +cfg.grid_columns;
       gen.data = { ...v };
       this._changed(cfg);
+      this._camRefresh.forEach((f) => f());
     });
     this.shadowRoot.getElementById('gen').appendChild(gen);
 

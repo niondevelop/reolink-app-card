@@ -14,6 +14,8 @@ export const Q_ORDER = ['fluent', 'balanced', 'clear', 'tele'];
 export const Q_BASE = ['fluent', 'balanced', 'clear'];
 
 export const Q_STORE = 'reolink-app-card:quality';
+/* Gewählte Livebild-Qualität pro Kamera: { "<entity oder prefix>|<Objektiv>": "clear", … } */
+export const Q_CAM_STORE = 'reolink-app-card:quality_cams';
 /* Auflösung der Wiedergabe (unabhängig von der Livebild-Qualität): 'low' | 'high' */
 export const PLAY_Q_STORE = 'reolink-app-card:playback_quality';
 export const PANEL_STORE = 'reolink-app-card:panel';
