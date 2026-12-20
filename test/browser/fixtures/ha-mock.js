@@ -139,7 +139,7 @@ window.makeHass = (opts = {}) => {
     callService: async (domain, service, data) => { window.__R.calls.push(`${domain}.${service} ${data.entity_id}${data.option ? ' ' + data.option : ''}${data.value !== undefined ? ' ' + data.value : ''}${data.speed !== undefined ? ' speed=' + data.speed : ''}`); },
     callWS: async (m) => {
       window.__R.ws.push(m.type);
-      if (m.type === 'camera/capabilities') return { frontend_stream_types: window.__T.noWebRtc ? ['hls'] : ['hls', 'web_rtc'], two_way_audio: opts.twoWay !== false };
+      if (m.type === 'camera/capabilities') return { frontend_stream_types: window.__T.noWebRtc ? ['hls'] : ['hls', 'web_rtc'], two_way_audio: Array.isArray(opts.twoWay) ? opts.twoWay.includes(m.entity_id) : opts.twoWay !== false };
       if (m.type === 'fire_event') { if (opts.noAdmin) throw new Error('Unauthorized'); window.__R.events.push({ type: m.event_type, data: m.event_data }); return {}; }
       if (m.type === 'media_source/resolve_media') {
         window.__R.resolved.push(m.media_content_id);

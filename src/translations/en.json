@@ -173,7 +173,8 @@
     "quick_reply": "Quick reply",
     "reply_playing": "Playing: {msg}",
     "reply_played": "Played: {msg}",
-    "reply_failed": "Didn't play: {msg}"
+    "reply_failed": "Didn't play: {msg}",
+    "talk_via": "Talking via “{q}” (only this stream supports it)"
   },
   "editor": {
     "mode_entity": "Mode selector on top (e.g. an input_select for notifications)",

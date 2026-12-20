@@ -173,7 +173,8 @@
     "quick_reply": "Réponse rapide",
     "reply_playing": "Lecture : {msg}",
     "reply_played": "Lu : {msg}",
-    "reply_failed": "Non lu : {msg}"
+    "reply_failed": "Non lu : {msg}",
+    "talk_via": "Interphone via « {q} » (seul ce flux le permet)"
   },
   "editor": {
     "mode_entity": "Sélecteur de mode en haut (p. ex. un input_select pour les notifications)",

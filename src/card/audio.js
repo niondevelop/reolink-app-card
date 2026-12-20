@@ -147,11 +147,30 @@ export default {
   },
 
   /* Warum Gegensprechen gerade nicht geht – null heisst: bereit */
+  /* Anderer Stream derselben Kamera, über den Gegensprechen geht, wenn der gewählte es nicht kann
+     (z. B. nur „Flüssig“ hat Zwei-Wege-Audio). undefined = wird noch abgefragt, null = keiner */
+  _talkAlt() {
+    let pending = false;
+    for (const q of this._qAvail()) {
+      const ent = this._qEntity(q);
+      if (ent === this._talkEnt) continue;
+      const c = this._talkCaps(ent);
+      if (c === undefined) { pending = true; continue; }
+      if (c.twa && c.webrtc) return q;
+    }
+    return pending ? undefined : null;
+  },
+
   _talkReason() {
     if (this._snapOnly()) return 'nostream';
     const caps = this._talkCaps(this._talkEnt);
     if (caps === undefined) return 'wait';
-    if (!caps.twa) return 'feature';
+    if (!caps.twa) {
+      const alt = this._talkAlt();
+      if (alt === undefined) return 'wait';
+      if (alt) return 'switch';
+      return 'feature';
+    }
     if (!window.isSecureContext && !this._appMic) return 'https';
     if (!caps.webrtc) return 'webrtc';
     return null;
@@ -160,7 +179,21 @@ export default {
   async _toggleTalk() {
     if (this._mic !== 'off') { this._hangUp(); return; }
     if (this._talkApp()) { this._talk(); return; }
-    const why = this._talkReason();
+    let why = this._talkReason();
+    // Gewählter Stream ohne Zwei-Wege-Audio, ein anderer der Kamera kann es: für das Gespräch dorthin wechseln
+    if (why === 'switch') {
+      const q = this._talkAlt();
+      this._quality = q;
+      this._expired = false;
+      const pic = this._live ? this._makePic() : null;
+      if (!pic) this._startLive();
+      this._talkQ = q; // nach _makePic setzen: dessen _micReset löscht es sonst gleich wieder
+      this._toast({ text: this._t('talk_via', { q: this._qLabel(q) }), color: '#636366', icon: 'mdi:phone', wrap: true });
+      this._update();
+      // Erst den neuen Player abwarten, sonst würde das Mikrofon noch am alten Stream eingeschaltet
+      if (pic) await pic;
+      why = null;
+    }
     if (why) {
       if (why !== 'wait') this._toast({ text: this._t(`talk_na_${why}`), color: '#636366', icon: 'mdi:phone-off', wrap: true });
       return;
@@ -223,7 +256,7 @@ export default {
   },
 
   _hangUp() {
-    if (this._appSession || this._appMic) { this._micReset(); return; }
+    if (this._appSession || this._appMic) { this._micReset(); this._talkQBack(); return; }
     this._pttEnd();
     const s = this._micStream;
     this._micReq++;
@@ -231,11 +264,21 @@ export default {
     const p = s && s.isConnected && s.shadowRoot && s.shadowRoot.querySelector('ha-web-rtc-player');
     if (p && (p.microphoneState === 'on' || p.microphoneState === 'connecting')) s.toggleMicrophone();
     this._setMic('off');
+    this._talkQBack();
+  },
+
+  /* Nach dem Gespräch zurück zur gewählten Qualität (falls für das Gespräch gewechselt wurde) */
+  _talkQBack() {
+    if (!this._talkQ) return;
+    this._talkQ = null;
+    if (this._ensureQ() && this._live) this._makePic();
+    this._update();
   },
 
   /* Gegensprechen sofort beenden, z. B. wenn das Livebild stoppt oder die Kamera wechselt */
   _micReset() {
     this._micReq = (this._micReq || 0) + 1;
+    this._talkQ = null;
     if (this._appSession) {
       try { this._hass.auth.external.fireMessage({ type: 'webrtc/stream/stop', payload: { session_id: this._appSession } }); } catch (_) { /* ignorieren */ }
       this._appSession = null;

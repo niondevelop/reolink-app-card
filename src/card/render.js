@@ -215,7 +215,7 @@ export default {
             label: this._t(this._pttDown ? 'ptt_speaking' : 'ptt_hold'), run: () => {} };
         }
         return { icon: active ? 'mdi:phone-hangup' : 'mdi:phone', on: active, warn: active,
-          ring: this._mic === 'connecting', dis: !!why && !legacy,
+          ring: this._mic === 'connecting', dis: !!why && why !== 'switch' && !legacy,
           label: active ? this._t('hang_up') : legacy ? this._t('talk_app') : this._t('talk'),
           run: () => (legacy ? this._talk() : this._toggleTalk()) };
       },

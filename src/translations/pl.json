@@ -173,7 +173,8 @@
     "quick_reply": "Szybka odpowiedź",
     "reply_playing": "Odtwarzanie: {msg}",
     "reply_played": "Odtworzono: {msg}",
-    "reply_failed": "Nie odtworzono: {msg}"
+    "reply_failed": "Nie odtworzono: {msg}",
+    "talk_via": "Rozmowa przez „{q}” (tylko ten strumień to obsługuje)"
   },
   "editor": {
     "mode_entity": "Selektor trybu na górze (np. input_select dla powiadomień)",

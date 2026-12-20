@@ -173,7 +173,8 @@
     "quick_reply": "Schnellantwort",
     "reply_playing": "Wird abgespielt: {msg}",
     "reply_played": "Abgespielt: {msg}",
-    "reply_failed": "Nicht abgespielt: {msg}"
+    "reply_failed": "Nicht abgespielt: {msg}",
+    "talk_via": "Gegensprechen über „{q}“ (nur dieser Stream kann es)"
   },
   "editor": {
     "mode_entity": "Modus-Auswahl oben (z. B. input_select für Benachrichtigungen)",

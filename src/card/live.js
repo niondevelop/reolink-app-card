@@ -44,6 +44,8 @@ export default {
   /* Qualität der gewählten Kamera einstellen. Fehlt ihr die gewünschte Stufe, läuft vorübergehend die nächst
      niedrigere (sonst die erste vorhandene) – die Wahl selbst bleibt gespeichert und gilt wieder, sobald es geht. */
   _ensureQ() {
+    // Während eines Gesprächs über einen anderen Stream (siehe _toggleTalk) nicht zurückwechseln
+    if (this._talkQ) return false;
     const a = this._qAvail();
     if (!a.length) return false;
     const want = this._qWant();

@@ -173,7 +173,8 @@
     "quick_reply": "Brzi odgovor",
     "reply_playing": "Reproducira se: {msg}",
     "reply_played": "Reproducirano: {msg}",
-    "reply_failed": "Nije reproducirano: {msg}"
+    "reply_failed": "Nije reproducirano: {msg}",
+    "talk_via": "Razgovor preko »{q}« (samo ovaj stream to podržava)"
   },
   "editor": {
     "mode_entity": "Odabir načina na vrhu (npr. input_select za obavijesti)",

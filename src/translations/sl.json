@@ -173,7 +173,8 @@
     "quick_reply": "Hitri odgovor",
     "reply_playing": "Predvajanje: {msg}",
     "reply_played": "Predvajano: {msg}",
-    "reply_failed": "Ni predvajano: {msg}"
+    "reply_failed": "Ni predvajano: {msg}",
+    "talk_via": "Pogovor prek »{q}« (samo ta videotok to podpira)"
   },
   "editor": {
     "mode_entity": "Izbirnik načina na vrhu (npr. input_select za obvestila)",

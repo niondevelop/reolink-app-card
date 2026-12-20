@@ -425,7 +425,8 @@
       quick_reply: "Schnellantwort",
       reply_playing: "Wird abgespielt: {msg}",
       reply_played: "Abgespielt: {msg}",
-      reply_failed: "Nicht abgespielt: {msg}"
+      reply_failed: "Nicht abgespielt: {msg}",
+      talk_via: "Gegensprechen über „{q}“ (nur dieser Stream kann es)"
     },
     editor: {
       mode_entity: "Modus-Auswahl oben (z. B. input_select für Benachrichtigungen)",
@@ -704,7 +705,8 @@
       quick_reply: "Quick reply",
       reply_playing: "Playing: {msg}",
       reply_played: "Played: {msg}",
-      reply_failed: "Didn't play: {msg}"
+      reply_failed: "Didn't play: {msg}",
+      talk_via: "Talking via “{q}” (only this stream supports it)"
     },
     editor: {
       mode_entity: "Mode selector on top (e.g. an input_select for notifications)",
@@ -983,7 +985,8 @@
       quick_reply: "Réponse rapide",
       reply_playing: "Lecture : {msg}",
       reply_played: "Lu : {msg}",
-      reply_failed: "Non lu : {msg}"
+      reply_failed: "Non lu : {msg}",
+      talk_via: "Interphone via « {q} » (seul ce flux le permet)"
     },
     editor: {
       mode_entity: "Sélecteur de mode en haut (p. ex. un input_select pour les notifications)",
@@ -1262,7 +1265,8 @@
       quick_reply: "Brzi odgovor",
       reply_playing: "Reproducira se: {msg}",
       reply_played: "Reproducirano: {msg}",
-      reply_failed: "Nije reproducirano: {msg}"
+      reply_failed: "Nije reproducirano: {msg}",
+      talk_via: "Razgovor preko »{q}« (samo ovaj stream to podržava)"
     },
     editor: {
       mode_entity: "Odabir načina na vrhu (npr. input_select za obavijesti)",
@@ -1541,7 +1545,8 @@
       quick_reply: "Szybka odpowiedź",
       reply_playing: "Odtwarzanie: {msg}",
       reply_played: "Odtworzono: {msg}",
-      reply_failed: "Nie odtworzono: {msg}"
+      reply_failed: "Nie odtworzono: {msg}",
+      talk_via: "Rozmowa przez „{q}” (tylko ten strumień to obsługuje)"
     },
     editor: {
       mode_entity: "Selektor trybu na górze (np. input_select dla powiadomień)",
@@ -1820,7 +1825,8 @@
       quick_reply: "Hitri odgovor",
       reply_playing: "Predvajanje: {msg}",
       reply_played: "Predvajano: {msg}",
-      reply_failed: "Ni predvajano: {msg}"
+      reply_failed: "Ni predvajano: {msg}",
+      talk_via: "Pogovor prek »{q}« (samo ta videotok to podpira)"
     },
     editor: {
       mode_entity: "Izbirnik načina na vrhu (npr. input_select za obvestila)",
@@ -2255,11 +2261,32 @@
       });
     },
     /* Warum Gegensprechen gerade nicht geht – null heisst: bereit */
+    /* Anderer Stream derselben Kamera, über den Gegensprechen geht, wenn der gewählte es nicht kann
+       (z. B. nur „Flüssig“ hat Zwei-Wege-Audio). undefined = wird noch abgefragt, null = keiner */
+    _talkAlt() {
+      let pending = false;
+      for (const q of this._qAvail()) {
+        const ent = this._qEntity(q);
+        if (ent === this._talkEnt) continue;
+        const c = this._talkCaps(ent);
+        if (c === void 0) {
+          pending = true;
+          continue;
+        }
+        if (c.twa && c.webrtc) return q;
+      }
+      return pending ? void 0 : null;
+    },
     _talkReason() {
       if (this._snapOnly()) return "nostream";
       const caps = this._talkCaps(this._talkEnt);
       if (caps === void 0) return "wait";
-      if (!caps.twa) return "feature";
+      if (!caps.twa) {
+        const alt = this._talkAlt();
+        if (alt === void 0) return "wait";
+        if (alt) return "switch";
+        return "feature";
+      }
       if (!window.isSecureContext && !this._appMic) return "https";
       if (!caps.webrtc) return "webrtc";
       return null;
@@ -2273,7 +2300,19 @@
         this._talk();
         return;
       }
-      const why = this._talkReason();
+      let why = this._talkReason();
+      if (why === "switch") {
+        const q = this._talkAlt();
+        this._quality = q;
+        this._expired = false;
+        const pic = this._live ? this._makePic() : null;
+        if (!pic) this._startLive();
+        this._talkQ = q;
+        this._toast({ text: this._t("talk_via", { q: this._qLabel(q) }), color: "#636366", icon: "mdi:phone", wrap: true });
+        this._update();
+        if (pic) await pic;
+        why = null;
+      }
       if (why) {
         if (why !== "wait") this._toast({ text: this._t(`talk_na_${why}`), color: "#636366", icon: "mdi:phone-off", wrap: true });
         return;
@@ -2347,6 +2386,7 @@
     _hangUp() {
       if (this._appSession || this._appMic) {
         this._micReset();
+        this._talkQBack();
         return;
       }
       this._pttEnd();
@@ -2356,10 +2396,19 @@
       const p = s && s.isConnected && s.shadowRoot && s.shadowRoot.querySelector("ha-web-rtc-player");
       if (p && (p.microphoneState === "on" || p.microphoneState === "connecting")) s.toggleMicrophone();
       this._setMic("off");
+      this._talkQBack();
+    },
+    /* Nach dem Gespräch zurück zur gewählten Qualität (falls für das Gespräch gewechselt wurde) */
+    _talkQBack() {
+      if (!this._talkQ) return;
+      this._talkQ = null;
+      if (this._ensureQ() && this._live) this._makePic();
+      this._update();
     },
     /* Gegensprechen sofort beenden, z. B. wenn das Livebild stoppt oder die Kamera wechselt */
     _micReset() {
       this._micReq = (this._micReq || 0) + 1;
+      this._talkQ = null;
       if (this._appSession) {
         try {
           this._hass.auth.external.fireMessage({ type: "webrtc/stream/stop", payload: { session_id: this._appSession } });
@@ -3445,6 +3494,7 @@
     /* Qualität der gewählten Kamera einstellen. Fehlt ihr die gewünschte Stufe, läuft vorübergehend die nächst
        niedrigere (sonst die erste vorhandene) – die Wahl selbst bleibt gespeichert und gilt wieder, sobald es geht. */
     _ensureQ() {
+      if (this._talkQ) return false;
       const a = this._qAvail();
       if (!a.length) return false;
       const want = this._qWant();
@@ -5755,7 +5805,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             on: active,
             warn: active,
             ring: this._mic === "connecting",
-            dis: !!why && !legacy,
+            dis: !!why && why !== "switch" && !legacy,
             label: active ? this._t("hang_up") : legacy ? this._t("talk_app") : this._t("talk"),
             run: () => legacy ? this._talk() : this._toggleTalk()
           };
