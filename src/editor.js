@@ -59,7 +59,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
           { name: 'start_view', selector: { select: { mode: 'dropdown', options: [{ value: 'single', label: L.start_single }, { value: 'grid', label: L.start_grid }] } } },
           { name: 'grid_columns', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: L.auto }, ...['1', '2', '3', '4'].map((v) => ({ value: v, label: v }))] } } },
         ] },
-        { name: 'language', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: L.auto }, { value: 'en', label: 'English' }, { value: 'de', label: 'Deutsch' }, { value: 'fr', label: 'Français' }, { value: 'hr', label: 'Hrvatski' }] } } },
+        { name: 'language', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: L.auto }, { value: 'en', label: 'English' }, { value: 'de', label: 'Deutsch' }, { value: 'fr', label: 'Français' }, { value: 'hr', label: 'Hrvatski' }, { value: 'sl', label: 'Slovenščina' }] } } },
         { type: 'grid', name: '', schema: [
           { name: 'show_camera_tabs', selector: { boolean: {} } },
           { name: 'show_live_playback', selector: { boolean: {} } },

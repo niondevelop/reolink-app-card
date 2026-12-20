@@ -66,7 +66,7 @@ A Lovelace card for Home Assistant that feels like the official Reolink app: liv
 - **Battery warnings** for low charge and for battery temperature that is too high or too low. Tap the battery level in the image to open its history.
 - **Visual editor:** cameras are detected automatically and can be added with one click.
 - **Card suggestions:** under *Add to dashboard* on a Reolink camera (or the hub), the card shows up under the community suggestions, ready configured.
-- **English, German, French and Croatian,** following the Home Assistant language.
+- **English, German, French, Croatian and Slovenian,** following the Home Assistant language.
 
 Entries for entities that don't exist or are disabled are hidden automatically.
 
@@ -149,7 +149,7 @@ cameras:
 | `buttons`                 | all           | Buttons of the control panel and their order, see [Control panel](#control-panel). Can also be set per camera |
 | `hub_prefix`              | automatic     | Common part of the hub entity IDs. Only needed if the hub is not found automatically |
 | `hub_entities`            | –             | Set hub entities individually: `scene`, `storage` |
-| `language`                | `auto`        | `auto`, `en`, `de`, `fr` or `hr` |
+| `language`                | `auto`        | `auto`, `en`, `de`, `fr`, `hr` or `sl` |
 | `layout`                  | `auto`        | Arrangement on a wide card (from about 760 px): `auto` (sidebar right), `right`, `left` or `bottom`. Narrow cards and phones always stack everything |
 | `panel`                   | `events`      | Side panel on first open: `events`, `settings` or `none` (collapsed). After that the choice last made on the device applies |
 | `playback`                | `true`        | `false` hides the playback tab. It is hidden automatically for cameras that Home Assistant offers no recordings for |

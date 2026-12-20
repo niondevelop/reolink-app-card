@@ -48,7 +48,7 @@ Une carte Lovelace pour Home Assistant qui ressemble à l’app officielle Reoli
 - **Format d’image :** `aspect_ratio: auto` (pour la carte ou par caméra) reprend le format de la caméra, p. ex. 4:3 sur toute la largeur sans bandes noires ; ou un format fixe comme `4:3`.
 - **Alertes batterie** et **éditeur visuel** qui détecte les caméras automatiquement. La sélection des caméras, la bascule Direct / Lecture, le panneau de commande et les réglages peuvent être masqués (`show_camera_tabs`, `show_live_playback`, `show_controls`, `show_settings`), ainsi que la ligne de mode (`show_mode`).
 - **Suggestions de carte :** via *Ajouter au tableau de bord* sur une caméra Reolink (ou le hub), la carte apparaît dans les suggestions de la communauté, déjà configurée.
-- **Anglais, allemand, français et croate,** selon la langue de Home Assistant (option `language: fr` pour forcer le français).
+- **Anglais, allemand, français, croate et slovène,** selon la langue de Home Assistant (option `language: fr` pour forcer le français).
 
 ## Installation
 

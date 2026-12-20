@@ -192,6 +192,17 @@ test('Sprache Kroatisch: Karte und Editor', async () => {
   await d.close();
 });
 
+/* ---------- Slowenisch ---------- */
+test('Sprache Slowenisch: Karte, Editor und Sprache von Home Assistant', async () => {
+  const c = await openCard(browser, server, { config: { cameras: [{ name: 'Garten', prefix: 'garten' }], auto_live: false, show_hub: false, language: 'sl' }, hass: { states: CAM_STATES } });
+  const s = await c.run(() => { const r = window.__card.shadowRoot; return { live: r.getElementById('m-live').textContent.trim(), play: r.getElementById('m-play').textContent.trim() }; });
+  assert.deepEqual(s, { live: 'V živo', play: 'Posnetki' });
+  await c.close();
+  const d = await openCard(browser, server, { config: { cameras: [{ name: 'Garten', prefix: 'garten' }] }, hass: { states: CAM_STATES, language: 'sl' } });
+  assert.equal(await d.run(() => window.__card._lang), 'sl');
+  await d.close();
+});
+
 /* ---------- LIVE nur, wenn das Video wirklich läuft ---------- */
 // Video im (nachgebildeten) Player: läuft weiter, solange window.__run[i] gesetzt ist
 const fakeVideos = (c) => c.run(() => {
