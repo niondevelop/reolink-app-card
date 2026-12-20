@@ -109,7 +109,7 @@ export default {
       // Mit Ton erst, wenn der Browser es erlaubt (nach dem ersten Antippen), sonst bliebe das Bild schwarz
       const ua = navigator.userActivation;
       el.muted = !(this._sound && (!ua || ua.hasBeenActive));
-      el.fitMode = 'contain';
+      el.fitMode = this._fitNow();
       el.controls = false;
       el.dataset.entity = entity;
       // Gegensprechen vorbereiten: Verbindung gleich mit (stummem) Sprechkanal, damit das Mikrofon später sofort da ist

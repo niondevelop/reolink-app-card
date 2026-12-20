@@ -371,6 +371,7 @@ export default {
     $('stage').classList.toggle('gridmode', this._grid);
     const ringing = !!this._ring && !playing;
     $('stage').classList.toggle('ringing', ringing);
+    this._applyFit();
     if (ringing) {
       $('ring-t').textContent = this._t('ring_title');
       $('ring-n').textContent = this._cams[this._ring.idx].name;

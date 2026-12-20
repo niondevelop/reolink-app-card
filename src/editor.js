@@ -42,6 +42,8 @@ export class ReolinkAppCardEditor extends HTMLElement {
     // PTZ-Geschwindigkeit 1–64 (leer = Standard der Integration)
     // Abspielrichtung: als nächsten Clip den älteren (Standard) oder den neueren
     const orderField = { name: 'playback_order', selector: { select: { mode: 'dropdown', options: [{ value: 'newest_first', label: L.order_newest }, { value: 'oldest_first', label: L.order_oldest }] } } };
+    // Bild beim Klingeln: ganzes Bild (Standard) oder Fläche füllen
+    const fitField = { name: 'doorbell_fit', selector: { select: { mode: 'dropdown', options: [{ value: 'contain', label: L.fit_contain }, { value: 'cover', label: L.fit_cover }] } } };
     const ptzField = { name: 'ptz_speed', selector: { number: { min: 1, max: 64, step: 1, mode: 'box' } } };
     const detected = detectCameras(this._hass);
     // Nur den Namen zeigen; den technischen Teil der Entity-IDs nur, wenn zwei Kameras gleich heissen
@@ -107,6 +109,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
           { name: 'doorbell_timeout', selector: { number: { min: 10, max: 120, step: 5, mode: 'box', unit_of_measurement: 's' } } },
           { name: 'doorbell_sound', selector: { boolean: {} } },
         ] },
+        fitField,
       ]),
       group('grp_warn', 'mdi:alert-outline', [
         { type: 'grid', name: '', schema: [
@@ -119,6 +122,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
       { name: 'prefix', required: true, selector: { select: { mode: 'dropdown', custom_value: true, options: camOpts } } },
       { type: 'grid', name: '', schema: [{ name: 'name', selector: { text: {} } }, { name: 'media_name', selector: { text: {} } }] },
       { name: 'doorbell', selector: { entity: { domain: ['binary_sensor', 'input_boolean', 'input_button', 'button', 'event', 'switch', 'sensor'] } } },
+      fitField,
       { name: 'media_folder', selector: { text: {} } },
       { name: 'talk_prepare', selector: { boolean: {} } },
       { name: 'talk_app', selector: { boolean: {} } },
@@ -139,7 +143,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
         ] },
       ] },
     ];
-    const defaults = { mode_entity: '', audio: 'manual', doorbell_timeout: 30, doorbell_sound: true, default_quality: 'fluent', live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: 'single', talk_mode: 'ptt', grid_columns: 'auto', grid_focus: false, thumbnails: true, playback_badge: true, detections: [], ptz_speed: undefined, playback_order: 'newest_first', layout: 'auto', panel: 'events', playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: 'reolink_hub', language: 'auto' };
+    const defaults = { mode_entity: '', audio: 'manual', doorbell_timeout: 30, doorbell_sound: true, default_quality: 'fluent', live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: 'single', talk_mode: 'ptt', grid_columns: 'auto', grid_focus: false, thumbnails: true, playback_badge: true, detections: [], ptz_speed: undefined, playback_order: 'newest_first', doorbell_fit: 'contain', layout: 'auto', panel: 'events', playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: 'reolink_hub', language: 'auto' };
     // Kameras mit zwei Objektiven: Auswahl, welches Objektiv die Kamera zeigt (lens; ergibt sich sonst aus entity)
     const lensField = { name: 'lens', selector: { select: { mode: 'dropdown', options: [{ value: '0', label: L.lens_0 }, { value: '1', label: L.lens_1 }] } } };
     const effLens = (c) => (c.lens != null && c.lens !== '' ? +c.lens || 0 : lensOf(c.entity));
@@ -193,8 +197,9 @@ export class ReolinkAppCardEditor extends HTMLElement {
       // Uhrzeit in der Wiedergabe und Erkennungen: ohne eigene Angabe wie bei der Karte
       const cardBadge = () => this._config.playback_badge !== false;
       const cardOrder = () => this._config.playback_order || 'newest_first';
+      const cardFit = () => this._config.doorbell_fit || 'contain';
       const shown = (c) => ({ ...c, grid: c.grid !== false, aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || '16:9',
-        playback_badge: c.playback_badge !== undefined ? c.playback_badge !== false : cardBadge(), playback_order: c.playback_order || cardOrder(), detections: c.detections || this._config.detections || [] });
+        playback_badge: c.playback_badge !== undefined ? c.playback_badge !== false : cardBadge(), playback_order: c.playback_order || cardOrder(), doorbell_fit: c.doorbell_fit || cardFit(), detections: c.detections || this._config.detections || [] });
       form.data = shown(two ? withLens(cam) : cam); form.computeLabel = label;
       // Geänderte Karteneinstellungen (Bildformat, Uhrzeit, Erkennungen) gleich in der Anzeige der Kamera übernehmen
       this._camRefresh.push(() => { const cc = this._config.cameras[i]; if (cc) form.data = shown(two ? withLens(cc) : cc); });
@@ -214,6 +219,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
         if (v.aspect_ratio === '16:9' && !this._config.aspect_ratio) delete v.aspect_ratio;
         if (v.playback_badge === cardBadge()) delete v.playback_badge;
         if (v.playback_order === cardOrder()) delete v.playback_order;
+        if (v.doorbell_fit === cardFit()) delete v.doorbell_fit;
         const sameDet = (a, b) => (a || []).slice().sort().join() === (b || []).slice().sort().join();
         if (!Array.isArray(v.detections) || !v.detections.length || sameDet(v.detections, this._config.detections)) delete v.detections;
         if (!(+v.zoom > 1)) { delete v.zoom; delete v.zoom_x; delete v.zoom_y; }

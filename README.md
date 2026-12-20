@@ -156,6 +156,7 @@ cameras:
 | `playback`                | `true`        | `false` hides the playback tab. It is hidden automatically for cameras that Home Assistant offers no recordings for |
 | `doorbell_timeout`        | `30`          | How long the doorbell call screen stays (seconds) |
 | `doorbell_sound`          | `true`        | Play a short ring tone on the device when the bell rings |
+| `doorbell_fit`            | `contain`     | Picture while the bell rings: `contain` shows the whole picture, `cover` fills the area and crops the edges, like the Reolink app's call screen. Can also be set per camera |
 | `talk_url`                | –             | Optional: open this link (e.g. the Reolink app) with the talk button when two-way audio is not available. Can also be set per camera |
 
 ### Camera options
@@ -177,6 +178,7 @@ cameras:
 | `talk_prepare` | Prepare two-way audio for this camera (see above), e.g. only for the doorbell |
 | `talk_url`   | Link for the talk button of this camera when two-way audio is not available |
 | `doorbell`   | What rings the bell for this camera: any binary sensor, button, switch, input or event entity. Without it, the visitor sensor of a Reolink doorbell is used if there is one. `false` turns it off |
+| `doorbell_fit` | `cover`: the picture fills the area while this camera rings (see above) |
 | `lens`       | Cameras with two lenses only: `1` starts with the live view and recordings of the second lens; the arrow in the image switches to the first lens and back. Set automatically when `entity` is a stream of the second lens (`…_lens_1`, `…_objektiv_1`). For a TrackMix on a Hub/NVR the second lens is the telephoto (telephoto stream and recordings); the high-resolution telephoto stream is only used if it is enabled in Home Assistant |
 | `entities`   | Override single entities, e.g. `entities: { light: light.my_floodlight }` |
 | `playback`   | `false` hides the playback tab for this camera |

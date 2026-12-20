@@ -25,6 +25,21 @@ export default {
     });
   },
 
+  /* Option doorbell_fit (Karte oder pro Kamera): 'cover' füllt beim Klingeln die ganze Bildfläche (Ränder abgeschnitten,
+     wie in der Reolink-App); sonst und ausserhalb des Klingelns immer das ganze Bild ('contain') */
+  _fitNow() {
+    if (!this._ring || this._playing || this._grid) return 'contain';
+    const cam = this._cams[this._ring.idx];
+    const v = cam && cam.doorbell_fit !== undefined ? cam.doorbell_fit : this._config.doorbell_fit;
+    return v === 'cover' ? 'cover' : 'contain';
+  },
+
+  _applyFit() {
+    const fit = this._fitNow();
+    if (this.$) this.$('stage').classList.toggle('fitcover', fit === 'cover');
+    (this._pics || []).forEach((p) => { if (p && p.localName === 'ha-camera-stream' && p.fitMode !== fit) p.fitMode = fit; });
+  },
+
   _startRing(i) {
     const again = this._ring && this._ring.idx === i;
     if (this._ring && !again) this._endRing(false);

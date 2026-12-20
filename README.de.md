@@ -154,6 +154,7 @@ cameras:
 | `playback`                | `true`        | `false` blendet den Reiter „Wiedergabe“ aus. Bei Kameras, für die Home Assistant keine Aufnahmen anbietet, geschieht das automatisch |
 | `doorbell_timeout`        | `30`          | Wie lange die Anrufansicht der Klingel bleibt (Sekunden) |
 | `doorbell_sound`          | `true`        | Beim Klingeln einen kurzen Klingelton auf dem Gerät abspielen |
+| `doorbell_fit`            | `contain`     | Bild beim Klingeln: `contain` zeigt das ganze Bild, `cover` füllt die Fläche und schneidet die Ränder ab, wie die Anrufansicht der Reolink-App. Auch pro Kamera |
 | `talk_url`                | –             | Optional: Link, den der Sprechen-Button öffnet (z. B. die Reolink-App), wenn Gegensprechen nicht verfügbar ist. Auch pro Kamera möglich |
 
 ### Kamera-Optionen
@@ -175,6 +176,7 @@ cameras:
 | `talk_prepare` | Gegensprechen für diese Kamera vorbereiten (siehe oben), z. B. nur bei der Klingel |
 | `talk_url`   | Link für den Sprechen-Button dieser Kamera, wenn Gegensprechen nicht verfügbar ist |
 | `doorbell`   | Was bei dieser Kamera klingelt: ein beliebiger Binärsensor, Taster, Schalter, Helfer oder ein Ereignis. Ohne Angabe wird der Besucher-Sensor einer Reolink-Klingel genommen, falls vorhanden. `false` schaltet es ab |
+| `doorbell_fit` | `cover`: Bild füllt beim Klingeln dieser Kamera die Fläche (siehe oben) |
 | `lens`       | Nur bei Kameras mit zwei Objektiven: `1` startet mit Livebild und Aufnahmen des zweiten Objektivs; der Pfeil im Bild wechselt zum ersten und zurück. Ergibt sich von selbst, wenn `entity` ein Stream des zweiten Objektivs ist (`…_objektiv_1`, `…_lens_1`). Bei einer TrackMix an Hub/NVR ist das zweite Objektiv das Tele (Tele-Stream und Tele-Aufnahmen); der hochauflösende Tele-Stream wird nur genutzt, wenn er in Home Assistant aktiviert ist |
 | `entities`   | Einzelne Entitäten überschreiben, z. B. `entities: { light: light.mein_flutlicht }` |
 | `playback`   | `false` blendet den Reiter „Wiedergabe“ für diese Kamera aus |

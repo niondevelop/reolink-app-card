@@ -514,7 +514,10 @@
       ptz_speed: "PTZ-Geschwindigkeit 1–64 (leer = Standard der Integration)",
       playback_order: "Nächster Clip",
       order_newest: "Älterer Clip (neueste zuerst)",
-      order_oldest: "Neuerer Clip (zeitliche Reihenfolge)"
+      order_oldest: "Neuerer Clip (zeitliche Reihenfolge)",
+      doorbell_fit: "Bild beim Klingeln",
+      fit_contain: "Ganzes Bild",
+      fit_cover: "Fläche füllen (Ränder abgeschnitten, wie in der Reolink-App)"
     }
   };
 
@@ -786,7 +789,10 @@
       ptz_speed: "PTZ speed 1–64 (empty = integration default)",
       playback_order: "Next clip",
       order_newest: "Older clip (newest first)",
-      order_oldest: "Newer clip (chronological order)"
+      order_oldest: "Newer clip (chronological order)",
+      doorbell_fit: "Picture while ringing",
+      fit_contain: "Whole picture",
+      fit_cover: "Fill the area (edges cropped, like the Reolink app)"
     }
   };
 
@@ -1058,7 +1064,10 @@
       ptz_speed: "Vitesse PTZ 1–64 (vide = valeur par défaut de l’intégration)",
       playback_order: "Clip suivant",
       order_newest: "Clip plus ancien (le plus récent d’abord)",
-      order_oldest: "Clip plus récent (ordre chronologique)"
+      order_oldest: "Clip plus récent (ordre chronologique)",
+      doorbell_fit: "Image pendant la sonnerie",
+      fit_contain: "Image entière",
+      fit_cover: "Remplir la surface (bords coupés, comme l’app Reolink)"
     }
   };
 
@@ -1330,7 +1339,10 @@
       ptz_speed: "Brzina PTZ 1–64 (prazno = zadano iz integracije)",
       playback_order: "Sljedeći isječak",
       order_newest: "Stariji isječak (najnoviji prvi)",
-      order_oldest: "Noviji isječak (kronološki redoslijed)"
+      order_oldest: "Noviji isječak (kronološki redoslijed)",
+      doorbell_fit: "Slika tijekom zvonjenja",
+      fit_contain: "Cijela slika",
+      fit_cover: "Ispuni površinu (rubovi izrezani, kao u aplikaciji Reolink)"
     }
   };
 
@@ -1602,7 +1614,10 @@
       ptz_speed: "Prędkość PTZ 1–64 (puste = domyślna integracji)",
       playback_order: "Następny klip",
       order_newest: "Starszy klip (najnowsze najpierw)",
-      order_oldest: "Nowszy klip (kolejność chronologiczna)"
+      order_oldest: "Nowszy klip (kolejność chronologiczna)",
+      doorbell_fit: "Obraz podczas dzwonienia",
+      fit_contain: "Cały obraz",
+      fit_cover: "Wypełnij obszar (krawędzie przycięte, jak w aplikacji Reolink)"
     }
   };
 
@@ -1874,7 +1889,10 @@
       ptz_speed: "Hitrost PTZ 1–64 (prazno = privzeta vrednost integracije)",
       playback_order: "Naslednji posnetek",
       order_newest: "Starejši posnetek (najnovejši najprej)",
-      order_oldest: "Novejši posnetek (časovni vrstni red)"
+      order_oldest: "Novejši posnetek (časovni vrstni red)",
+      doorbell_fit: "Slika med zvonjenjem",
+      fit_contain: "Celotna slika",
+      fit_cover: "Zapolni površino (robovi obrezani, kot v aplikaciji Reolink)"
     }
   };
 
@@ -2485,7 +2503,7 @@
         const entity = c.entity || (/^camera\./.test(String(c.prefix || "")) ? c.prefix : void 0);
         const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split(".").pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, "").replace(CAM_SUFFIX, "");
         const lens = c.lens != null && c.lens !== "" && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, ptz_speed: c.ptz_speed, playback_order: c.playback_order, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
+        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, ptz_speed: c.ptz_speed, playback_order: c.playback_order, doorbell_fit: c.doorbell_fit, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
       });
       this._idx = 0;
       this._mode = "live";
@@ -3128,6 +3146,21 @@
         if (rang) this._startRing(i);
       });
     },
+    /* Option doorbell_fit (Karte oder pro Kamera): 'cover' füllt beim Klingeln die ganze Bildfläche (Ränder abgeschnitten,
+       wie in der Reolink-App); sonst und ausserhalb des Klingelns immer das ganze Bild ('contain') */
+    _fitNow() {
+      if (!this._ring || this._playing || this._grid) return "contain";
+      const cam = this._cams[this._ring.idx];
+      const v = cam && cam.doorbell_fit !== void 0 ? cam.doorbell_fit : this._config.doorbell_fit;
+      return v === "cover" ? "cover" : "contain";
+    },
+    _applyFit() {
+      const fit = this._fitNow();
+      if (this.$) this.$("stage").classList.toggle("fitcover", fit === "cover");
+      (this._pics || []).forEach((p) => {
+        if (p && p.localName === "ha-camera-stream" && p.fitMode !== fit) p.fitMode = fit;
+      });
+    },
     _startRing(i) {
       const again = this._ring && this._ring.idx === i;
       if (this._ring && !again) this._endRing(false);
@@ -3407,7 +3440,7 @@
         el2.stateObj = this._st(entity);
         const ua = navigator.userActivation;
         el2.muted = !(this._sound && (!ua || ua.hasBeenActive));
-        el2.fitMode = "contain";
+        el2.fitMode = this._fitNow();
         el2.controls = false;
         el2.dataset.entity = entity;
         if (this._talkPrepWanted() && await this._talkPrepOk(entity)) this._talkPrep(el2);
@@ -5130,6 +5163,8 @@ button:focus-visible, .stage:focus-visible { outline: 2px solid var(--ra); outli
 .stage.live .media > .prev { opacity: 0; }
 .pic, .pic > * { position: absolute; inset: 0; }
 .mjpeg { width: 100%; height: 100%; object-fit: contain; background: #000; }
+/* Klingeln mit doorbell_fit: cover – Bild füllt die Fläche */
+.stage.fitcover .prev, .stage.fitcover .mjpeg { object-fit: cover; }
 .pic ha-camera-stream { display: block; width: 100%; height: 100%; background: transparent; }
 .pic ha-card, .pic hui-picture-entity-card { height: 100%; border-radius: 0; border: 0; box-shadow: none; background: transparent; }
 video { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; display: none; border-radius: 0; }
@@ -5857,6 +5892,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("stage").classList.toggle("gridmode", this._grid);
       const ringing = !!this._ring && !playing;
       $("stage").classList.toggle("ringing", ringing);
+      this._applyFit();
       if (ringing) {
         $("ring-t").textContent = this._t("ring_title");
         $("ring-n").textContent = this._cams[this._ring.idx].name;
@@ -6320,6 +6356,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       const detOpts = EVT_ORDER.filter((k) => k !== "other").map((k) => ({ value: k, label: T0[`evt_${k}`] || k }));
       const detField = { name: "detections", selector: { select: { multiple: true, mode: "list", options: detOpts } } };
       const orderField = { name: "playback_order", selector: { select: { mode: "dropdown", options: [{ value: "newest_first", label: L.order_newest }, { value: "oldest_first", label: L.order_oldest }] } } };
+      const fitField = { name: "doorbell_fit", selector: { select: { mode: "dropdown", options: [{ value: "contain", label: L.fit_contain }, { value: "cover", label: L.fit_cover }] } } };
       const ptzField = { name: "ptz_speed", selector: { number: { min: 1, max: 64, step: 1, mode: "box" } } };
       const detected = detectCameras(this._hass);
       const camOpts = detected.map((c) => ({ value: c.prefix, label: detected.filter((d) => d.name === c.name).length > 1 ? `${c.name} (${c.prefix})` : c.name }));
@@ -6381,7 +6418,8 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           { type: "grid", name: "", schema: [
             { name: "doorbell_timeout", selector: { number: { min: 10, max: 120, step: 5, mode: "box", unit_of_measurement: "s" } } },
             { name: "doorbell_sound", selector: { boolean: {} } }
-          ] }
+          ] },
+          fitField
         ]),
         group("grp_warn", "mdi:alert-outline", [
           { type: "grid", name: "", schema: [
@@ -6394,6 +6432,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         { name: "prefix", required: true, selector: { select: { mode: "dropdown", custom_value: true, options: camOpts } } },
         { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "media_name", selector: { text: {} } }] },
         { name: "doorbell", selector: { entity: { domain: ["binary_sensor", "input_boolean", "input_button", "button", "event", "switch", "sensor"] } } },
+        fitField,
         { name: "media_folder", selector: { text: {} } },
         { name: "talk_prepare", selector: { boolean: {} } },
         { name: "talk_app", selector: { boolean: {} } },
@@ -6414,7 +6453,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           ] }
         ] }
       ];
-      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, thumbnails: true, playback_badge: true, detections: [], ptz_speed: void 0, playback_order: "newest_first", layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
+      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, thumbnails: true, playback_badge: true, detections: [], ptz_speed: void 0, playback_order: "newest_first", doorbell_fit: "contain", layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
       const lensField = { name: "lens", selector: { select: { mode: "dropdown", options: [{ value: "0", label: L.lens_0 }, { value: "1", label: L.lens_1 }] } } };
       const effLens = (c) => c.lens != null && c.lens !== "" ? +c.lens || 0 : lensOf(c.entity);
       const withLens = (c) => ({ ...c, lens: String(effLens(c)) });
@@ -6465,12 +6504,14 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         form.schema = two ? [camSchema[0], camSchema[1], lensField, ...camSchema.slice(2)] : camSchema;
         const cardBadge = () => this._config.playback_badge !== false;
         const cardOrder = () => this._config.playback_order || "newest_first";
+        const cardFit = () => this._config.doorbell_fit || "contain";
         const shown = (c) => ({
           ...c,
           grid: c.grid !== false,
           aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || "16:9",
           playback_badge: c.playback_badge !== void 0 ? c.playback_badge !== false : cardBadge(),
           playback_order: c.playback_order || cardOrder(),
+          doorbell_fit: c.doorbell_fit || cardFit(),
           detections: c.detections || this._config.detections || []
         });
         form.data = shown(two ? withLens(cam) : cam);
@@ -6507,6 +6548,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           if (v.aspect_ratio === "16:9" && !this._config.aspect_ratio) delete v.aspect_ratio;
           if (v.playback_badge === cardBadge()) delete v.playback_badge;
           if (v.playback_order === cardOrder()) delete v.playback_order;
+          if (v.doorbell_fit === cardFit()) delete v.doorbell_fit;
           const sameDet = (a, b) => (a || []).slice().sort().join() === (b || []).slice().sort().join();
           if (!Array.isArray(v.detections) || !v.detections.length || sameDet(v.detections, this._config.detections)) delete v.detections;
           if (!(+v.zoom > 1)) {

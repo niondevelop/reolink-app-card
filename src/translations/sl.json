@@ -265,6 +265,9 @@
     "ptz_speed": "Hitrost PTZ 1–64 (prazno = privzeta vrednost integracije)",
     "playback_order": "Naslednji posnetek",
     "order_newest": "Starejši posnetek (najnovejši najprej)",
-    "order_oldest": "Novejši posnetek (časovni vrstni red)"
+    "order_oldest": "Novejši posnetek (časovni vrstni red)",
+    "doorbell_fit": "Slika med zvonjenjem",
+    "fit_contain": "Celotna slika",
+    "fit_cover": "Zapolni površino (robovi obrezani, kot v aplikaciji Reolink)"
   }
 }

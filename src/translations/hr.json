@@ -265,6 +265,9 @@
     "ptz_speed": "Brzina PTZ 1–64 (prazno = zadano iz integracije)",
     "playback_order": "Sljedeći isječak",
     "order_newest": "Stariji isječak (najnoviji prvi)",
-    "order_oldest": "Noviji isječak (kronološki redoslijed)"
+    "order_oldest": "Noviji isječak (kronološki redoslijed)",
+    "doorbell_fit": "Slika tijekom zvonjenja",
+    "fit_contain": "Cijela slika",
+    "fit_cover": "Ispuni površinu (rubovi izrezani, kao u aplikaciji Reolink)"
   }
 }

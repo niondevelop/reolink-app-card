@@ -111,3 +111,27 @@ test('ptz_speed: Bewegung mit Geschwindigkeit über reolink.ptz_move, pro Kamera
   assert.ok(calls.includes('button.press button.eingang_ptz_left'));
   assert.ok(!calls.some((x) => x.startsWith('reolink.')));
 });
+
+test('doorbell_fit: cover füllt beim Klingeln die Fläche, danach wieder das ganze Bild; pro Kamera', async () => {
+  const fit = (c) => c.run(() => { const k = window.__card, p = k._pics[0]; return { el: p && p.fitMode, cls: k.shadowRoot.getElementById('stage').classList.contains('fitcover') }; });
+  let c = await openCard(browser, server, { config: { ...CFG, doorbell_fit: 'cover' }, hass: { states: STATES } });
+  await c.run(() => window.setState('input_boolean.klingel', 'on'));
+  await wait(500);
+  assert.deepEqual(await fit(c), { el: 'cover', cls: true });
+  await tap(c, 'ring-no');
+  await wait(300);
+  assert.equal((await fit(c)).cls, false);
+  await c.close();
+  // Ohne Option: ganzes Bild; Kamera mit eigener Angabe
+  c = await openCard(browser, server, { config: CFG, hass: { states: STATES } });
+  await c.run(() => window.setState('input_boolean.klingel', 'on'));
+  await wait(500);
+  assert.deepEqual(await fit(c), { el: 'contain', cls: false });
+  await c.close();
+  c = await openCard(browser, server, { config: { ...CFG, cameras: [CFG.cameras[0], { ...CFG.cameras[1], doorbell_fit: 'cover' }] }, hass: { states: STATES } });
+  await c.run(() => window.setState('input_boolean.klingel', 'on'));
+  await wait(500);
+  assert.deepEqual(await fit(c), { el: 'cover', cls: true });
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});

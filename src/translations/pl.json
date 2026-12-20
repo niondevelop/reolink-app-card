@@ -265,6 +265,9 @@
     "ptz_speed": "Prędkość PTZ 1–64 (puste = domyślna integracji)",
     "playback_order": "Następny klip",
     "order_newest": "Starszy klip (najnowsze najpierw)",
-    "order_oldest": "Nowszy klip (kolejność chronologiczna)"
+    "order_oldest": "Nowszy klip (kolejność chronologiczna)",
+    "doorbell_fit": "Obraz podczas dzwonienia",
+    "fit_contain": "Cały obraz",
+    "fit_cover": "Wypełnij obszar (krawędzie przycięte, jak w aplikacji Reolink)"
   }
 }
