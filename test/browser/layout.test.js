@@ -193,3 +193,38 @@ test('Breite ändert sich: Anordnung passt sich an', async () => {
   assert.equal((await geo(c)).layout, '');
   await c.close();
 });
+
+test('Einblende-Knopf: rund oben an der Stelle des Ausblende-Knopfs, links bei layout: left, auch ohne Kameraauswahl', async () => {
+  const pos = (c) => c.run(() => {
+    const r = window.__card.shadowRoot, b = r.getElementById('pedge').getBoundingClientRect(), card = r.querySelector('ha-card').getBoundingClientRect(), st = r.getElementById('stage').getBoundingClientRect();
+    return { w: Math.round(b.width), h: Math.round(b.height), right: Math.round(card.right - b.right), left: Math.round(b.left - card.left), aboveStage: b.bottom <= st.top + 1 };
+  });
+  let c = await open(1100, 'right');
+  await c.click('#pclose'); await wait(300);
+  let p = await pos(c);
+  assert.equal(p.w, 36); assert.equal(p.h, 36);
+  assert.ok(p.aboveStage, 'oben über dem Bild');
+  assert.ok(p.right < 30, 'am rechten Rand');
+  await c.click('#pedge'); await wait(300);
+  assert.equal((await geo(c)).pheadShown, true);
+  await c.close();
+
+  c = await open(1100, 'left');
+  await c.click('#pclose'); await wait(300);
+  p = await pos(c);
+  assert.ok(p.left < 30, 'am linken Rand');
+  await c.close();
+
+  c = await openCard(browser, server, {
+    config: { cameras: [{ name: 'Garten', prefix: 'garten', media_name: 'Garten' }], auto_live: false, show_hub: false, layout: 'right', show_camera_tabs: false, panel: 'none' },
+    hass: { states: CAM_STATES, mediaCameras: ['Garten'], files: ['08:00:00 0:00:30 Person'] },
+  });
+  await c.page.setViewportSize({ width: 1140, height: 900 });
+  await c.run(() => { document.getElementById('wrap').style.width = '1100px'; });
+  await wait(300);
+  const g = await geo(c);
+  assert.equal(g.edge, true, 'Knopf da, obwohl die Kameraauswahl ausgeblendet ist');
+  assert.equal(await c.run(() => window.__card.shadowRoot.getElementById('tabs').style.visibility), 'hidden');
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});

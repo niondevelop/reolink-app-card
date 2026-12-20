@@ -5378,10 +5378,9 @@ ha-card.no-controls .barwrap, ha-card.no-controls .ptz { display: none !importan
 .backlive ha-icon { --mdc-icon-size: 20px; }
 ha-card.lay-side.playing .backlive { display: flex; grid-row: 6; grid-column: 1; justify-self: center; }
 ha-card.lay-left.playing .backlive { grid-column: 2; }
-.pedge { display: none; position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 4; width: 28px; height: 64px; border-radius: 12px 0 0 12px;
-  background: rgba(0,0,0,.45); color: #fff; place-items: center; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.pedge.left { right: auto; left: 0; border-radius: 0 12px 12px 0; }
-.pedge ha-icon { --mdc-icon-size: 22px; }
+.top .pedge { display: none; }
+/* Seitenleiste links: Einblende-Knopf an den Anfang der Kopfzeile */
+.top .pedge.left { order: -1; }
 ha-card.lay-bottom > #stage { max-height: 62vh; width: min(100%, calc(62vh * 16 / 9)); margin: 0 auto; }
 ha-card.lay-bottom > .seg { max-width: var(--bar-max); margin-left: auto; margin-right: auto; }
 ha-card.lay-bottom .days, ha-card.lay-bottom .filters { justify-content: center; flex-wrap: wrap; }
@@ -5402,7 +5401,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       <style>${RAC_CSS}</style>
       <ha-card>
         <button class="testbar" id="testbar"><ha-icon icon="mdi:flask-outline"></ha-icon><span id="testbar-l"></span></button>
-        <div class="top"><div class="tabs" id="tabs"></div><button class="gridbtn" id="gridbtn"><ha-icon></ha-icon></button></div>
+        <div class="top"><div class="tabs" id="tabs"></div><button class="gridbtn" id="gridbtn"><ha-icon></ha-icon></button><button class="pclose pedge" id="pedge"><ha-icon></ha-icon></button></div>
         <div class="hub" id="hub"></div>
         <div class="warns" id="warns"></div>
         <div class="stage" id="stage" tabindex="-1">
@@ -5419,7 +5418,6 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           </div>
           <div class="ov det" id="det"></div>
           <div class="toast" id="toast"></div>
-          <button class="pedge" id="pedge"><ha-icon></ha-icon></button>
           <button class="bigplay" id="bigplay"><ha-icon icon="mdi:play"></ha-icon></button>
           <div class="privov" id="privov" role="status"><ha-icon icon="mdi:eye-off"></ha-icon><span id="priv-t"></span><button id="priv-off"></button></div>
           <div class="ring" id="ring">
@@ -5960,7 +5958,11 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       const side = !!this._side, pan = side ? this._panelNow() : null;
       if (pan && pan !== "none") this._lastPanel = pan;
       const cfgShow = (k) => this._config[k] !== false;
-      root.querySelector(".top").style.display = cfgShow("show_camera_tabs") ? "" : "none";
+      const edge = side && pan === "none" && !this._grid && (hasPlay || this._hasSettings());
+      const tabsShown = cfgShow("show_camera_tabs");
+      root.querySelector(".top").style.display = tabsShown || edge ? "" : "none";
+      $("tabs").style.visibility = tabsShown ? "" : "hidden";
+      if (!tabsShown) $("gridbtn").style.display = "none";
       root.querySelector("ha-card").classList.toggle("no-controls", !cfgShow("show_controls"));
       this.shadowRoot.querySelector(".seg").style.display = hasPlay && !side && cfgShow("show_live_playback") ? "" : "none";
       if (!hasPlay && this._mode === "play") {
@@ -5975,7 +5977,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       card.classList.toggle("playing", playing);
       $("phead").style.display = side && pan !== "none" ? "" : "none";
       const hasSet = this._hasSettings();
-      $("pedge").style.display = side && pan === "none" && !this._grid && (hasPlay || hasSet) ? "grid" : "none";
+      $("pedge").style.display = edge ? "grid" : "none";
       $("more").style.display = hasSet ? "" : "none";
       if (side) {
         const left = this._config.layout === "left";

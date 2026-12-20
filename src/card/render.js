@@ -18,7 +18,7 @@ export default {
       <style>${RAC_CSS}</style>
       <ha-card>
         <button class="testbar" id="testbar"><ha-icon icon="mdi:flask-outline"></ha-icon><span id="testbar-l"></span></button>
-        <div class="top"><div class="tabs" id="tabs"></div><button class="gridbtn" id="gridbtn"><ha-icon></ha-icon></button></div>
+        <div class="top"><div class="tabs" id="tabs"></div><button class="gridbtn" id="gridbtn"><ha-icon></ha-icon></button><button class="pclose pedge" id="pedge"><ha-icon></ha-icon></button></div>
         <div class="hub" id="hub"></div>
         <div class="warns" id="warns"></div>
         <div class="stage" id="stage" tabindex="-1">
@@ -35,7 +35,6 @@ export default {
           </div>
           <div class="ov det" id="det"></div>
           <div class="toast" id="toast"></div>
-          <button class="pedge" id="pedge"><ha-icon></ha-icon></button>
           <button class="bigplay" id="bigplay"><ha-icon icon="mdi:play"></ha-icon></button>
           <div class="privov" id="privov" role="status"><ha-icon icon="mdi:eye-off"></ha-icon><span id="priv-t"></span><button id="priv-off"></button></div>
           <div class="ring" id="ring">
@@ -495,7 +494,13 @@ export default {
     if (pan && pan !== 'none') this._lastPanel = pan;
     // Ausblendbare Bereiche (Darstellung): Kameraauswahl oben, Live/Wiedergabe, Bedienpanel, Einstellungen
     const cfgShow = (k) => this._config[k] !== false;
-    root.querySelector('.top').style.display = cfgShow('show_camera_tabs') ? '' : 'none';
+    // Einblende-Knopf der Seitenleiste sitzt oben rechts (bzw. links) in der Kopfzeile, an der Stelle des Ausblende-Knopfs:
+    // die Kopfzeile bleibt dafür sichtbar, auch wenn die Kameraauswahl ausgeblendet ist
+    const edge = side && pan === 'none' && !this._grid && (hasPlay || this._hasSettings());
+    const tabsShown = cfgShow('show_camera_tabs');
+    root.querySelector('.top').style.display = tabsShown || edge ? '' : 'none';
+    $('tabs').style.visibility = tabsShown ? '' : 'hidden';
+    if (!tabsShown) $('gridbtn').style.display = 'none';
     root.querySelector('ha-card').classList.toggle('no-controls', !cfgShow('show_controls'));
     this.shadowRoot.querySelector('.seg').style.display = hasPlay && !side && cfgShow('show_live_playback') ? '' : 'none';
     if (!hasPlay && this._mode === 'play') { this._setMode('live'); return; }
@@ -508,7 +513,7 @@ export default {
     card.classList.toggle('playing', playing);
     $('phead').style.display = side && pan !== 'none' ? '' : 'none';
     const hasSet = this._hasSettings();
-    $('pedge').style.display = side && pan === 'none' && !this._grid && (hasPlay || hasSet) ? 'grid' : 'none';
+    $('pedge').style.display = edge ? 'grid' : 'none';
     $('more').style.display = hasSet ? '' : 'none';
     if (side) {
       const left = this._config.layout === 'left';

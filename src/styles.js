@@ -305,10 +305,9 @@ ha-card.no-controls .barwrap, ha-card.no-controls .ptz { display: none !importan
 .backlive ha-icon { --mdc-icon-size: 20px; }
 ha-card.lay-side.playing .backlive { display: flex; grid-row: 6; grid-column: 1; justify-self: center; }
 ha-card.lay-left.playing .backlive { grid-column: 2; }
-.pedge { display: none; position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 4; width: 28px; height: 64px; border-radius: 12px 0 0 12px;
-  background: rgba(0,0,0,.45); color: #fff; place-items: center; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.pedge.left { right: auto; left: 0; border-radius: 0 12px 12px 0; }
-.pedge ha-icon { --mdc-icon-size: 22px; }
+.top .pedge { display: none; }
+/* Seitenleiste links: Einblende-Knopf an den Anfang der Kopfzeile */
+.top .pedge.left { order: -1; }
 ha-card.lay-bottom > #stage { max-height: 62vh; width: min(100%, calc(62vh * 16 / 9)); margin: 0 auto; }
 ha-card.lay-bottom > .seg { max-width: var(--bar-max); margin-left: auto; margin-right: auto; }
 ha-card.lay-bottom .days, ha-card.lay-bottom .filters { justify-content: center; flex-wrap: wrap; }
