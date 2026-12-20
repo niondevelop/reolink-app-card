@@ -174,7 +174,19 @@
     "reply_playing": "Lecture : {msg}",
     "reply_played": "Lu : {msg}",
     "reply_failed": "Non lu : {msg}",
-    "talk_via": "Interphone via « {q} » (seul ce flux le permet)"
+    "talk_via": "Interphone via « {q} » (seul ce flux le permet)",
+    "talk_check": "Vérifier l’interphone",
+    "check_btn": "Vérifier",
+    "close": "Fermer",
+    "chk_https_ok": "Ouvert en HTTPS",
+    "chk_mic_granted": "Micro autorisé",
+    "chk_mic_prompt": "Micro : le navigateur demandera au premier appel",
+    "chk_mic_denied": "Micro bloqué – autorisez-le dans les réglages du navigateur ou de l’app",
+    "chk_mic_unknown": "Autorisation du micro inconnue – le navigateur demande au premier appel",
+    "chk_mic_app": "App Companion : l’app fournit le micro",
+    "chk_twa": "audio bidirectionnel",
+    "chk_ready": "Prêt – appuyez sur le combiné pour parler",
+    "chk_app": "Le combiné ouvre l’app Reolink pour cette caméra (option « talk_app »)"
   },
   "editor": {
     "mode_entity": "Sélecteur de mode en haut (p. ex. un input_select pour les notifications)",

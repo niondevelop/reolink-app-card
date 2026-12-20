@@ -174,7 +174,19 @@
     "reply_playing": "Predvajanje: {msg}",
     "reply_played": "Predvajano: {msg}",
     "reply_failed": "Ni predvajano: {msg}",
-    "talk_via": "Pogovor prek »{q}« (samo ta videotok to podpira)"
+    "talk_via": "Pogovor prek »{q}« (samo ta videotok to podpira)",
+    "talk_check": "Preveri dvosmerni zvok",
+    "check_btn": "Preveri",
+    "close": "Zapri",
+    "chk_https_ok": "Odprto prek HTTPS",
+    "chk_mic_granted": "Mikrofon dovoljen",
+    "chk_mic_prompt": "Mikrofon: brskalnik bo vprašal ob prvem pogovoru",
+    "chk_mic_denied": "Mikrofon blokiran – dovolite ga v nastavitvah brskalnika ali aplikacije",
+    "chk_mic_unknown": "Dovoljenje za mikrofon neznano – brskalnik vpraša ob prvem pogovoru",
+    "chk_mic_app": "Aplikacija Companion: mikrofon zagotovi aplikacija",
+    "chk_twa": "dvosmerni zvok",
+    "chk_ready": "Pripravljeno – tapnite slušalko za pogovor",
+    "chk_app": "Slušalka pri tej kameri odpre aplikacijo Reolink (možnost »talk_app«)"
   },
   "editor": {
     "mode_entity": "Izbirnik načina na vrhu (npr. input_select za obvestila)",

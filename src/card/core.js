@@ -571,6 +571,8 @@ export default {
     if (this._pseudoFs) this._setPseudoFs(false);
     if (this._askDone) this._askDone(false);
     $('dtext').textContent = text;
+    $('dtext').classList.remove('info');
+    $('dno').hidden = false;
     $('dno').textContent = this._t('cancel');
     $('dyes').textContent = okLabel;
     $('dyes').classList.toggle('danger', !!danger);
@@ -585,6 +587,26 @@ export default {
       document.addEventListener('keydown', key, true);
       $('dyes').focus();
     });
+  },
+
+  /* Hinweis mit nur einem Knopf (z. B. Ergebnis von „Gegensprechen prüfen“); html stammt von der Karte selbst */
+  _info(html) {
+    const $ = this.$, box = $('dlg');
+    if (this._pseudoFs) this._setPseudoFs(false);
+    if (this._askDone) this._askDone(false);
+    $('dtext').innerHTML = html;
+    $('dtext').classList.add('info');
+    $('dno').hidden = true;
+    $('dyes').textContent = this._t('close');
+    $('dyes').classList.remove('danger');
+    box.classList.add('show');
+    const done = () => { box.classList.remove('show'); this._askDone = null; document.removeEventListener('keydown', key, true); };
+    const key = (e) => { if (e.key === 'Escape' || e.key === 'Enter') done(); };
+    this._askDone = done;
+    $('dyes').onclick = done;
+    box.onclick = (e) => { if (e.target === box) done(); };
+    document.addEventListener('keydown', key, true);
+    $('dyes').focus();
   },
 
   _toast(t) {

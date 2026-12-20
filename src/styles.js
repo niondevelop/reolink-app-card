@@ -8,6 +8,17 @@ ha-card { overflow: hidden; padding-bottom: 8px; position: relative; }
 .dlg.show { display: flex; }
 .dbox { width: 100%; max-width: 320px; padding: 18px 16px 14px; border-radius: 18px; background: #2c2c2e; color: #f2f2f2; box-shadow: 0 12px 32px rgba(0,0,0,.5); }
 .dtext { font-size: 15px; line-height: 1.4; text-align: center; margin-bottom: 16px; }
+.dtext.info { text-align: left; font-size: 14px; }
+.dtext .chk { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dtext .chk li { display: flex; gap: 8px; align-items: flex-start; }
+.dtext .chk ha-icon { flex: none; --mdc-icon-size: 18px; margin-top: 1px; }
+.dtext .chk .ok ha-icon { color: #30d158; }
+.dtext .chk .bad ha-icon { color: #ff453a; }
+.dtext .chk .meh ha-icon { color: #98989d; }
+.dbtns button[hidden] { display: none; }
+.dbtns:has(button[hidden]) { grid-template-columns: 1fr; }
+.chkgrp { flex: none; border-radius: 12px; background: var(--secondary-background-color); }
+.chkgrp .row { border-top: 0; }
 .dbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .dbtns button { padding: 11px; border-radius: 12px; font-size: 15px; font-weight: 600; background: #3a3a3c; color: #f2f2f2; }
 .dbtns button.danger { background: #ff3b30; color: #fff; }

@@ -1,6 +1,6 @@
 /* Ton des Livebilds und Gegensprechen (Zwei-Wege-Audio) – Methoden der Klasse ReolinkAppCard */
 import { REOLINK_CHROME, REOLINK_COMPANION } from '../constants.js';
-import { SND_EVENTS, deepFind } from '../util.js';
+import { SND_EVENTS, deepFind, esc } from '../util.js';
 
 export default {
   /* Gegensprechen einschalten, sobald bekannt ist, ob es geht (Abfrage bei Home Assistant läuft evtl. noch) */
@@ -159,6 +159,52 @@ export default {
       if (c.twa && c.webrtc) return q;
     }
     return pending ? undefined : null;
+  },
+
+  /* Fähigkeiten frisch bei Home Assistant abfragen (für „Gegensprechen prüfen“, max. 3 s) */
+  async _capsNow(ent) {
+    const c = this._twa[ent];
+    if (c && !c.p) delete this._twa[ent];
+    for (let n = 0; n < 30; n++) {
+      const v = this._talkCaps(ent);
+      if (v !== undefined) return v;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return { twa: false, webrtc: false };
+  },
+
+  /* „Gegensprechen prüfen“: zeigt, was für das Gegensprechen fehlt (HTTPS, Mikrofon, Streams mit Zwei-Wege-Audio) */
+  async _checkTalk() {
+    const t = (k, v) => this._t(k, v), rows = [], add = (ok, text) => rows.push([ok, text]);
+    const app = !!this._appMic;
+    if (this._talkApp()) add(null, t('chk_app'));
+    if (this._snapOnly()) add(false, t('talk_na_nostream'));
+    else {
+      const https = window.isSecureContext || app;
+      add(https, https ? t('chk_https_ok') : t('talk_na_https'));
+      let perm = 'unknown';
+      if (!app) { try { perm = (await navigator.permissions.query({ name: 'microphone' })).state || 'unknown'; } catch (_) { /* nicht unterstützt */ } }
+      if (!['granted', 'prompt', 'denied'].includes(perm)) perm = 'unknown';
+      add(app || perm === 'granted' ? true : perm === 'denied' ? false : null, t(app ? 'chk_mic_app' : `chk_mic_${perm}`));
+      const qs = this._qAvail();
+      const list = qs.length ? qs.map((q) => [this._qLabel(q), this._qEntity(q)]) : [[this._cam.name, this._talkEnt]];
+      let any = false;
+      for (const [name, ent] of list) {
+        const c = await this._capsNow(ent);
+        if (c.twa && c.webrtc) any = true;
+        add(c.twa && c.webrtc, `${esc(name)}: ${t('chk_twa')} ${c.twa ? '✓' : '✗'} · WebRTC ${c.webrtc ? '✓' : '✗'}`);
+      }
+      if (!any) add(false, t('talk_na_feature'));
+      else {
+        const why = this._talkReason();
+        if (why === 'switch') add(true, t('talk_via', { q: this._qLabel(this._talkAlt()) }));
+        else if (!why) add(true, t('chk_ready'));
+      }
+    }
+    const icon = (ok) => (ok === true ? 'mdi:check-circle' : ok === false ? 'mdi:close-circle' : 'mdi:information');
+    const cls = (ok) => (ok === true ? 'ok' : ok === false ? 'bad' : 'meh');
+    this._info(`<b>${esc(t('talk_check'))}</b><ul class="chk">${rows.map(([ok, x]) => `<li class="${cls(ok)}"><ha-icon icon="${icon(ok)}"></ha-icon><span>${x}</span></li>`).join('')}</ul>`);
+    return rows;
   },
 
   _talkReason() {

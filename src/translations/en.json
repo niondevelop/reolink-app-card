@@ -174,7 +174,19 @@
     "reply_playing": "Playing: {msg}",
     "reply_played": "Played: {msg}",
     "reply_failed": "Didn't play: {msg}",
-    "talk_via": "Talking via “{q}” (only this stream supports it)"
+    "talk_via": "Talking via “{q}” (only this stream supports it)",
+    "talk_check": "Check two-way audio",
+    "check_btn": "Check",
+    "close": "Close",
+    "chk_https_ok": "Opened via HTTPS",
+    "chk_mic_granted": "Microphone allowed",
+    "chk_mic_prompt": "Microphone: the browser will ask on the first call",
+    "chk_mic_denied": "Microphone blocked – allow it in the browser or app settings",
+    "chk_mic_unknown": "Microphone permission unknown – the browser asks on the first call",
+    "chk_mic_app": "Companion app: the app provides the microphone",
+    "chk_twa": "two-way audio",
+    "chk_ready": "Ready – tap the handset to talk",
+    "chk_app": "The handset opens the Reolink app for this camera (option “talk_app”)"
   },
   "editor": {
     "mode_entity": "Mode selector on top (e.g. an input_select for notifications)",

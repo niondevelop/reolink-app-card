@@ -426,7 +426,19 @@
       reply_playing: "Wird abgespielt: {msg}",
       reply_played: "Abgespielt: {msg}",
       reply_failed: "Nicht abgespielt: {msg}",
-      talk_via: "Gegensprechen über „{q}“ (nur dieser Stream kann es)"
+      talk_via: "Gegensprechen über „{q}“ (nur dieser Stream kann es)",
+      talk_check: "Gegensprechen prüfen",
+      check_btn: "Prüfen",
+      close: "Schliessen",
+      chk_https_ok: "Über HTTPS geöffnet",
+      chk_mic_granted: "Mikrofon erlaubt",
+      chk_mic_prompt: "Mikrofon: Der Browser fragt beim ersten Gespräch",
+      chk_mic_denied: "Mikrofon blockiert – in den Einstellungen von Browser oder App erlauben",
+      chk_mic_unknown: "Mikrofon-Berechtigung unbekannt – der Browser fragt beim ersten Gespräch",
+      chk_mic_app: "Companion-App: Die App stellt das Mikrofon",
+      chk_twa: "Zwei-Wege-Audio",
+      chk_ready: "Bereit – auf den Hörer tippen zum Sprechen",
+      chk_app: "Der Hörer öffnet bei dieser Kamera die Reolink-App (Option „talk_app“)"
     },
     editor: {
       mode_entity: "Modus-Auswahl oben (z. B. input_select für Benachrichtigungen)",
@@ -706,7 +718,19 @@
       reply_playing: "Playing: {msg}",
       reply_played: "Played: {msg}",
       reply_failed: "Didn't play: {msg}",
-      talk_via: "Talking via “{q}” (only this stream supports it)"
+      talk_via: "Talking via “{q}” (only this stream supports it)",
+      talk_check: "Check two-way audio",
+      check_btn: "Check",
+      close: "Close",
+      chk_https_ok: "Opened via HTTPS",
+      chk_mic_granted: "Microphone allowed",
+      chk_mic_prompt: "Microphone: the browser will ask on the first call",
+      chk_mic_denied: "Microphone blocked – allow it in the browser or app settings",
+      chk_mic_unknown: "Microphone permission unknown – the browser asks on the first call",
+      chk_mic_app: "Companion app: the app provides the microphone",
+      chk_twa: "two-way audio",
+      chk_ready: "Ready – tap the handset to talk",
+      chk_app: "The handset opens the Reolink app for this camera (option “talk_app”)"
     },
     editor: {
       mode_entity: "Mode selector on top (e.g. an input_select for notifications)",
@@ -986,7 +1010,19 @@
       reply_playing: "Lecture : {msg}",
       reply_played: "Lu : {msg}",
       reply_failed: "Non lu : {msg}",
-      talk_via: "Interphone via « {q} » (seul ce flux le permet)"
+      talk_via: "Interphone via « {q} » (seul ce flux le permet)",
+      talk_check: "Vérifier l’interphone",
+      check_btn: "Vérifier",
+      close: "Fermer",
+      chk_https_ok: "Ouvert en HTTPS",
+      chk_mic_granted: "Micro autorisé",
+      chk_mic_prompt: "Micro : le navigateur demandera au premier appel",
+      chk_mic_denied: "Micro bloqué – autorisez-le dans les réglages du navigateur ou de l’app",
+      chk_mic_unknown: "Autorisation du micro inconnue – le navigateur demande au premier appel",
+      chk_mic_app: "App Companion : l’app fournit le micro",
+      chk_twa: "audio bidirectionnel",
+      chk_ready: "Prêt – appuyez sur le combiné pour parler",
+      chk_app: "Le combiné ouvre l’app Reolink pour cette caméra (option « talk_app »)"
     },
     editor: {
       mode_entity: "Sélecteur de mode en haut (p. ex. un input_select pour les notifications)",
@@ -1266,7 +1302,19 @@
       reply_playing: "Reproducira se: {msg}",
       reply_played: "Reproducirano: {msg}",
       reply_failed: "Nije reproducirano: {msg}",
-      talk_via: "Razgovor preko »{q}« (samo ovaj stream to podržava)"
+      talk_via: "Razgovor preko »{q}« (samo ovaj stream to podržava)",
+      talk_check: "Provjeri dvosmjerni zvuk",
+      check_btn: "Provjeri",
+      close: "Zatvori",
+      chk_https_ok: "Otvoreno preko HTTPS-a",
+      chk_mic_granted: "Mikrofon dopušten",
+      chk_mic_prompt: "Mikrofon: preglednik će pitati pri prvom razgovoru",
+      chk_mic_denied: "Mikrofon blokiran – dopustite ga u postavkama preglednika ili aplikacije",
+      chk_mic_unknown: "Dopuštenje za mikrofon nepoznato – preglednik pita pri prvom razgovoru",
+      chk_mic_app: "Companion aplikacija: aplikacija daje mikrofon",
+      chk_twa: "dvosmjerni zvuk",
+      chk_ready: "Spremno – dodirnite slušalicu za razgovor",
+      chk_app: "Slušalica za ovu kameru otvara aplikaciju Reolink (opcija „talk_app“)"
     },
     editor: {
       mode_entity: "Odabir načina na vrhu (npr. input_select za obavijesti)",
@@ -1546,7 +1594,19 @@
       reply_playing: "Odtwarzanie: {msg}",
       reply_played: "Odtworzono: {msg}",
       reply_failed: "Nie odtworzono: {msg}",
-      talk_via: "Rozmowa przez „{q}” (tylko ten strumień to obsługuje)"
+      talk_via: "Rozmowa przez „{q}” (tylko ten strumień to obsługuje)",
+      talk_check: "Sprawdź dwukierunkowe audio",
+      check_btn: "Sprawdź",
+      close: "Zamknij",
+      chk_https_ok: "Otwarte przez HTTPS",
+      chk_mic_granted: "Mikrofon dozwolony",
+      chk_mic_prompt: "Mikrofon: przeglądarka zapyta przy pierwszej rozmowie",
+      chk_mic_denied: "Mikrofon zablokowany – zezwól na niego w ustawieniach przeglądarki lub aplikacji",
+      chk_mic_unknown: "Uprawnienie mikrofonu nieznane – przeglądarka zapyta przy pierwszej rozmowie",
+      chk_mic_app: "Aplikacja Companion: mikrofon zapewnia aplikacja",
+      chk_twa: "dwukierunkowe audio",
+      chk_ready: "Gotowe – dotknij słuchawki, aby mówić",
+      chk_app: "Słuchawka otwiera aplikację Reolink dla tej kamery (opcja „talk_app”)"
     },
     editor: {
       mode_entity: "Selektor trybu na górze (np. input_select dla powiadomień)",
@@ -1826,7 +1886,19 @@
       reply_playing: "Predvajanje: {msg}",
       reply_played: "Predvajano: {msg}",
       reply_failed: "Ni predvajano: {msg}",
-      talk_via: "Pogovor prek »{q}« (samo ta videotok to podpira)"
+      talk_via: "Pogovor prek »{q}« (samo ta videotok to podpira)",
+      talk_check: "Preveri dvosmerni zvok",
+      check_btn: "Preveri",
+      close: "Zapri",
+      chk_https_ok: "Odprto prek HTTPS",
+      chk_mic_granted: "Mikrofon dovoljen",
+      chk_mic_prompt: "Mikrofon: brskalnik bo vprašal ob prvem pogovoru",
+      chk_mic_denied: "Mikrofon blokiran – dovolite ga v nastavitvah brskalnika ali aplikacije",
+      chk_mic_unknown: "Dovoljenje za mikrofon neznano – brskalnik vpraša ob prvem pogovoru",
+      chk_mic_app: "Aplikacija Companion: mikrofon zagotovi aplikacija",
+      chk_twa: "dvosmerni zvok",
+      chk_ready: "Pripravljeno – tapnite slušalko za pogovor",
+      chk_app: "Slušalka pri tej kameri odpre aplikacijo Reolink (možnost »talk_app«)"
     },
     editor: {
       mode_entity: "Izbirnik načina na vrhu (npr. input_select za obvestila)",
@@ -2276,6 +2348,55 @@
         if (c.twa && c.webrtc) return q;
       }
       return pending ? void 0 : null;
+    },
+    /* Fähigkeiten frisch bei Home Assistant abfragen (für „Gegensprechen prüfen“, max. 3 s) */
+    async _capsNow(ent) {
+      const c = this._twa[ent];
+      if (c && !c.p) delete this._twa[ent];
+      for (let n = 0; n < 30; n++) {
+        const v = this._talkCaps(ent);
+        if (v !== void 0) return v;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      return { twa: false, webrtc: false };
+    },
+    /* „Gegensprechen prüfen“: zeigt, was für das Gegensprechen fehlt (HTTPS, Mikrofon, Streams mit Zwei-Wege-Audio) */
+    async _checkTalk() {
+      const t = (k, v) => this._t(k, v), rows = [], add = (ok, text) => rows.push([ok, text]);
+      const app = !!this._appMic;
+      if (this._talkApp()) add(null, t("chk_app"));
+      if (this._snapOnly()) add(false, t("talk_na_nostream"));
+      else {
+        const https = window.isSecureContext || app;
+        add(https, https ? t("chk_https_ok") : t("talk_na_https"));
+        let perm = "unknown";
+        if (!app) {
+          try {
+            perm = (await navigator.permissions.query({ name: "microphone" })).state || "unknown";
+          } catch (_) {
+          }
+        }
+        if (!["granted", "prompt", "denied"].includes(perm)) perm = "unknown";
+        add(app || perm === "granted" ? true : perm === "denied" ? false : null, t(app ? "chk_mic_app" : `chk_mic_${perm}`));
+        const qs = this._qAvail();
+        const list = qs.length ? qs.map((q) => [this._qLabel(q), this._qEntity(q)]) : [[this._cam.name, this._talkEnt]];
+        let any = false;
+        for (const [name, ent] of list) {
+          const c = await this._capsNow(ent);
+          if (c.twa && c.webrtc) any = true;
+          add(c.twa && c.webrtc, `${esc(name)}: ${t("chk_twa")} ${c.twa ? "✓" : "✗"} · WebRTC ${c.webrtc ? "✓" : "✗"}`);
+        }
+        if (!any) add(false, t("talk_na_feature"));
+        else {
+          const why = this._talkReason();
+          if (why === "switch") add(true, t("talk_via", { q: this._qLabel(this._talkAlt()) }));
+          else if (!why) add(true, t("chk_ready"));
+        }
+      }
+      const icon = (ok) => ok === true ? "mdi:check-circle" : ok === false ? "mdi:close-circle" : "mdi:information";
+      const cls = (ok) => ok === true ? "ok" : ok === false ? "bad" : "meh";
+      this._info(`<b>${esc(t("talk_check"))}</b><ul class="chk">${rows.map(([ok, x]) => `<li class="${cls(ok)}"><ha-icon icon="${icon(ok)}"></ha-icon><span>${x}</span></li>`).join("")}</ul>`);
+      return rows;
     },
     _talkReason() {
       if (this._snapOnly()) return "nostream";
@@ -3157,6 +3278,8 @@
       if (this._pseudoFs) this._setPseudoFs(false);
       if (this._askDone) this._askDone(false);
       $("dtext").textContent = text;
+      $("dtext").classList.remove("info");
+      $("dno").hidden = false;
       $("dno").textContent = this._t("cancel");
       $("dyes").textContent = okLabel;
       $("dyes").classList.toggle("danger", !!danger);
@@ -3181,6 +3304,33 @@
         document.addEventListener("keydown", key, true);
         $("dyes").focus();
       });
+    },
+    /* Hinweis mit nur einem Knopf (z. B. Ergebnis von „Gegensprechen prüfen“); html stammt von der Karte selbst */
+    _info(html) {
+      const $ = this.$, box = $("dlg");
+      if (this._pseudoFs) this._setPseudoFs(false);
+      if (this._askDone) this._askDone(false);
+      $("dtext").innerHTML = html;
+      $("dtext").classList.add("info");
+      $("dno").hidden = true;
+      $("dyes").textContent = this._t("close");
+      $("dyes").classList.remove("danger");
+      box.classList.add("show");
+      const done = () => {
+        box.classList.remove("show");
+        this._askDone = null;
+        document.removeEventListener("keydown", key, true);
+      };
+      const key = (e) => {
+        if (e.key === "Escape" || e.key === "Enter") done();
+      };
+      this._askDone = done;
+      $("dyes").onclick = done;
+      box.onclick = (e) => {
+        if (e.target === box) done();
+      };
+      document.addEventListener("keydown", key, true);
+      $("dyes").focus();
     },
     _toast(t) {
       const el = this.$("toast");
@@ -5234,6 +5384,17 @@ ha-card { overflow: hidden; padding-bottom: 8px; position: relative; }
 .dlg.show { display: flex; }
 .dbox { width: 100%; max-width: 320px; padding: 18px 16px 14px; border-radius: 18px; background: #2c2c2e; color: #f2f2f2; box-shadow: 0 12px 32px rgba(0,0,0,.5); }
 .dtext { font-size: 15px; line-height: 1.4; text-align: center; margin-bottom: 16px; }
+.dtext.info { text-align: left; font-size: 14px; }
+.dtext .chk { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dtext .chk li { display: flex; gap: 8px; align-items: flex-start; }
+.dtext .chk ha-icon { flex: none; --mdc-icon-size: 18px; margin-top: 1px; }
+.dtext .chk .ok ha-icon { color: #30d158; }
+.dtext .chk .bad ha-icon { color: #ff453a; }
+.dtext .chk .meh ha-icon { color: #98989d; }
+.dbtns button[hidden] { display: none; }
+.dbtns:has(button[hidden]) { grid-template-columns: 1fr; }
+.chkgrp { flex: none; border-radius: 12px; background: var(--secondary-background-color); }
+.chkgrp .row { border-top: 0; }
 .dbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .dbtns button { padding: 11px; border-radius: 12px; font-size: 15px; font-weight: 600; background: #3a3a3c; color: #f2f2f2; }
 .dbtns button.danger { background: #ff3b30; color: #fff; }
@@ -6372,12 +6533,15 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       if (!this._groupsOpen && groups.length) this._groupsOpen = /* @__PURE__ */ new Set([groups[0].g]);
       if (!this._groupsOpen) return;
       const open = (g) => this._groupsOpen.has(g);
-      const sig = `${this._idx}|${this._lang}|${[...this._groupsOpen].join(",")}|${groups.map((g) => g.g + ":" + g.items.map((i) => i.key).join(",")).join(";")}`;
+      const chk = !this._snapOnly();
+      const sig = `${this._idx}|${this._lang}|${chk}|${[...this._groupsOpen].join(",")}|${groups.map((g) => g.g + ":" + g.items.map((i) => i.key).join(",")).join(";")}`;
       if (box.dataset.sig !== sig) {
         box.dataset.sig = sig;
         box.innerHTML = groups.map((g) => `<div class="grp${open(g.g) ? " open" : ""}">
         <button class="gh" data-g="${g.g}" aria-expanded="${open(g.g)}"><ha-icon icon="${g.icon}"></ha-icon><span>${this._t(g.g)}</span><ha-icon class="gc" icon="mdi:chevron-${open(g.g) ? "up" : "down"}"></ha-icon></button>
-        ${open(g.g) ? `<div class="gb">${g.items.map((it) => this._rowHtml(it)).join("")}</div>` : ""}</div>`).join("");
+        ${open(g.g) ? `<div class="gb">${g.items.map((it) => this._rowHtml(it)).join("")}</div>` : ""}</div>`).join("") + (chk ? `<div class="chkgrp"><div class="gb"><div class="row btn" data-k="talk_check"><ha-icon icon="mdi:phone-check"></ha-icon><span class="rl">${this._t("talk_check")}</span><button class="rowbtn" id="talkchk">${this._t("check_btn")}</button></div></div></div>` : "");
+        const tc = box.querySelector("#talkchk");
+        if (tc) tc.onclick = () => this._checkTalk();
         box.querySelectorAll(".gh").forEach((b) => {
           b.onclick = () => {
             const g = b.dataset.g;
