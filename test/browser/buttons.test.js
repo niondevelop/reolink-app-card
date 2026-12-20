@@ -418,3 +418,28 @@ test('Editor: ptz_speed für die Karte und pro Kamera; leer wird nicht gespeiche
   assert.deepEqual(c.errors, []);
   await c.close();
 });
+
+test('Editor: playback_order für die Karte und pro Kamera; Standard und Wert der Karte werden nicht gespeichert', async () => {
+  const c = await openCard(browser, server, { config: { cameras: [{ prefix: 'haustur' }], auto_live: false }, hass: HASS });
+  await editor(c, { cameras: [{ prefix: 'haustur' }] });
+  const r = await c.run(async () => {
+    const ed = window.__ed, out = {};
+    const gen = () => ed.shadowRoot.querySelector('#gen ha-form');
+    const cam = () => ed.shadowRoot.querySelector('#cams ha-form');
+    out.camStart = cam().data.playback_order;
+    gen().dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...gen().data, playback_order: 'oldest_first' } } }));
+    ed.setConfig(window.__edCfg);
+    out.card = window.__edCfg.playback_order;
+    out.camInherit = cam().data.playback_order;
+    cam().dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...cam().data } } }));
+    out.cam1 = window.__edCfg.cameras[0];
+    cam().dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...cam().data, playback_order: 'newest_first' } } }));
+    out.cam2 = window.__edCfg.cameras[0];
+    gen().dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...gen().data, playback_order: 'newest_first' } } }));
+    out.cleared = 'playback_order' in window.__edCfg;
+    return out;
+  });
+  assert.deepEqual(r, { camStart: 'newest_first', card: 'oldest_first', camInherit: 'oldest_first', cam1: { prefix: 'haustur' }, cam2: { prefix: 'haustur', playback_order: 'newest_first' }, cleared: false });
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});

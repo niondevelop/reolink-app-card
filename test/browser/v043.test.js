@@ -321,3 +321,37 @@ test('#49 default_quality: clear gilt für Kameras ohne eigene Wahl, die nächst
   assert.equal(await c.run(() => window.__card._quality), 'balanced');
   await c.close();
 });
+
+/* ---------- Abspielrichtung (playback_order) ---------- */
+const playingStart = (c) => c.run(() => window.__card._playing && window.__card._playing.start);
+const playIdx = (c, i) => c.run((k) => window.__card._play(window.__card._visibleFiles[k]), i);
+const nextVisible = (c) => c.run(() => window.__card.shadowRoot.getElementById('next').style.display !== 'none');
+
+test('#52 Standard: nächster Clip ist der ältere; playback_order: oldest_first spielt in zeitlicher Reihenfolge', async () => {
+  let c = await openPlay();
+  const starts = await c.run(() => window.__card._visibleFiles.map((f) => f.start));
+  // Liste: neuester Clip oben
+  assert.ok(starts[0] > starts[1]);
+  await playIdx(c, 1); await wait(300);
+  await c.click('#next'); await wait(300);
+  assert.equal(await playingStart(c), starts[2]);
+  await c.close();
+
+  c = await openPlay({ playback_order: 'oldest_first' });
+  await playIdx(c, 1); await wait(300);
+  await c.click('#next'); await wait(300);
+  assert.equal(await playingStart(c), starts[0]);
+  // Neuester Clip: kein „Nächster Clip“ mehr, Ende des Clips hält an
+  assert.equal(await nextVisible(c), false);
+  await c.run(() => window.__card._playNext(true)); await wait(200);
+  assert.equal(await c.run(() => !!window.__card._playing), false);
+  await c.close();
+
+  // Pro Kamera vor der Karte
+  c = await openPlay({ playback_order: 'oldest_first', cameras: [{ name: 'Garten', prefix: 'garten', media_name: 'Garten', playback_order: 'newest_first' }] });
+  await playIdx(c, 1); await wait(300);
+  await c.click('#next'); await wait(300);
+  assert.equal(await playingStart(c), starts[2]);
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});

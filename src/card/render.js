@@ -467,9 +467,7 @@ export default {
     $('speed').style.display = playing ? '' : 'none';
     $('speed').textContent = `${this._speed}×`;
     $('speed').title = this._t('speed');
-    const files = this._visibleFiles;
-    const pi = playing ? files.findIndex((f) => f.node.media_content_id === this._playing.node.media_content_id) : -1;
-    $('next').style.display = playing && pi >= 0 && pi + 1 < files.length ? '' : 'none';
+    $('next').style.display = playing && this._nextFile() ? '' : 'none';
     $('next').title = this._t('next');
     $('dl').style.display = playing && this._playUrl && !this._hls ? '' : 'none';
     $('dl').title = this._t('download');

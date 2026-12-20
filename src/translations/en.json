@@ -262,6 +262,9 @@
     "thumbnails": "Thumbnails in the event list",
     "detections": "Detections (alert, jump to camera, event list; empty = all)",
     "playback_badge": "Show the clip time in the image (playback)",
-    "ptz_speed": "PTZ speed 1–64 (empty = integration default)"
+    "ptz_speed": "PTZ speed 1–64 (empty = integration default)",
+    "playback_order": "Next clip",
+    "order_newest": "Older clip (newest first)",
+    "order_oldest": "Newer clip (chronological order)"
   }
 }

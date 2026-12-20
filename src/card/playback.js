@@ -692,10 +692,24 @@ export default {
     e.preventDefault();
   },
 
-  _playNext(auto) {
+  /* Option playback_order (Karte oder pro Kamera): 'oldest_first' spielt als nächsten Clip den neueren, also in
+     zeitlicher Reihenfolge; Standard ist der ältere (die Liste steht mit dem neuesten Clip oben) */
+  _chrono(cam = this._cam) {
+    const v = cam && cam.playback_order !== undefined ? cam.playback_order : this._config.playback_order;
+    return v === 'oldest_first';
+  },
+
+  /* Nächster Clip in Abspielrichtung (null, wenn es keinen gibt) */
+  _nextFile() {
     const files = this._visibleFiles;
     const i = files.findIndex((f) => this._playing && f.node.media_content_id === this._playing.node.media_content_id);
-    if (i >= 0 && i + 1 < files.length) this._play(files[i + 1]);
+    if (i < 0) return null;
+    return files[i + (this._chrono() ? -1 : 1)] || null;
+  },
+
+  _playNext(auto) {
+    const f = this._nextFile();
+    if (f) this._play(f);
     else if (auto) this._stopPlayback();
   },
 

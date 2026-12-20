@@ -262,6 +262,9 @@
     "thumbnails": "Miniatury na liście zdarzeń",
     "detections": "Detekcje (alert, przejście do kamery, lista zdarzeń; puste = wszystkie)",
     "playback_badge": "Pokaż czas klipu na obrazie (odtwarzanie)",
-    "ptz_speed": "Prędkość PTZ 1–64 (puste = domyślna integracji)"
+    "ptz_speed": "Prędkość PTZ 1–64 (puste = domyślna integracji)",
+    "playback_order": "Następny klip",
+    "order_newest": "Starszy klip (najnowsze najpierw)",
+    "order_oldest": "Nowszy klip (kolejność chronologiczna)"
   }
 }

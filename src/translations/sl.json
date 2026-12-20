@@ -262,6 +262,9 @@
     "thumbnails": "Sličice na seznamu dogodkov",
     "detections": "Zaznave (opozorilo, preklop na kamero, seznam dogodkov; prazno = vse)",
     "playback_badge": "Prikaži čas posnetka na sliki (pri predvajanju)",
-    "ptz_speed": "Hitrost PTZ 1–64 (prazno = privzeta vrednost integracije)"
+    "ptz_speed": "Hitrost PTZ 1–64 (prazno = privzeta vrednost integracije)",
+    "playback_order": "Naslednji posnetek",
+    "order_newest": "Starejši posnetek (najnovejši najprej)",
+    "order_oldest": "Novejši posnetek (časovni vrstni red)"
   }
 }

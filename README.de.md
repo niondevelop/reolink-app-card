@@ -122,6 +122,7 @@ cameras:
 | `alert_other_only`        | `false`       | Auch im Raster keinen Erkennungs-Hinweis (dort sind alle Kameras im Bild). In der Einzelansicht gibt es für die Kamera im Bild nie einen Hinweis, das zeigen schon ihre Erkennungs-Chips |
 | `playback_preload`        | automatisch   | Aufnahmen vor dem Abspielen ganz laden. Standard: nur auf iPhone/iPad, weil iOS die Wiedergabe-URL der Reolink-Integration sonst nicht abspielt (sie unterstützt keine Range-Anfragen). `true`/`false` erzwingt es |
 | `autoplay_next`           | `true`        | Nach dem Ende eines Clips den nächsten abspielen |
+| `playback_order`          | `newest_first` | Welcher Clip der nächste ist (Knopf und `autoplay_next`): `newest_first` spielt den älteren, `oldest_first` den neueren, so laufen Ereignisse in der Reihenfolge ab, in der sie passiert sind. Die Pfeiltasten ←/→ gehen immer zum älteren/neueren Clip. Auch pro Kamera |
 | `playback_badge`          | `true`        | Uhrzeit des Clips oben im Bild während der Wiedergabe. `false` blendet sie aus, z. B. wenn die Kamera die Uhrzeit schon ins Video brennt. Auch pro Kamera |
 | `detections`              | alle          | Erkennungen, auf die die Karte reagiert: Hinweis, rote Markierung, Sprung zur Kamera, Erkennungs-Chips und Ereignisliste. Liste aus `person`, `vehicle`, `animal`, `motion`, `smart` (Zonen und Linien), `doorbell`, `package`, `face`, `crying`. Clips ohne Erkennung (z. B. Daueraufnahme) bleiben immer in der Liste. Auch pro Kamera |
 | `ptz_speed`               | Integration   | Geschwindigkeit für Schwenken, Neigen und Zoomen, `1` (sehr langsam) bis `64` (schnell). Die Karte bewegt dann mit `reolink.ptz_move`. Die Geschwindigkeit aus der Reolink-App ist in Home Assistant nicht verfügbar. Auch pro Kamera |
@@ -168,6 +169,7 @@ cameras:
 | `detections` | Erkennungen dieser Kamera, auf die die Karte reagiert, z. B. `[person]` (siehe oben) |
 | `ptz_speed` | Geschwindigkeit für Schwenken und Neigen dieser Kamera, `1` bis `64` (siehe oben) |
 | `playback_badge` | `false`: keine Uhrzeit des Clips im Bild während der Wiedergabe dieser Kamera |
+| `playback_order` | `oldest_first`: Clips dieser Kamera in zeitlicher Reihenfolge abspielen (siehe oben) |
 | `grid`       | `false`: Kamera erscheint nicht in der Rasteransicht und startet dort keinen Stream (z. B. Akku- oder Solarkameras); in der Kameraliste bleibt sie |
 | `talk_app`   | `true`: Der Hörer öffnet bei dieser Kamera immer die Reolink-App (Link aus `talk_url`, sonst automatisch auf Android). Sinnvoll, wenn Home Assistant Zwei-Wege-Audio meldet, der Ton aber nicht an der Kamera ankommt (siehe Hinweise). Auch für die ganze Karte möglich |
 | `talk_prepare` | Gegensprechen für diese Kamera vorbereiten (siehe oben), z. B. nur bei der Klingel |

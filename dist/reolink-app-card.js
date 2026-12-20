@@ -511,7 +511,10 @@
       thumbnails: "Vorschaubilder in der Ereignisliste",
       detections: "Erkennungen (Hinweis, Sprung zur Kamera, Ereignisliste; leer = alle)",
       playback_badge: "Uhrzeit des Clips im Bild zeigen (Wiedergabe)",
-      ptz_speed: "PTZ-Geschwindigkeit 1–64 (leer = Standard der Integration)"
+      ptz_speed: "PTZ-Geschwindigkeit 1–64 (leer = Standard der Integration)",
+      playback_order: "Nächster Clip",
+      order_newest: "Älterer Clip (neueste zuerst)",
+      order_oldest: "Neuerer Clip (zeitliche Reihenfolge)"
     }
   };
 
@@ -780,7 +783,10 @@
       thumbnails: "Thumbnails in the event list",
       detections: "Detections (alert, jump to camera, event list; empty = all)",
       playback_badge: "Show the clip time in the image (playback)",
-      ptz_speed: "PTZ speed 1–64 (empty = integration default)"
+      ptz_speed: "PTZ speed 1–64 (empty = integration default)",
+      playback_order: "Next clip",
+      order_newest: "Older clip (newest first)",
+      order_oldest: "Newer clip (chronological order)"
     }
   };
 
@@ -1049,7 +1055,10 @@
       thumbnails: "Miniatures dans la liste des événements",
       detections: "Détections (alerte, passage à la caméra, liste des événements ; vide = toutes)",
       playback_badge: "Afficher l’heure du clip dans l’image (lecture)",
-      ptz_speed: "Vitesse PTZ 1–64 (vide = valeur par défaut de l’intégration)"
+      ptz_speed: "Vitesse PTZ 1–64 (vide = valeur par défaut de l’intégration)",
+      playback_order: "Clip suivant",
+      order_newest: "Clip plus ancien (le plus récent d’abord)",
+      order_oldest: "Clip plus récent (ordre chronologique)"
     }
   };
 
@@ -1318,7 +1327,10 @@
       thumbnails: "Sličice u popisu događaja",
       detections: "Detekcije (obavijest, prelazak na kameru, popis događaja; prazno = sve)",
       playback_badge: "Prikaži vrijeme isječka na slici (reprodukcija)",
-      ptz_speed: "Brzina PTZ 1–64 (prazno = zadano iz integracije)"
+      ptz_speed: "Brzina PTZ 1–64 (prazno = zadano iz integracije)",
+      playback_order: "Sljedeći isječak",
+      order_newest: "Stariji isječak (najnoviji prvi)",
+      order_oldest: "Noviji isječak (kronološki redoslijed)"
     }
   };
 
@@ -1587,7 +1599,10 @@
       thumbnails: "Miniatury na liście zdarzeń",
       detections: "Detekcje (alert, przejście do kamery, lista zdarzeń; puste = wszystkie)",
       playback_badge: "Pokaż czas klipu na obrazie (odtwarzanie)",
-      ptz_speed: "Prędkość PTZ 1–64 (puste = domyślna integracji)"
+      ptz_speed: "Prędkość PTZ 1–64 (puste = domyślna integracji)",
+      playback_order: "Następny klip",
+      order_newest: "Starszy klip (najnowsze najpierw)",
+      order_oldest: "Nowszy klip (kolejność chronologiczna)"
     }
   };
 
@@ -1856,7 +1871,10 @@
       thumbnails: "Sličice na seznamu dogodkov",
       detections: "Zaznave (opozorilo, preklop na kamero, seznam dogodkov; prazno = vse)",
       playback_badge: "Prikaži čas posnetka na sliki (pri predvajanju)",
-      ptz_speed: "Hitrost PTZ 1–64 (prazno = privzeta vrednost integracije)"
+      ptz_speed: "Hitrost PTZ 1–64 (prazno = privzeta vrednost integracije)",
+      playback_order: "Naslednji posnetek",
+      order_newest: "Starejši posnetek (najnovejši najprej)",
+      order_oldest: "Novejši posnetek (časovni vrstni red)"
     }
   };
 
@@ -2467,7 +2485,7 @@
         const entity = c.entity || (/^camera\./.test(String(c.prefix || "")) ? c.prefix : void 0);
         const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split(".").pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, "").replace(CAM_SUFFIX, "");
         const lens = c.lens != null && c.lens !== "" && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, ptz_speed: c.ptz_speed, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
+        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, ptz_speed: c.ptz_speed, playback_order: c.playback_order, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
       });
       this._idx = 0;
       this._mode = "live";
@@ -4731,10 +4749,22 @@
       } else return;
       e.preventDefault();
     },
-    _playNext(auto) {
+    /* Option playback_order (Karte oder pro Kamera): 'oldest_first' spielt als nächsten Clip den neueren, also in
+       zeitlicher Reihenfolge; Standard ist der ältere (die Liste steht mit dem neuesten Clip oben) */
+    _chrono(cam = this._cam) {
+      const v = cam && cam.playback_order !== void 0 ? cam.playback_order : this._config.playback_order;
+      return v === "oldest_first";
+    },
+    /* Nächster Clip in Abspielrichtung (null, wenn es keinen gibt) */
+    _nextFile() {
       const files = this._visibleFiles;
       const i = files.findIndex((f) => this._playing && f.node.media_content_id === this._playing.node.media_content_id);
-      if (i >= 0 && i + 1 < files.length) this._play(files[i + 1]);
+      if (i < 0) return null;
+      return files[i + (this._chrono() ? -1 : 1)] || null;
+    },
+    _playNext(auto) {
+      const f = this._nextFile();
+      if (f) this._play(f);
       else if (auto) this._stopPlayback();
     },
     _cycleSpeed() {
@@ -5907,9 +5937,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("speed").style.display = playing ? "" : "none";
       $("speed").textContent = `${this._speed}×`;
       $("speed").title = this._t("speed");
-      const files = this._visibleFiles;
-      const pi = playing ? files.findIndex((f) => f.node.media_content_id === this._playing.node.media_content_id) : -1;
-      $("next").style.display = playing && pi >= 0 && pi + 1 < files.length ? "" : "none";
+      $("next").style.display = playing && this._nextFile() ? "" : "none";
       $("next").title = this._t("next");
       $("dl").style.display = playing && this._playUrl && !this._hls ? "" : "none";
       $("dl").title = this._t("download");
@@ -6289,6 +6317,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       const T0 = STR[this._lang] || STR.en;
       const detOpts = EVT_ORDER.filter((k) => k !== "other").map((k) => ({ value: k, label: T0[`evt_${k}`] || k }));
       const detField = { name: "detections", selector: { select: { multiple: true, mode: "list", options: detOpts } } };
+      const orderField = { name: "playback_order", selector: { select: { mode: "dropdown", options: [{ value: "newest_first", label: L.order_newest }, { value: "oldest_first", label: L.order_oldest }] } } };
       const ptzField = { name: "ptz_speed", selector: { number: { min: 1, max: 64, step: 1, mode: "box" } } };
       const detected = detectCameras(this._hass);
       const camOpts = detected.map((c) => ({ value: c.prefix, label: detected.filter((d) => d.name === c.name).length > 1 ? `${c.name} (${c.prefix})` : c.name }));
@@ -6343,7 +6372,8 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             { name: "playback", selector: { boolean: {} } },
             { name: "autoplay_next", selector: { boolean: {} } },
             { name: "playback_badge", selector: { boolean: {} } }
-          ] }
+          ] },
+          orderField
         ]),
         group("grp_doorbell", "mdi:doorbell-video", [
           { type: "grid", name: "", schema: [
@@ -6370,6 +6400,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         // Bildformat: 16:9 (Standard), aus dem Bild der Kamera oder 4:3
         { name: "aspect_ratio", selector: { select: { mode: "dropdown", options: [{ value: "16:9", label: L.ar_169 }, { value: "auto", label: L.ar_auto }, { value: "4:3", label: L.ar_43 }] } } },
         { name: "playback_badge", selector: { boolean: {} } },
+        orderField,
         detField,
         ptzField,
         // Voreingestellter Bildausschnitt, z. B. bei Fischaugen-Objektiven
@@ -6381,7 +6412,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           ] }
         ] }
       ];
-      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, thumbnails: true, playback_badge: true, detections: [], ptz_speed: void 0, layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
+      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, thumbnails: true, playback_badge: true, detections: [], ptz_speed: void 0, playback_order: "newest_first", layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
       const lensField = { name: "lens", selector: { select: { mode: "dropdown", options: [{ value: "0", label: L.lens_0 }, { value: "1", label: L.lens_1 }] } } };
       const effLens = (c) => c.lens != null && c.lens !== "" ? +c.lens || 0 : lensOf(c.entity);
       const withLens = (c) => ({ ...c, lens: String(effLens(c)) });
@@ -6431,11 +6462,13 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         form.hass = this._hass;
         form.schema = two ? [camSchema[0], camSchema[1], lensField, ...camSchema.slice(2)] : camSchema;
         const cardBadge = () => this._config.playback_badge !== false;
+        const cardOrder = () => this._config.playback_order || "newest_first";
         const shown = (c) => ({
           ...c,
           grid: c.grid !== false,
           aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || "16:9",
           playback_badge: c.playback_badge !== void 0 ? c.playback_badge !== false : cardBadge(),
+          playback_order: c.playback_order || cardOrder(),
           detections: c.detections || this._config.detections || []
         });
         form.data = shown(two ? withLens(cam) : cam);
@@ -6471,6 +6504,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           if (v.grid !== false) delete v.grid;
           if (v.aspect_ratio === "16:9" && !this._config.aspect_ratio) delete v.aspect_ratio;
           if (v.playback_badge === cardBadge()) delete v.playback_badge;
+          if (v.playback_order === cardOrder()) delete v.playback_order;
           const sameDet = (a, b) => (a || []).slice().sort().join() === (b || []).slice().sort().join();
           if (!Array.isArray(v.detections) || !v.detections.length || sameDet(v.detections, this._config.detections)) delete v.detections;
           if (!(+v.zoom > 1)) {
