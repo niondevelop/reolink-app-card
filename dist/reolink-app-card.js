@@ -537,7 +537,10 @@
       order_oldest: "Neuerer Clip (zeitliche Reihenfolge)",
       doorbell_fit: "Bild beim Klingeln",
       fit_contain: "Ganzes Bild",
-      fit_cover: "Fläche füllen (Ränder abgeschnitten, wie in der Reolink-App)"
+      fit_cover: "Fläche füllen (Ränder abgeschnitten, wie in der Reolink-App)",
+      playback_start: "Clips starten",
+      start_detection: "An der Erkennung (wie in der Reolink-App)",
+      start_beginning: "Am Anfang des Clips"
     }
   };
 
@@ -829,7 +832,10 @@
       order_oldest: "Newer clip (chronological order)",
       doorbell_fit: "Picture while ringing",
       fit_contain: "Whole picture",
-      fit_cover: "Fill the area (edges cropped, like the Reolink app)"
+      fit_cover: "Fill the area (edges cropped, like the Reolink app)",
+      playback_start: "Clips start at",
+      start_detection: "At the detection (like the Reolink app)",
+      start_beginning: "At the beginning of the clip"
     }
   };
 
@@ -1121,7 +1127,10 @@
       order_oldest: "Clip plus récent (ordre chronologique)",
       doorbell_fit: "Image pendant la sonnerie",
       fit_contain: "Image entière",
-      fit_cover: "Remplir la surface (bords coupés, comme l’app Reolink)"
+      fit_cover: "Remplir la surface (bords coupés, comme l’app Reolink)",
+      playback_start: "Début des clips",
+      start_detection: "À la détection (comme l’app Reolink)",
+      start_beginning: "Au début du clip"
     }
   };
 
@@ -1413,7 +1422,10 @@
       order_oldest: "Noviji isječak (kronološki redoslijed)",
       doorbell_fit: "Slika tijekom zvonjenja",
       fit_contain: "Cijela slika",
-      fit_cover: "Ispuni površinu (rubovi izrezani, kao u aplikaciji Reolink)"
+      fit_cover: "Ispuni površinu (rubovi izrezani, kao u aplikaciji Reolink)",
+      playback_start: "Isječci počinju",
+      start_detection: "Kod detekcije (kao u aplikaciji Reolink)",
+      start_beginning: "Na početku isječka"
     }
   };
 
@@ -1705,7 +1717,10 @@
       order_oldest: "Nowszy klip (kolejność chronologiczna)",
       doorbell_fit: "Obraz podczas dzwonienia",
       fit_contain: "Cały obraz",
-      fit_cover: "Wypełnij obszar (krawędzie przycięte, jak w aplikacji Reolink)"
+      fit_cover: "Wypełnij obszar (krawędzie przycięte, jak w aplikacji Reolink)",
+      playback_start: "Klipy zaczynają się",
+      start_detection: "Od wykrycia (jak w aplikacji Reolink)",
+      start_beginning: "Od początku klipu"
     }
   };
 
@@ -1997,7 +2012,10 @@
       order_oldest: "Novejši posnetek (časovni vrstni red)",
       doorbell_fit: "Slika med zvonjenjem",
       fit_contain: "Celotna slika",
-      fit_cover: "Zapolni površino (robovi obrezani, kot v aplikaciji Reolink)"
+      fit_cover: "Zapolni površino (robovi obrezani, kot v aplikaciji Reolink)",
+      playback_start: "Posnetki se začnejo",
+      start_detection: "Pri zaznavi (kot v aplikaciji Reolink)",
+      start_beginning: "Na začetku posnetka"
     }
   };
 
@@ -4646,7 +4664,7 @@
         this._stopPlayback();
         return;
       }
-      this._play(f).then(() => {
+      this._play(f, { noSeek: true }).then(() => {
         const v = this._vid();
         if (!v || !(at > 0)) return;
         const seek = () => {
@@ -4818,14 +4836,81 @@
       }
       if (this.$) this.$("stage").classList.remove("hls");
     },
-    async _play(file) {
+    /* Option playback_start: den Clip an der ersten Erkennung starten statt am Anfang (wie in der Reolink-App).
+       Den Zeitpunkt liefert der Verlauf der Erkennungssensoren in Home Assistant; die Kamera nimmt meist schon ein
+       paar Sekunden vorher auf, darum 3 s davor beginnen. Ohne Treffer (oder Daueraufnahme) bleibt es beim Anfang.
+       Liefert die Sekunden ab Clipbeginn, 0 = am Anfang. */
+    async _detectionAt(file) {
+      if (this._config.playback_start === "beginning" || !file || !(file.dur > 0) || !this._hass || !this._hass.callWS) return 0;
+      const day = Array.isArray(this._days) && this._days[this._dayIdx];
+      if (!day || !day.date) return 0;
+      const SENSOR = { doorbell: "visitor", person: "det_person", vehicle: "det_vehicle", animal: "det_animal", motion: "det_motion" };
+      const types = file.types.filter((t) => t !== "other");
+      if (!types.length) return 0;
+      let keys = [...new Set(types.map((t) => SENSOR[t]).filter(Boolean))];
+      const have = (k) => this._st(this._e(k));
+      if (!keys.some(have)) keys = ["det_motion"];
+      const ids = keys.filter(have).map((k) => this._e(k));
+      if (!ids.length) return 0;
+      const d = day.date;
+      const t0 = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, file.start).getTime();
+      let r;
+      try {
+        r = await this._hass.callWS({
+          type: "history/history_during_period",
+          start_time: new Date(t0).toISOString(),
+          end_time: new Date(t0 + file.dur * 1e3).toISOString(),
+          entity_ids: ids,
+          include_start_time_state: true,
+          significant_changes_only: false,
+          minimal_response: true,
+          no_attributes: true
+        });
+      } catch (_) {
+        return 0;
+      }
+      let first = null;
+      ids.forEach((id) => (r && r[id] || []).forEach((h) => {
+        if (!h || h.s !== "on") return;
+        const ts = Math.max(t0, (h.lu ?? h.lc ?? 0) * 1e3);
+        if (first === null || ts < first) first = ts;
+      }));
+      if (first === null) return 0;
+      const at = Math.floor((first - t0) / 1e3) - 3;
+      return at >= 2 && at < file.dur - 2 ? at : 0;
+    },
+    /* Zur Erkennung springen, sobald der Clip läuft – nicht, wenn inzwischen ein anderer läuft oder schon weiter gespult wurde */
+    async _seekDetection(det, seq) {
+      const at = await det;
+      if (!(at > 0) || seq !== this._playSeq) return;
+      this._detSeek = at;
+      for (let n = 0; n < 30 && this._hls && !(this._hls.shadowRoot && this._hls.shadowRoot.querySelector("video")); n++) {
+        await new Promise((r) => setTimeout(r, 100));
+        if (seq !== this._playSeq) return;
+      }
+      const v = this._vid();
+      if (!v) return;
+      const go = () => {
+        v.removeEventListener("loadedmetadata", go);
+        if (seq !== this._playSeq || v.currentTime > at) return;
+        try {
+          v.currentTime = at;
+        } catch (_) {
+        }
+      };
+      if (v.readyState >= 1) go();
+      else v.addEventListener("loadedmetadata", go);
+    },
+    async _play(file, opts = {}) {
       if (this._playing === file && this._dlAbort) return;
       const seq = this._playSeq = Symbol("play");
       const hold = this._holdThumbnails();
       this._stopLive(true);
       this._resetZoom();
       this._playing = file;
+      this._detSeek = 0;
       this._update();
+      const det = opts.noSeek ? null : this._detectionAt(file);
       try {
         const r = await this._hass.callWS({ type: "media_source/resolve_media", media_content_id: file.node.media_content_id, expires: 3600 });
         if (seq !== this._playSeq) return;
@@ -4844,6 +4929,7 @@
           const p = v.play();
           if (p && p.catch) p.catch(() => this._releaseThumbnailHold(hold));
         }
+        if (det) this._seekDetection(det, seq);
       } catch (e) {
         this._releaseThumbnailHold(hold);
         if (seq !== this._playSeq) return;
@@ -6736,7 +6822,8 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             { name: "autoplay_next", selector: { boolean: {} } },
             { name: "playback_badge", selector: { boolean: {} } }
           ] },
-          orderField
+          orderField,
+          { name: "playback_start", selector: { select: { mode: "dropdown", options: [{ value: "detection", label: L.start_detection }, { value: "beginning", label: L.start_beginning }] } } }
         ]),
         group("grp_doorbell", "mdi:doorbell-video", [
           { type: "grid", name: "", schema: [
@@ -6777,7 +6864,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           ] }
         ] }
       ];
-      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, thumbnails: true, playback_badge: true, detections: [], ptz_speed: void 0, playback_order: "newest_first", doorbell_fit: "contain", layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
+      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, thumbnails: true, playback_badge: true, detections: [], ptz_speed: void 0, playback_order: "newest_first", playback_start: "detection", doorbell_fit: "contain", layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
       const lensField = { name: "lens", selector: { select: { mode: "dropdown", options: [{ value: "0", label: L.lens_0 }, { value: "1", label: L.lens_1 }] } } };
       const effLens = (c) => c.lens != null && c.lens !== "" ? +c.lens || 0 : lensOf(c.entity);
       const withLens = (c) => ({ ...c, lens: String(effLens(c)) });

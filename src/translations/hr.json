@@ -285,6 +285,9 @@
     "order_oldest": "Noviji isječak (kronološki redoslijed)",
     "doorbell_fit": "Slika tijekom zvonjenja",
     "fit_contain": "Cijela slika",
-    "fit_cover": "Ispuni površinu (rubovi izrezani, kao u aplikaciji Reolink)"
+    "fit_cover": "Ispuni površinu (rubovi izrezani, kao u aplikaciji Reolink)",
+    "playback_start": "Isječci počinju",
+    "start_detection": "Kod detekcije (kao u aplikaciji Reolink)",
+    "start_beginning": "Na početku isječka"
   }
 }

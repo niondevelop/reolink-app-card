@@ -103,6 +103,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
           { name: 'playback_badge', selector: { boolean: {} } },
         ] },
         orderField,
+        { name: 'playback_start', selector: { select: { mode: 'dropdown', options: [{ value: 'detection', label: L.start_detection }, { value: 'beginning', label: L.start_beginning }] } } },
       ]),
       group('grp_doorbell', 'mdi:doorbell-video', [
         { type: 'grid', name: '', schema: [
@@ -143,7 +144,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
         ] },
       ] },
     ];
-    const defaults = { mode_entity: '', audio: 'manual', doorbell_timeout: 30, doorbell_sound: true, default_quality: 'fluent', live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: 'single', talk_mode: 'ptt', grid_columns: 'auto', grid_focus: false, thumbnails: true, playback_badge: true, detections: [], ptz_speed: undefined, playback_order: 'newest_first', doorbell_fit: 'contain', layout: 'auto', panel: 'events', playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: 'reolink_hub', language: 'auto' };
+    const defaults = { mode_entity: '', audio: 'manual', doorbell_timeout: 30, doorbell_sound: true, default_quality: 'fluent', live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: 'single', talk_mode: 'ptt', grid_columns: 'auto', grid_focus: false, thumbnails: true, playback_badge: true, detections: [], ptz_speed: undefined, playback_order: 'newest_first', playback_start: 'detection', doorbell_fit: 'contain', layout: 'auto', panel: 'events', playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: 'reolink_hub', language: 'auto' };
     // Kameras mit zwei Objektiven: Auswahl, welches Objektiv die Kamera zeigt (lens; ergibt sich sonst aus entity)
     const lensField = { name: 'lens', selector: { select: { mode: 'dropdown', options: [{ value: '0', label: L.lens_0 }, { value: '1', label: L.lens_1 }] } } };
     const effLens = (c) => (c.lens != null && c.lens !== '' ? +c.lens || 0 : lensOf(c.entity));

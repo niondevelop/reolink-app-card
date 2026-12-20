@@ -285,6 +285,9 @@
     "order_oldest": "Novejši posnetek (časovni vrstni red)",
     "doorbell_fit": "Slika med zvonjenjem",
     "fit_contain": "Celotna slika",
-    "fit_cover": "Zapolni površino (robovi obrezani, kot v aplikaciji Reolink)"
+    "fit_cover": "Zapolni površino (robovi obrezani, kot v aplikaciji Reolink)",
+    "playback_start": "Posnetki se začnejo",
+    "start_detection": "Pri zaznavi (kot v aplikaciji Reolink)",
+    "start_beginning": "Na začetku posnetka"
   }
 }

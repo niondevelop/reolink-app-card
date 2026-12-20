@@ -285,6 +285,9 @@
     "order_oldest": "Nowszy klip (kolejność chronologiczna)",
     "doorbell_fit": "Obraz podczas dzwonienia",
     "fit_contain": "Cały obraz",
-    "fit_cover": "Wypełnij obszar (krawędzie przycięte, jak w aplikacji Reolink)"
+    "fit_cover": "Wypełnij obszar (krawędzie przycięte, jak w aplikacji Reolink)",
+    "playback_start": "Klipy zaczynają się",
+    "start_detection": "Od wykrycia (jak w aplikacji Reolink)",
+    "start_beginning": "Od początku klipu"
   }
 }

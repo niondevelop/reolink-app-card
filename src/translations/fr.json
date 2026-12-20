@@ -285,6 +285,9 @@
     "order_oldest": "Clip plus récent (ordre chronologique)",
     "doorbell_fit": "Image pendant la sonnerie",
     "fit_contain": "Image entière",
-    "fit_cover": "Remplir la surface (bords coupés, comme l’app Reolink)"
+    "fit_cover": "Remplir la surface (bords coupés, comme l’app Reolink)",
+    "playback_start": "Début des clips",
+    "start_detection": "À la détection (comme l’app Reolink)",
+    "start_beginning": "Au début du clip"
   }
 }

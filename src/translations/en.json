@@ -285,6 +285,9 @@
     "order_oldest": "Newer clip (chronological order)",
     "doorbell_fit": "Picture while ringing",
     "fit_contain": "Whole picture",
-    "fit_cover": "Fill the area (edges cropped, like the Reolink app)"
+    "fit_cover": "Fill the area (edges cropped, like the Reolink app)",
+    "playback_start": "Clips start at",
+    "start_detection": "At the detection (like the Reolink app)",
+    "start_beginning": "At the beginning of the clip"
   }
 }
