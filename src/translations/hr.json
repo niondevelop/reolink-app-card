@@ -169,7 +169,24 @@
     "play_failed_hint": "Snimka se ne može učitati: kamera je prekinula vezu. Pokušaj ponovno kasnije",
     "pip": "Slika u slici",
     "pip_failed": "Slika u slici ovdje nije dostupna",
-    "tl_all": "Cijeli dan"
+    "tl_all": "Cijeli dan",
+    "quick_reply": "Brzi odgovor",
+    "reply_playing": "Reproducira se: {msg}",
+    "reply_played": "Reproducirano: {msg}",
+    "reply_failed": "Nije reproducirano: {msg}",
+    "talk_via": "Razgovor preko »{q}« (samo ovaj stream to podržava)",
+    "talk_check": "Provjeri dvosmjerni zvuk",
+    "check_btn": "Provjeri",
+    "close": "Zatvori",
+    "chk_https_ok": "Otvoreno preko HTTPS-a",
+    "chk_mic_granted": "Mikrofon dopušten",
+    "chk_mic_prompt": "Mikrofon: preglednik će pitati pri prvom razgovoru",
+    "chk_mic_denied": "Mikrofon blokiran – dopustite ga u postavkama preglednika ili aplikacije",
+    "chk_mic_unknown": "Dopuštenje za mikrofon nepoznato – preglednik pita pri prvom razgovoru",
+    "chk_mic_app": "Companion aplikacija: aplikacija daje mikrofon",
+    "chk_twa": "dvosmjerni zvuk",
+    "chk_ready": "Spremno – dodirnite slušalicu za razgovor",
+    "chk_app": "Slušalica za ovu kameru otvara aplikaciju Reolink (opcija „talk_app“)"
   },
   "editor": {
     "mode_entity": "Odabir načina na vrhu (npr. input_select za obavijesti)",
@@ -262,6 +279,15 @@
     "thumbnails": "Sličice u popisu događaja",
     "detections": "Detekcije (obavijest, prelazak na kameru, popis događaja; prazno = sve)",
     "playback_badge": "Prikaži vrijeme isječka na slici (reprodukcija)",
-    "ptz_speed": "Brzina PTZ 1–64 (prazno = zadano iz integracije)"
+    "ptz_speed": "Brzina PTZ 1–64 (prazno = zadano iz integracije)",
+    "playback_order": "Sljedeći isječak",
+    "order_newest": "Stariji isječak (najnoviji prvi)",
+    "order_oldest": "Noviji isječak (kronološki redoslijed)",
+    "doorbell_fit": "Slika tijekom zvonjenja",
+    "fit_contain": "Cijela slika",
+    "fit_cover": "Ispuni površinu (rubovi izrezani, kao u aplikaciji Reolink)",
+    "playback_start": "Isječci počinju",
+    "start_detection": "Kod detekcije (kao u aplikaciji Reolink)",
+    "start_beginning": "Na početku isječka"
   }
 }

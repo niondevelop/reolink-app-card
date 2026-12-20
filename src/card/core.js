@@ -39,7 +39,7 @@ export default {
       const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split('.').pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, '').replace(CAM_SUFFIX, '');
       // Kameras mit zwei Objektiven: welches diese Kachel zeigt (lens: 1 oder Entität „… objektiv 1“ / „… lens 1“)
       const lens = c.lens != null && c.lens !== '' && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-      return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, ptz_speed: c.ptz_speed, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
+      return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, ptz_speed: c.ptz_speed, playback_order: c.playback_order, doorbell_fit: c.doorbell_fit, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
     });
     this._idx = 0;
     this._mode = 'live';
@@ -54,7 +54,7 @@ export default {
     this._qCams = {};
     try { const m = JSON.parse(localStorage.getItem(Q_CAM_STORE) || '{}'); if (m && typeof m === 'object') this._qCams = m; } catch (_) { /* privater Modus o. ä. */ }
     this._qStart = this._quality;
-    this._qOpen = false;
+    this._qOpen = false; this._rOpen = false;
     // Auflösung der Wiedergabe: zuletzt gewählte, sonst niedrig (schneller, akkuschonend)
     let playQ = null;
     try { playQ = localStorage.getItem(PLAY_Q_STORE); } catch (_) { /* privater Modus o. ä. */ }
@@ -482,7 +482,7 @@ export default {
     // Die gewählte Kamera ist nicht im Raster: die erste aus dem Raster wählen
     if (on && !this._inGrid(this._idx)) this._idx = this._cams.findIndex((_, i) => this._inGrid(i));
     this._grid = on;
-    this._qOpen = false;
+    this._qOpen = false; this._rOpen = false;
     this._resetZoom();
     if (on && this._mode !== 'live') this._mode = 'live';
     if (on) this._cams.forEach((_, i) => { if (this._inGrid(i)) this._loadSnap(i); });
@@ -505,7 +505,7 @@ export default {
     this._stopLive(true);
     this._stopPlayback(true);
     this._expired = false;
-    this._qOpen = false;
+    this._qOpen = false; this._rOpen = false;
     this._resetZoom();
     this._ensureQ();
     this._days = null; this._files = null; this._dayIdx = 0;
@@ -571,6 +571,8 @@ export default {
     if (this._pseudoFs) this._setPseudoFs(false);
     if (this._askDone) this._askDone(false);
     $('dtext').textContent = text;
+    $('dtext').classList.remove('info');
+    $('dno').hidden = false;
     $('dno').textContent = this._t('cancel');
     $('dyes').textContent = okLabel;
     $('dyes').classList.toggle('danger', !!danger);
@@ -585,6 +587,26 @@ export default {
       document.addEventListener('keydown', key, true);
       $('dyes').focus();
     });
+  },
+
+  /* Hinweis mit nur einem Knopf (z. B. Ergebnis von „Gegensprechen prüfen“); html stammt von der Karte selbst */
+  _info(html) {
+    const $ = this.$, box = $('dlg');
+    if (this._pseudoFs) this._setPseudoFs(false);
+    if (this._askDone) this._askDone(false);
+    $('dtext').innerHTML = html;
+    $('dtext').classList.add('info');
+    $('dno').hidden = true;
+    $('dyes').textContent = this._t('close');
+    $('dyes').classList.remove('danger');
+    box.classList.add('show');
+    const done = () => { box.classList.remove('show'); this._askDone = null; document.removeEventListener('keydown', key, true); };
+    const key = (e) => { if (e.key === 'Escape' || e.key === 'Enter') done(); };
+    this._askDone = done;
+    $('dyes').onclick = done;
+    box.onclick = (e) => { if (e.target === box) done(); };
+    document.addEventListener('keydown', key, true);
+    $('dyes').focus();
   },
 
   _toast(t) {

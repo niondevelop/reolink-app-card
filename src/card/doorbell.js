@@ -1,4 +1,5 @@
-/* Klingel: Auslöser, Anrufansicht, Klingelton – Methoden der Klasse ReolinkAppCard */
+/* Klingel: Auslöser, Anrufansicht, Klingelton, Schnellantworten – Methoden der Klasse ReolinkAppCard */
+import { esc } from '../util.js';
 
 export default {
   /* ---------- Klingel ----------
@@ -23,6 +24,21 @@ export default {
       const rang = ['binary_sensor', 'input_boolean', 'switch', 'light'].includes(domain) ? o.state !== 'on' && n.state === 'on' : n.state !== o.state;
       if (rang) this._startRing(i);
     });
+  },
+
+  /* Option doorbell_fit (Karte oder pro Kamera): 'cover' füllt beim Klingeln die ganze Bildfläche (Ränder abgeschnitten,
+     wie in der Reolink-App); sonst und ausserhalb des Klingelns immer das ganze Bild ('contain') */
+  _fitNow() {
+    if (!this._ring || this._playing || this._grid) return 'contain';
+    const cam = this._cams[this._ring.idx];
+    const v = cam && cam.doorbell_fit !== undefined ? cam.doorbell_fit : this._config.doorbell_fit;
+    return v === 'cover' ? 'cover' : 'contain';
+  },
+
+  _applyFit() {
+    const fit = this._fitNow();
+    if (this.$) this.$('stage').classList.toggle('fitcover', fit === 'cover');
+    (this._pics || []).forEach((p) => { if (p && p.localName === 'ha-camera-stream' && p.fitMode !== fit) p.fitMode = fit; });
   },
 
   _startRing(i) {
@@ -54,6 +70,40 @@ export default {
       if (this._mic === 'off') this._toggleTalk();
     } else if (r.startedLive && this._live && this._mic === 'off') this._stopLive();
     if (this._built) this._update();
+  },
+
+  /* ---------- Schnellantworten ----------
+     Reolink-Klingeln speichern fertige Ansagen (in der Reolink-App wählbar und aufnehmbar). Die Integration stellt sie als
+     Auswahl „Schnellantwort abspielen“ bereit: eine Option wählen spielt die Ansage über den Lautsprecher der Klingel. */
+  _replyEnt(cam = this._cam) { const id = this._e('quick_reply', cam); return this._st(id) ? id : null; },
+
+  _replyOpts(cam = this._cam) {
+    const s = this._st(this._replyEnt(cam));
+    return s && Array.isArray(s.attributes.options) ? s.attributes.options.filter((o) => o && o !== 'off') : [];
+  },
+
+  async _playReply(opt, cam = this._cam) {
+    const id = this._replyEnt(cam);
+    if (!id) return;
+    this._rOpen = false; this._ringReply = false;
+    this._toast({ text: this._t('reply_playing', { msg: opt }), color: '#636366', icon: 'mdi:message-reply-text', wrap: true });
+    this._update();
+    try {
+      await this._hass.callService('select', 'select_option', { entity_id: id, option: opt });
+      this._toast({ text: this._t('reply_played', { msg: opt }), color: '#34c759', icon: 'mdi:check-circle', wrap: true });
+    } catch (_) {
+      this._toast({ text: this._t('reply_failed', { msg: opt }), color: '#ff3b30', icon: 'mdi:alert-circle-outline', wrap: true });
+    }
+  },
+
+  /* Liste der Ansagen (Knopfleiste und Anrufansicht) */
+  _replyList(el, cam) {
+    const opts = this._replyOpts(cam);
+    const sig = `${this._replyEnt(cam)}|${opts.join('|')}`;
+    if (el.dataset.sig === sig) return;
+    el.dataset.sig = sig;
+    el.innerHTML = opts.map((o, k) => `<button class="qopt" data-k="${k}" role="menuitem"><ha-icon icon="mdi:message-reply-text"></ha-icon><span>${esc(o)}</span></button>`).join('');
+    el.querySelectorAll('.qopt').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); this._playReply(opts[+b.dataset.k], cam); }; });
   },
 
   /* Kurzer Ding-Dong über den Lautsprecher des Geräts (Browser erlauben Ton erst nach einer Interaktion) */

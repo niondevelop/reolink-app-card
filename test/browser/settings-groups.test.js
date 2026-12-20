@@ -66,3 +66,28 @@ test('Erste Kamera ohne Einstellungen: bei der nächsten ist die erste Gruppe of
   assert.deepEqual(await groups(c), [true, false]);
   await c.close();
 });
+
+test('Gegensprechen prüfen: zeigt HTTPS, Mikrofon und Zwei-Wege-Audio je Stream', async () => {
+  const states = { ...STATES, 'camera.hof_hochauflosung': ['idle', { entity_picture: '/x.jpg' }] };
+  const c = await openCard(browser, server, { config: { cameras: [{ prefix: 'hof' }], auto_live: false, show_hub: false }, hass: { states, twoWay: ['camera.hof_standardauflosung'] } });
+  await c.run(() => { window.__card._settingsOpen = true; window.__card._update(); });
+  await wait(100);
+  await c.click('#talkchk');
+  await wait(600);
+  const r = await c.run(() => {
+    const root = window.__card.shadowRoot;
+    return { show: root.getElementById('dlg').classList.contains('show'), no: root.getElementById('dno').hidden,
+      rows: [...root.querySelectorAll('#dtext .chk li')].map((li) => `${li.className}|${li.textContent}`) };
+  });
+  assert.equal(r.show, true);
+  assert.equal(r.no, true, 'nur ein Knopf');
+  assert.ok(r.rows.some((x) => /^ok\|Flüssig: Zwei-Wege-Audio ✓ · WebRTC ✓/.test(x)), r.rows.join('\n'));
+  assert.ok(r.rows.some((x) => /^bad\|Klar: Zwei-Wege-Audio ✗/.test(x)), r.rows.join('\n'));
+  await c.click('#dyes');
+  assert.equal(await c.run(() => window.__card.shadowRoot.getElementById('dlg').classList.contains('show')), false);
+  // Der Bestätigungsdialog hat danach wieder beide Knöpfe
+  await c.run(() => { window.__card._ask('x', 'y'); });
+  assert.equal(await c.run(() => window.__card.shadowRoot.getElementById('dno').hidden), false);
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});

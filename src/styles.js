@@ -8,6 +8,17 @@ ha-card { overflow: hidden; padding-bottom: 8px; position: relative; }
 .dlg.show { display: flex; }
 .dbox { width: 100%; max-width: 320px; padding: 18px 16px 14px; border-radius: 18px; background: #2c2c2e; color: #f2f2f2; box-shadow: 0 12px 32px rgba(0,0,0,.5); }
 .dtext { font-size: 15px; line-height: 1.4; text-align: center; margin-bottom: 16px; }
+.dtext.info { text-align: left; font-size: 14px; }
+.dtext .chk { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dtext .chk li { display: flex; gap: 8px; align-items: flex-start; }
+.dtext .chk ha-icon { flex: none; --mdc-icon-size: 18px; margin-top: 1px; }
+.dtext .chk .ok ha-icon { color: #30d158; }
+.dtext .chk .bad ha-icon { color: #ff453a; }
+.dtext .chk .meh ha-icon { color: #98989d; }
+.dbtns button[hidden] { display: none; }
+.dbtns:has(button[hidden]) { grid-template-columns: 1fr; }
+.chkgrp { flex: none; border-radius: 12px; background: var(--secondary-background-color); }
+.chkgrp .row { border-top: 0; }
 .dbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .dbtns button { padding: 11px; border-radius: 12px; font-size: 15px; font-weight: 600; background: #3a3a3c; color: #f2f2f2; }
 .dbtns button.danger { background: #ff3b30; color: #fff; }
@@ -57,6 +68,8 @@ button:focus-visible, .stage:focus-visible { outline: 2px solid var(--ra); outli
 .stage.live .media > .prev { opacity: 0; }
 .pic, .pic > * { position: absolute; inset: 0; }
 .mjpeg { width: 100%; height: 100%; object-fit: contain; background: #000; }
+/* Klingeln mit doorbell_fit: cover – Bild füllt die Fläche */
+.stage.fitcover .prev, .stage.fitcover .mjpeg { object-fit: cover; }
 .pic ha-camera-stream { display: block; width: 100%; height: 100%; background: transparent; }
 .pic ha-card, .pic hui-picture-entity-card { height: 100%; border-radius: 0; border: 0; box-shadow: none; background: transparent; }
 video { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; display: none; border-radius: 0; }
@@ -190,6 +203,14 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .talk.pttmode:not(.speaking) .tpill { background: rgba(0,0,0,.6); }
 .qmenu { position: absolute; right: 14px; bottom: calc(100% - 4px); min-width: 190px; padding: 6px; border-radius: 14px; background: #1f1f21; color: #f2f2f2; box-shadow: 0 8px 24px rgba(0,0,0,.4); z-index: 5; display: none; }
 .qmenu.open { display: block; }
+/* Schnellantworten in der Anrufansicht: Liste über den Knöpfen, drei Knöpfe enger */
+.ring .rlist { position: static; flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 0 10px; width: min(92%, 360px); min-width: 0; box-sizing: border-box; }
+.ring.replying .rhead { display: none; }
+.ring .rlist .qopt { padding: 8px 10px; }
+.ring.three .rbtns { gap: 32px; }
+.rb.rep > span { background: rgba(255,255,255,.22); }
+.rb.rep.sel > span { background: #fff; color: #1f1f21; }
+.stage.ringing .toast { z-index: 7; }
 .qopt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border-radius: 10px; font-size: 14px; text-align: left; }
 .qopt ha-icon { --mdc-icon-size: 20px; }
 .qopt.sel { color: var(--ra); }
@@ -305,10 +326,9 @@ ha-card.no-controls .barwrap, ha-card.no-controls .ptz { display: none !importan
 .backlive ha-icon { --mdc-icon-size: 20px; }
 ha-card.lay-side.playing .backlive { display: flex; grid-row: 6; grid-column: 1; justify-self: center; }
 ha-card.lay-left.playing .backlive { grid-column: 2; }
-.pedge { display: none; position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 4; width: 28px; height: 64px; border-radius: 12px 0 0 12px;
-  background: rgba(0,0,0,.45); color: #fff; place-items: center; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.pedge.left { right: auto; left: 0; border-radius: 0 12px 12px 0; }
-.pedge ha-icon { --mdc-icon-size: 22px; }
+.top .pedge { display: none; }
+/* Seitenleiste links: Einblende-Knopf an den Anfang der Kopfzeile */
+.top .pedge.left { order: -1; }
 ha-card.lay-bottom > #stage { max-height: 62vh; width: min(100%, calc(62vh * 16 / 9)); margin: 0 auto; }
 ha-card.lay-bottom > .seg { max-width: var(--bar-max); margin-left: auto; margin-right: auto; }
 ha-card.lay-bottom .days, ha-card.lay-bottom .filters { justify-content: center; flex-wrap: wrap; }

@@ -139,7 +139,7 @@ window.makeHass = (opts = {}) => {
     callService: async (domain, service, data) => { window.__R.calls.push(`${domain}.${service} ${data.entity_id}${data.option ? ' ' + data.option : ''}${data.value !== undefined ? ' ' + data.value : ''}${data.speed !== undefined ? ' speed=' + data.speed : ''}`); },
     callWS: async (m) => {
       window.__R.ws.push(m.type);
-      if (m.type === 'camera/capabilities') return { frontend_stream_types: window.__T.noWebRtc ? ['hls'] : ['hls', 'web_rtc'], two_way_audio: opts.twoWay !== false };
+      if (m.type === 'camera/capabilities') return { frontend_stream_types: window.__T.noWebRtc ? ['hls'] : ['hls', 'web_rtc'], two_way_audio: Array.isArray(opts.twoWay) ? opts.twoWay.includes(m.entity_id) : opts.twoWay !== false };
       if (m.type === 'fire_event') { if (opts.noAdmin) throw new Error('Unauthorized'); window.__R.events.push({ type: m.event_type, data: m.event_data }); return {}; }
       if (m.type === 'media_source/resolve_media') {
         window.__R.resolved.push(m.media_content_id);
@@ -147,6 +147,13 @@ window.makeHass = (opts = {}) => {
         return opts.hls ? { url: '/api/hls/T1/playlist.m3u8', mime_type: 'application/x-mpegURL' } : { url: '/clip.mp4', mime_type: 'video/mp4' };
       }
       if (m.type === 'media_source/browse_media') return media(opts, m.media_content_id);
+      // Verlauf der Erkennungssensoren (Start an der Erkennung): test.history = { entity_id: [Sekunden ab Clipbeginn, …] }
+      if (m.type === 'history/history_during_period') {
+        window.__R.hist = m;
+        const t0 = Date.parse(m.start_time) / 1000, out = {};
+        Object.entries(window.__T.history || {}).forEach(([id, secs]) => { if (m.entity_ids.includes(id)) out[id] = [{ s: 'off', lu: t0 - 100 }, ...secs.flatMap((x) => [{ s: 'on', lu: t0 + x }, { s: 'off', lu: t0 + x + 5 }])]; });
+        return out;
+      }
       return {};
     },
   };

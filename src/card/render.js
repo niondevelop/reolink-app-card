@@ -18,7 +18,7 @@ export default {
       <style>${RAC_CSS}</style>
       <ha-card>
         <button class="testbar" id="testbar"><ha-icon icon="mdi:flask-outline"></ha-icon><span id="testbar-l"></span></button>
-        <div class="top"><div class="tabs" id="tabs"></div><button class="gridbtn" id="gridbtn"><ha-icon></ha-icon></button></div>
+        <div class="top"><div class="tabs" id="tabs"></div><button class="gridbtn" id="gridbtn"><ha-icon></ha-icon></button><button class="pclose pedge" id="pedge"><ha-icon></ha-icon></button></div>
         <div class="hub" id="hub"></div>
         <div class="warns" id="warns"></div>
         <div class="stage" id="stage" tabindex="-1">
@@ -35,13 +35,14 @@ export default {
           </div>
           <div class="ov det" id="det"></div>
           <div class="toast" id="toast"></div>
-          <button class="pedge" id="pedge"><ha-icon></ha-icon></button>
           <button class="bigplay" id="bigplay"><ha-icon icon="mdi:play"></ha-icon></button>
           <div class="privov" id="privov" role="status"><ha-icon icon="mdi:eye-off"></ha-icon><span id="priv-t"></span><button id="priv-off"></button></div>
           <div class="ring" id="ring">
             <div class="rhead"><span class="rbell"><ha-icon icon="mdi:doorbell-video"></ha-icon></span><b id="ring-t"></b><span id="ring-n"></span></div>
+            <div class="rlist qmenu" id="ring-list" role="menu"></div>
             <div class="rbtns">
               <button class="rb no" id="ring-no"><span><ha-icon icon="mdi:phone-hangup"></ha-icon></span><small id="ring-no-l"></small></button>
+              <button class="rb rep" id="ring-rep"><span><ha-icon icon="mdi:message-reply-text"></ha-icon></span><small id="ring-rep-l"></small></button>
               <button class="rb yes" id="ring-yes"><span><ha-icon icon="mdi:phone"></ha-icon></span><small id="ring-yes-l"></small></button>
             </div>
           </div>
@@ -68,7 +69,7 @@ export default {
           <button class="pclose" id="pclose"><ha-icon></ha-icon></button>
         </div>
         <div id="pane-live">
-          <div class="barwrap"><div class="bar" id="ctrls"></div><div class="qmenu" id="qmenu"></div></div>
+          <div class="barwrap"><div class="bar" id="ctrls"></div><div class="qmenu" id="qmenu"></div><div class="qmenu" id="rmenu" role="menu"></div></div>
           <button class="backlive" id="backlive"><ha-icon icon="mdi:cctv"></ha-icon><span id="backlive-l"></span></button>
           <div class="ptz" id="ptz"></div>
           <button class="more" id="more"><ha-icon icon="mdi:tune-variant"></ha-icon><span id="more-l"></span><ha-icon id="chev" icon="mdi:chevron-down"></ha-icon></button>
@@ -131,6 +132,7 @@ export default {
     // Meldungen des Kamera-Streams von Home Assistant (WebRTC-Player in der picture-entity-Karte)
     $('ring-yes').onclick = () => this._endRing(true);
     $('ring-no').onclick = () => this._endRing(false);
+    $('ring-rep').onclick = () => { this._ringReply = !this._ringReply; this._update(); };
     $('pic').addEventListener('microphone-changed', (e) => {
       // Meldungen beim Vorbereiten des Sprechkanals (Option talk_prepare) sind kein Gegensprechen
       const src = e.composedPath ? e.composedPath()[0] : null;
@@ -213,7 +215,7 @@ export default {
             label: this._t(this._pttDown ? 'ptt_speaking' : 'ptt_hold'), run: () => {} };
         }
         return { icon: active ? 'mdi:phone-hangup' : 'mdi:phone', on: active, warn: active,
-          ring: this._mic === 'connecting', dis: !!why && !legacy,
+          ring: this._mic === 'connecting', dis: !!why && why !== 'switch' && !legacy,
           label: active ? this._t('hang_up') : legacy ? this._t('talk_app') : this._t('talk'),
           run: () => (legacy ? this._talk() : this._toggleTalk()) };
       },
@@ -234,9 +236,12 @@ export default {
       snap: () => ({ icon: 'mdi:camera-outline', label: this._t('snapshot'), run: () => this._snapshot() }),
       ptz: () => this._hasPtz() && { icon: 'mdi:arrow-all', label: this._t('ptz'), on: this._ptzOpen,
         run: () => { this._ptzOpen = !this._ptzOpen; this._qOpen = false; this._update(); } },
+      // Schnellantwort: gespeicherte Ansagen der Klingel abspielen
+      reply: () => this._replyOpts().length > 0 && { icon: 'mdi:message-reply-text', label: this._t('quick_reply'), on: !!this._rOpen,
+        run: () => { this._rOpen = !this._rOpen; this._qOpen = false; this._ptzOpen = false; this._update(); } },
       q: () => this._qAvail().length && { icon: Q[this._quality].icon,
         label: `${this._t('quality')}: ${this._t(Q[this._quality].key)}`, on: this._qOpen,
-        run: () => { this._qOpen = !this._qOpen; this._ptzOpen = false; this._update(); } },
+        run: () => { this._qOpen = !this._qOpen; this._ptzOpen = false; this._rOpen = false; this._update(); } },
     };
     const items = [];
     this._btnList().list.forEach((b, i) => {
@@ -372,12 +377,22 @@ export default {
     $('stage').classList.toggle('gridmode', this._grid);
     const ringing = !!this._ring && !playing;
     $('stage').classList.toggle('ringing', ringing);
+    this._applyFit();
     if (ringing) {
       $('ring-t').textContent = this._t('ring_title');
       $('ring-n').textContent = this._cams[this._ring.idx].name;
       $('ring-yes-l').textContent = this._t('answer');
       $('ring-no-l').textContent = this._t('decline');
-    }
+      const rcam = this._cams[this._ring.idx], canReply = !!this._replyEnt(rcam) && this._replyOpts(rcam).length > 0;
+      $('ring-rep').style.display = canReply ? '' : 'none';
+      $('ring-rep-l').textContent = this._t('quick_reply');
+      $('ring').classList.toggle('three', canReply);
+      const rl = $('ring-list');
+      rl.classList.toggle('open', canReply && !!this._ringReply);
+      $('ring-rep').classList.toggle('sel', canReply && !!this._ringReply);
+      $('ring').classList.toggle('replying', canReply && !!this._ringReply);
+      if (canReply && this._ringReply) this._replyList(rl, rcam);
+    } else this._ringReply = false;
     this._updatePtz();
     const talking = this._mic !== 'off' && !this._grid && !playing;
     $('stage').classList.toggle('talking', talking);
@@ -467,9 +482,7 @@ export default {
     $('speed').style.display = playing ? '' : 'none';
     $('speed').textContent = `${this._speed}×`;
     $('speed').title = this._t('speed');
-    const files = this._visibleFiles;
-    const pi = playing ? files.findIndex((f) => f.node.media_content_id === this._playing.node.media_content_id) : -1;
-    $('next').style.display = playing && pi >= 0 && pi + 1 < files.length ? '' : 'none';
+    $('next').style.display = playing && this._nextFile() ? '' : 'none';
     $('next').title = this._t('next');
     $('dl').style.display = playing && this._playUrl && !this._hls ? '' : 'none';
     $('dl').title = this._t('download');
@@ -497,7 +510,13 @@ export default {
     if (pan && pan !== 'none') this._lastPanel = pan;
     // Ausblendbare Bereiche (Darstellung): Kameraauswahl oben, Live/Wiedergabe, Bedienpanel, Einstellungen
     const cfgShow = (k) => this._config[k] !== false;
-    root.querySelector('.top').style.display = cfgShow('show_camera_tabs') ? '' : 'none';
+    // Einblende-Knopf der Seitenleiste sitzt oben rechts (bzw. links) in der Kopfzeile, an der Stelle des Ausblende-Knopfs:
+    // die Kopfzeile bleibt dafür sichtbar, auch wenn die Kameraauswahl ausgeblendet ist
+    const edge = side && pan === 'none' && !this._grid && (hasPlay || this._hasSettings());
+    const tabsShown = cfgShow('show_camera_tabs');
+    root.querySelector('.top').style.display = tabsShown || edge ? '' : 'none';
+    $('tabs').style.visibility = tabsShown ? '' : 'hidden';
+    if (!tabsShown) $('gridbtn').style.display = 'none';
     root.querySelector('ha-card').classList.toggle('no-controls', !cfgShow('show_controls'));
     this.shadowRoot.querySelector('.seg').style.display = hasPlay && !side && cfgShow('show_live_playback') ? '' : 'none';
     if (!hasPlay && this._mode === 'play') { this._setMode('live'); return; }
@@ -510,7 +529,7 @@ export default {
     card.classList.toggle('playing', playing);
     $('phead').style.display = side && pan !== 'none' ? '' : 'none';
     const hasSet = this._hasSettings();
-    $('pedge').style.display = side && pan === 'none' && !this._grid && (hasPlay || hasSet) ? 'grid' : 'none';
+    $('pedge').style.display = edge ? 'grid' : 'none';
     $('more').style.display = hasSet ? '' : 'none';
     if (side) {
       const left = this._config.layout === 'left';
@@ -667,6 +686,12 @@ export default {
       b.classList.toggle('speaking', !!x.speaking);
       b.classList.toggle('connecting', !!x.connecting);
     });
+
+    // Schnellantworten
+    const rm = $('rmenu');
+    if (this._rOpen && !this._replyOpts().length) this._rOpen = false;
+    rm.classList.toggle('open', !!this._rOpen);
+    if (this._rOpen) this._replyList(rm, this._cam);
 
     // Qualitätsmenü
     const qm = $('qmenu');

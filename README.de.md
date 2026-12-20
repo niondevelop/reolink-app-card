@@ -5,13 +5,13 @@
 [![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/default)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/nion_zh)
 
-Eine Lovelace-Karte für Home Assistant, die sich wie die offizielle Reolink-App anfühlt: Livebild, Steuerung, Einstellungen und Wiedergabe der SD-Karten-Aufnahmen in einer Karte. Gebaut für Reolink-Kameras an einem **Reolink Home Hub** (z. B. die akkubetriebene Argus-Serie) oder **direkt in Home Assistant**, über die offizielle [Reolink-Integration](https://www.home-assistant.io/integrations/reolink/).
+Eine Lovelace-Karte für Home Assistant, die sich wie die offizielle Reolink-App anfühlt: Livebild, Gegensprechen, Steuerung, Einstellungen und Wiedergabe der SD-Karten-Aufnahmen in einer Karte. Gebaut für Reolink-Kameras an einem **Reolink Home Hub** (z. B. die akkubetriebene Argus-Serie) oder **direkt in Home Assistant**, über die offizielle [Reolink-Integration](https://www.home-assistant.io/integrations/reolink/). **Kameras anderer Hersteller** (z. B. Tapo, UniFi, Hikvision, ONVIF) gehen auch: Livebild, Schnappschuss, Zoom, Bild im Bild, Gegensprechen, wenn Home Assistant es für die Kamera kann, eigene Steuerknöpfe und Aufnahmen aus einem Medienordner.
 
 > [!NOTE]
 > ⚠️ Diese Karte ist noch in Arbeit. Es kann unfertige Funktionen oder Fehler geben. Wenn dir ein Problem auffällt, [erstelle bitte ein Issue](https://github.com/niondevelop/reolink-app-card/issues) auf GitHub. 🐛
 
 > [!IMPORTANT]
-> **Reolink-Integration nötig.** Die Karte funktioniert mit Kameras, die über die offizielle Reolink-Integration in Home Assistant eingebunden sind: über einen **Reolink Home Hub** (oder Home Hub Pro) oder **direkt**, ohne Hub. Kameras, die nur von einem anderen Home Assistant übernommen werden, zeigen das Livebild, aber keine Aufnahmen (siehe [Bekannte Einschränkungen](#bekannte-einschränkungen)).
+> **Alle Funktionen mit der Reolink-Integration.** Einstellungen, Sirene, Licht, Erkennungen, Schnellantworten und die Wiedergabe der SD-Karte brauchen Kameras, die über die offizielle Reolink-Integration in Home Assistant eingebunden sind: über einen **Reolink Home Hub** (oder Home Hub Pro) oder **direkt**, ohne Hub. Jede andere `camera.*`-Entität lässt sich mit `entity:` hinzufügen und bekommt das Livebild und die allgemeinen Funktionen; Reolink-Funktionen sind dann ausgeblendet. Kameras, die nur von einem anderen Home Assistant übernommen werden, zeigen das Livebild, aber keine Aufnahmen (siehe [Bekannte Einschränkungen](#bekannte-einschränkungen)).
 
 <p>
   <img src="https://raw.githubusercontent.com/niondevelop/reolink-app-card/main/images/live.png" width="260" alt="Live-Ansicht">
@@ -45,7 +45,7 @@ Eine Lovelace-Karte für Home Assistant, die sich wie die offizielle Reolink-App
 - **Schonende Vorschau:** Im pausierten Zustand zeigt die Karte das letzte Bild als Standbild, statt die Akkukamera ständig neu abzufragen.
 - **Ton:** Der Lautsprecher-Button im Bild schaltet den Ton der Kamera ein und aus. Mit `audio: auto` ist der Ton an, sobald das Livebild läuft.
 - **Gegensprechen:** direkt aus der Karte durch die Kamera sprechen, mit Hörer-Button und Gesprächsansicht wie in der Reolink-App (Labs-Funktion von Home Assistant, siehe Hinweise).
-- **Klingel:** für eine Reolink-Klingel oder eine Kamera, die du als Klingel nutzt: Beim Klingeln erscheint eine Anrufansicht mit Ablehnen und Annehmen. Annehmen startet das Gegensprechen.
+- **Klingel:** für eine Reolink-Klingel oder eine Kamera, die du als Klingel nutzt: Beim Klingeln erscheint eine Anrufansicht mit Ablehnen und Annehmen. Annehmen startet das Gegensprechen. **Schnellantwort** spielt eine der in der Klingel gespeicherten Ansagen (die aus der Reolink-App) über ihren Lautsprecher ab, ohne abzunehmen; dieselbe Liste gibt es als Knopf im Bedienpanel.
 - **Schwenken & Neigen (PTZ):** Steuerkreuz, Zoom und gespeicherte Positionen für schwenkbare Kameras. Bei einer TrackMix ohne Zoom-Tasten steuern + und − die Entität für den optischen Zoom.
 - **Zwei Objektive:** Bei TrackMix, Duo und anderen Kameras mit zwei Objektiven (z. B. OMVI) ist das zweite Objektiv (Tele) eine zusätzliche Stufe im Qualitätsmenü und in der Wiedergabe. Der Pfeil im Bild wechselt mit einem Tipp zum anderen Objektiv. Wer jedes Objektiv als eigene Kamera möchte, trägt die Kamera zweimal ein, das zweite Mal mit `entity: camera.<…>_objektiv_1` (oder `lens: 1`): Diese Kamera zeigt dann Livebild und Aufnahmen des zweiten Objektivs. Das geht auch bei einer TrackMix an Hub/NVR. Sparsamer ist die Stufe im Qualitätsmenü: Mit zwei Kacheln laufen im Raster zwei Livestreams des Geräts über Home Assistant (nicht gewählte Kacheln in „Flüssig“).
 - **Breite Bildschirme:** Bei einer breiten Karte läuft das Livebild links weiter, daneben steht ein Panel (rechts oder links, Option `layout`; oder alles unten). Im Panel stehen die **Ereignisse** – antippen spielt die Aufnahme im Bild ab. Die **Einstellungen** öffnen sich als eigenes Panel nur auf Wunsch. Das Panel lässt sich zuklappen und über den Griff am Bildrand wieder öffnen; die Wahl merkt sich das Gerät. Die Knöpfe sitzen kompakt unter dem Bild.
@@ -64,7 +64,7 @@ Eine Lovelace-Karte für Home Assistant, die sich wie die offizielle Reolink-App
 - **Akku-Warnung:** Hinweis bei schwachem Akku und bei zu hoher oder zu tiefer Batterietemperatur. Ein Tipp auf den Ladestand im Bild öffnet seinen Verlauf.
 - **Visueller Editor:** Kameras werden automatisch erkannt und lassen sich per Klick hinzufügen.
 - **Kartenvorschläge:** Bei *Zum Dashboard hinzufügen* an einer Reolink-Kamera (oder am Hub) erscheint die Karte unter den Community-Vorschlägen, fertig eingerichtet.
-- **Englisch, Deutsch, Französisch und Kroatisch,** passend zur Sprache von Home Assistant.
+- **Englisch, Deutsch, Französisch, Kroatisch, Polnisch und Slowenisch,** passend zur Sprache von Home Assistant.
 
 Einträge für Entitäten, die es nicht gibt oder die deaktiviert sind, blendet die Karte automatisch aus.
 
@@ -122,6 +122,8 @@ cameras:
 | `alert_other_only`        | `false`       | Auch im Raster keinen Erkennungs-Hinweis (dort sind alle Kameras im Bild). In der Einzelansicht gibt es für die Kamera im Bild nie einen Hinweis, das zeigen schon ihre Erkennungs-Chips |
 | `playback_preload`        | automatisch   | Aufnahmen vor dem Abspielen ganz laden. Standard: nur auf iPhone/iPad, weil iOS die Wiedergabe-URL der Reolink-Integration sonst nicht abspielt (sie unterstützt keine Range-Anfragen). `true`/`false` erzwingt es |
 | `autoplay_next`           | `true`        | Nach dem Ende eines Clips den nächsten abspielen |
+| `playback_order`          | `newest_first` | Welcher Clip der nächste ist (Knopf und `autoplay_next`): `newest_first` spielt den älteren, `oldest_first` den neueren, so laufen Ereignisse in der Reihenfolge ab, in der sie passiert sind. Die Pfeiltasten ←/→ gehen immer zum älteren/neueren Clip. Auch pro Kamera |
+| `playback_start`          | `detection`   | Wo ein Clip startet: `detection` springt 3 s vor die erste Erkennung im Clip (aus dem Verlauf der Sensoren Person/Fahrzeug/Tier/Besucher/Bewegung in Home Assistant, wie in der Reolink-App); ohne passenden Eintrag und bei Daueraufnahmen ab Anfang. `beginning` startet immer am Anfang |
 | `playback_badge`          | `true`        | Uhrzeit des Clips oben im Bild während der Wiedergabe. `false` blendet sie aus, z. B. wenn die Kamera die Uhrzeit schon ins Video brennt. Auch pro Kamera |
 | `detections`              | alle          | Erkennungen, auf die die Karte reagiert: Hinweis, rote Markierung, Sprung zur Kamera, Erkennungs-Chips und Ereignisliste. Liste aus `person`, `vehicle`, `animal`, `motion`, `smart` (Zonen und Linien), `doorbell`, `package`, `face`, `crying`. Clips ohne Erkennung (z. B. Daueraufnahme) bleiben immer in der Liste. Auch pro Kamera |
 | `ptz_speed`               | Integration   | Geschwindigkeit für Schwenken, Neigen und Zoomen, `1` (sehr langsam) bis `64` (schnell). Die Karte bewegt dann mit `reolink.ptz_move`. Die Geschwindigkeit aus der Reolink-App ist in Home Assistant nicht verfügbar. Auch pro Kamera |
@@ -147,12 +149,13 @@ cameras:
 | `buttons`                 | alle          | Knöpfe des Bedienpanels und ihre Reihenfolge, siehe [Bedienpanel](#bedienpanel). Auch pro Kamera möglich |
 | `hub_prefix`              | automatisch   | Gemeinsamer Teil der Hub-Entity-IDs. Nur nötig, wenn der Hub nicht automatisch gefunden wird |
 | `hub_entities`            | –             | Hub-Entitäten einzeln setzen: `scene`, `storage` |
-| `language`                | `auto`        | `auto`, `en`, `de`, `fr` oder `hr` |
+| `language`                | `auto`        | `auto`, `en`, `de`, `fr`, `hr`, `pl` oder `sl` |
 | `layout`                  | `auto`        | Anordnung bei breiter Karte (ab etwa 760 px): `auto` (Seitenleiste rechts), `right`, `left` oder `bottom`. Schmale Karten und Handys zeigen immer alles untereinander |
 | `panel`                   | `events`      | Seitenleiste beim ersten Öffnen: `events` (Ereignisse), `settings` (Einstellungen) oder `none` (zugeklappt). Danach gilt die zuletzt auf dem Gerät gewählte |
 | `playback`                | `true`        | `false` blendet den Reiter „Wiedergabe“ aus. Bei Kameras, für die Home Assistant keine Aufnahmen anbietet, geschieht das automatisch |
 | `doorbell_timeout`        | `30`          | Wie lange die Anrufansicht der Klingel bleibt (Sekunden) |
 | `doorbell_sound`          | `true`        | Beim Klingeln einen kurzen Klingelton auf dem Gerät abspielen |
+| `doorbell_fit`            | `contain`     | Bild beim Klingeln: `contain` zeigt das ganze Bild, `cover` füllt die Fläche und schneidet die Ränder ab, wie die Anrufansicht der Reolink-App. Auch pro Kamera |
 | `talk_url`                | –             | Optional: Link, den der Sprechen-Button öffnet (z. B. die Reolink-App), wenn Gegensprechen nicht verfügbar ist. Auch pro Kamera möglich |
 
 ### Kamera-Optionen
@@ -168,11 +171,13 @@ cameras:
 | `detections` | Erkennungen dieser Kamera, auf die die Karte reagiert, z. B. `[person]` (siehe oben) |
 | `ptz_speed` | Geschwindigkeit für Schwenken und Neigen dieser Kamera, `1` bis `64` (siehe oben) |
 | `playback_badge` | `false`: keine Uhrzeit des Clips im Bild während der Wiedergabe dieser Kamera |
+| `playback_order` | `oldest_first`: Clips dieser Kamera in zeitlicher Reihenfolge abspielen (siehe oben) |
 | `grid`       | `false`: Kamera erscheint nicht in der Rasteransicht und startet dort keinen Stream (z. B. Akku- oder Solarkameras); in der Kameraliste bleibt sie |
 | `talk_app`   | `true`: Der Hörer öffnet bei dieser Kamera immer die Reolink-App (Link aus `talk_url`, sonst automatisch auf Android). Sinnvoll, wenn Home Assistant Zwei-Wege-Audio meldet, der Ton aber nicht an der Kamera ankommt (siehe Hinweise). Auch für die ganze Karte möglich |
 | `talk_prepare` | Gegensprechen für diese Kamera vorbereiten (siehe oben), z. B. nur bei der Klingel |
 | `talk_url`   | Link für den Sprechen-Button dieser Kamera, wenn Gegensprechen nicht verfügbar ist |
 | `doorbell`   | Was bei dieser Kamera klingelt: ein beliebiger Binärsensor, Taster, Schalter, Helfer oder ein Ereignis. Ohne Angabe wird der Besucher-Sensor einer Reolink-Klingel genommen, falls vorhanden. `false` schaltet es ab |
+| `doorbell_fit` | `cover`: Bild füllt beim Klingeln dieser Kamera die Fläche (siehe oben) |
 | `lens`       | Nur bei Kameras mit zwei Objektiven: `1` startet mit Livebild und Aufnahmen des zweiten Objektivs; der Pfeil im Bild wechselt zum ersten und zurück. Ergibt sich von selbst, wenn `entity` ein Stream des zweiten Objektivs ist (`…_objektiv_1`, `…_lens_1`). Bei einer TrackMix an Hub/NVR ist das zweite Objektiv das Tele (Tele-Stream und Tele-Aufnahmen); der hochauflösende Tele-Stream wird nur genutzt, wenn er in Home Assistant aktiviert ist |
 | `entities`   | Einzelne Entitäten überschreiben, z. B. `entities: { light: light.mein_flutlicht }` |
 | `playback`   | `false` blendet den Reiter „Wiedergabe“ für diese Kamera aus |
@@ -185,7 +190,7 @@ Die Karte findet die Entitäten selbst über das Geräteregister, also in jeder 
 
 ### Bedienpanel
 
-`buttons` listet die Knöpfe des Bedienpanels unter dem Bild in der gewünschten Reihenfolge. Eingebaute Knöpfe: `talk`, `siren`, `light`, `rec`, `privacy`, `snap`, `ptz`, `q`. Ein eingebauter Knopf, der fehlt, ist ausgeblendet; er erscheint ohnehin nur, wenn die Kamera die Funktion hat. Der Hörer steht immer in der Mitte, die übrigen Knöpfe verteilen sich in der gewählten Reihenfolge gleichmässig links und rechts davon.
+`buttons` listet die Knöpfe des Bedienpanels unter dem Bild in der gewünschten Reihenfolge. Eingebaute Knöpfe: `talk`, `reply` (Schnellantwort), `siren`, `light`, `rec`, `privacy`, `snap`, `ptz`, `q`. Ein eingebauter Knopf, der fehlt, ist ausgeblendet; er erscheint ohnehin nur, wenn die Kamera die Funktion hat. Der Hörer steht immer in der Mitte, die übrigen Knöpfe verteilen sich in der gewählten Reihenfolge gleichmässig links und rechts davon.
 
 Eigene Knöpfe funktionieren mit beliebigen Entitäten:
 
@@ -343,7 +348,7 @@ Die Akzentfarbe kommt aus der CSS-Variable `--reolink-accent` (Standard `#1e8bff
   - Home Assistant über **HTTPS** öffnen (z. B. von extern über Nabu Casa oder eine eigene Domain). Browser erlauben das Mikrofon nur über HTTPS. Über reines HTTP ist der Button ausgegraut, ausser die Companion-App kann das Mikrofon selbst senden.
   - Den Zugriff aufs Mikrofon erlauben, wenn Browser oder App fragen.
 
-  Auf den Hörer tippen startet das Gespräch: Das Livebild startet bei Bedarf, der Ton der Kamera geht an und bleibt bis zum Auflegen an. Der Hörer wird dabei zum **blauen Sprechknopf**: gedrückt halten zum Sprechen (oder Leertaste); solange du sprichst, ist der Ton der Kamera stumm, so gibt es keine Rückkopplung. Loslassen zum Zuhören. Aufgelegt wird mit dem **roten Knopf rechts daneben**. Mit `talk_mode: open` ist das Mikrofon stattdessen das ganze Gespräch offen wie beim Telefonieren, und der Hörer legt mit einem Tipp auf. **Das Handy beim Gegensprechen nicht ans Ohr halten**, eine Rückkopplung kann sehr laut werden. Bei manchen Kameras meldet Home Assistant Zwei-Wege-Audio, der Ton kommt aber nicht an der Kamera an, z. B. bei Akku-Kameras am Home Hub, deren RTSP-Strom keinen Rückkanal hat (siehe [home-assistant/core#190564](https://github.com/home-assistant/core/issues/190564)). Dann hilft `talk_app: true`: Der Hörer öffnet die Reolink-App. Fehlt eine Voraussetzung, ist der Button ausgegraut, und ein Tipp darauf zeigt den Grund. Mit `talk_url` öffnet der Button stattdessen diesen Link, wenn Gegensprechen nicht verfügbar ist, z. B. `app://com.mcu.reolink` für die Reolink-App in der Android-Companion-App.
+  Auf den Hörer tippen startet das Gespräch: Das Livebild startet bei Bedarf, der Ton der Kamera geht an und bleibt bis zum Auflegen an. Der Hörer wird dabei zum **blauen Sprechknopf**: gedrückt halten zum Sprechen (oder Leertaste); solange du sprichst, ist der Ton der Kamera stumm, so gibt es keine Rückkopplung. Loslassen zum Zuhören. Aufgelegt wird mit dem **roten Knopf rechts daneben**. Mit `talk_mode: open` ist das Mikrofon stattdessen das ganze Gespräch offen wie beim Telefonieren, und der Hörer legt mit einem Tipp auf. **Das Handy beim Gegensprechen nicht ans Ohr halten**, eine Rückkopplung kann sehr laut werden. Bei manchen Kameras meldet Home Assistant Zwei-Wege-Audio, der Ton kommt aber nicht an der Kamera an, z. B. bei Akku-Kameras am Home Hub, deren RTSP-Strom keinen Rückkanal hat (siehe [home-assistant/core#190564](https://github.com/home-assistant/core/issues/190564)). Dann hilft `talk_app: true`: Der Hörer öffnet die Reolink-App. Hat die gewählte Qualität kein Zwei-Wege-Audio, ein anderer Stream der Kamera aber schon (oft nur *Flüssig*), wechselt die Karte für das Gespräch dorthin und beim Auflegen zurück. Fehlt eine Voraussetzung, ist der Button ausgegraut, und ein Tipp darauf zeigt den Grund. **Gegensprechen prüfen** am Ende der Kamera-Einstellungen zeigt alles auf einmal: HTTPS, Mikrofon-Berechtigung und für jeden Stream, ob er Zwei-Wege-Audio und WebRTC kann. Mit `talk_url` öffnet der Button stattdessen diesen Link, wenn Gegensprechen nicht verfügbar ist, z. B. `app://com.mcu.reolink` für die Reolink-App in der Android-Companion-App.
 - **Wiedergabe:** nutzt die Medienquelle der Reolink-Integration. Sie startet mit der niedrigen Auflösung, weil das schneller geht und Akku spart; im Bereich Wiedergabe lässt sich auf **Hoch** umschalten. Die Wahl wird im Browser gespeichert und bleibt nach dem Neuladen der Karte oder einem Neustart von Home Assistant erhalten. Der Umschalter erscheint nur, wenn die Kamera beide Auflösungen anbietet.
 
 ## Bekannte Einschränkungen

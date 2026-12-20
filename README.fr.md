@@ -5,13 +5,13 @@
 [![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/default)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/nion_zh)
 
-Une carte Lovelace pour Home Assistant qui ressemble à l’app officielle Reolink : direct, commandes, réglages et lecture des enregistrements de la carte SD dans une seule carte. Conçue pour les caméras Reolink reliées à un **Reolink Home Hub** (p. ex. la série Argus sur batterie) ou **directement à Home Assistant**, via l’[intégration Reolink](https://www.home-assistant.io/integrations/reolink/) officielle.
+Une carte Lovelace pour Home Assistant qui ressemble à l’app officielle Reolink : direct, interphone, commandes, réglages et lecture des enregistrements de la carte SD dans une seule carte. Conçue pour les caméras Reolink reliées à un **Reolink Home Hub** (p. ex. la série Argus sur batterie) ou **directement à Home Assistant**, via l’[intégration Reolink](https://www.home-assistant.io/integrations/reolink/) officielle. Les **caméras d’autres marques** (p. ex. Tapo, UniFi, Hikvision, ONVIF) fonctionnent aussi : direct, capture, zoom, image dans l’image, interphone si Home Assistant le prend en charge pour la caméra, vos propres boutons et enregistrements depuis un dossier média.
 
 > [!NOTE]
 > ⚠️ Cette carte est encore en cours de développement. Certaines fonctions peuvent être inachevées ou présenter des bugs. Si vous rencontrez un problème, merci d’[ouvrir une issue](https://github.com/niondevelop/reolink-app-card/issues) sur GitHub. 🐛
 
 > [!IMPORTANT]
-> **Intégration Reolink nécessaire.** La carte fonctionne avec les caméras ajoutées à Home Assistant via l’intégration Reolink officielle : par un **Reolink Home Hub** (ou Home Hub Pro) ou **directement**, sans hub. Les caméras reprises d’une autre instance de Home Assistant affichent le direct, mais pas les enregistrements (voir les [limitations connues](README.md#known-limitations), en anglais).
+> **Toutes les fonctions avec l’intégration Reolink.** Réglages, sirène, projecteur, détections, réponses rapides et lecture de la carte SD nécessitent des caméras ajoutées à Home Assistant via l’intégration Reolink officielle : par un **Reolink Home Hub** (ou Home Hub Pro) ou **directement**, sans hub. Toute autre entité `camera.*` peut être ajoutée avec `entity:` et obtient le direct et les fonctions générales ; les fonctions propres à Reolink sont masquées. Les caméras reprises d’une autre instance de Home Assistant affichent le direct, mais pas les enregistrements (voir les [limitations connues](README.md#known-limitations), en anglais).
 
 <p>
   <img src="https://raw.githubusercontent.com/niondevelop/reolink-app-card/main/images/live.png" width="260" alt="Direct">
@@ -34,7 +34,7 @@ Une carte Lovelace pour Home Assistant qui ressemble à l’app officielle Reoli
 - **Aperçu économe :** en pause, la carte affiche la dernière image au lieu d’interroger sans cesse la caméra sur batterie.
 - **Son :** le bouton haut-parleur sur l’image active ou coupe le son de la caméra. Avec `audio: auto`, le son est activé dès que le direct démarre.
 - **Interphone :** parler à travers la caméra directement depuis la carte, avec un bouton combiné et un écran d’appel comme dans l’app Reolink. Nécessite la fonction Labs « Audio bidirectionnel » de Home Assistant (2026.11+), une caméra qui la prend en charge en RTSP et un accès en **HTTPS** ; sinon le bouton est grisé. Un appui sur le combiné démarre l’appel avec le son ; maintenir le **bouton bleu** (le combiné pendant l’appel) pour parler, raccrocher avec le bouton rouge à droite (le son de la caméra est coupé pendant ce temps, pas de larsen), relâcher pour écouter (`talk_mode: open` : micro ouvert pendant tout l’appel). Avec `talk_prepare: true` (aussi par caméra), le direct s’ouvre avec un canal de parole muet et l’interphone démarre aussitôt.
-- **Sonnette :** pour une sonnette Reolink ou une caméra utilisée comme sonnette (option `doorbell`) : un écran d’appel avec Refuser et Répondre apparaît ; Répondre lance l’interphone.
+- **Sonnette :** pour une sonnette Reolink ou une caméra utilisée comme sonnette (option `doorbell`) : un écran d’appel avec Refuser et Répondre apparaît ; Répondre lance l’interphone. **Réponse rapide** diffuse un des messages enregistrés dans la sonnette (ceux de l’app Reolink) sans décrocher.
 - **Orientation (PTZ) :** croix directionnelle, zoom et positions enregistrées pour les caméras motorisées. Sur une TrackMix sans boutons de zoom, + et − pilotent l’entité de zoom optique. `ptz_speed` (de `1` à `64`) règle la vitesse, pour toute la carte ou par caméra.
 - **Ouverture depuis une notification :** `?rac=live&rac_cam=<caméra>` ouvre le direct, `?rac=event&rac_cam=<caméra>&rac_t=<horodatage>` lit l’enregistrement correspondant (voir la [documentation en anglais](README.md#open-from-a-notification), avec un exemple complet d’automatisation d’alarme).
 - **Barre de commandes comme dans l’app Reolink :** parler, sirène, projecteur, enregistrement, capture et qualité (fluide, équilibrée, nette), mémorisée sur chaque appareil.
@@ -48,7 +48,7 @@ Une carte Lovelace pour Home Assistant qui ressemble à l’app officielle Reoli
 - **Format d’image :** `aspect_ratio: auto` (pour la carte ou par caméra) reprend le format de la caméra, p. ex. 4:3 sur toute la largeur sans bandes noires ; ou un format fixe comme `4:3`.
 - **Alertes batterie** et **éditeur visuel** qui détecte les caméras automatiquement. La sélection des caméras, la bascule Direct / Lecture, le panneau de commande et les réglages peuvent être masqués (`show_camera_tabs`, `show_live_playback`, `show_controls`, `show_settings`), ainsi que la ligne de mode (`show_mode`).
 - **Suggestions de carte :** via *Ajouter au tableau de bord* sur une caméra Reolink (ou le hub), la carte apparaît dans les suggestions de la communauté, déjà configurée.
-- **Anglais, allemand, français et croate,** selon la langue de Home Assistant (option `language: fr` pour forcer le français).
+- **Anglais, allemand, français, croate, polonais et slovène,** selon la langue de Home Assistant (option `language: fr` pour forcer le français).
 
 ## Installation
 

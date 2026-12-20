@@ -169,7 +169,24 @@
     "play_failed_hint": "Aufnahme lässt sich nicht laden: Die Kamera hat die Verbindung beendet. Bitte später nochmals versuchen",
     "pip": "Bild im Bild",
     "pip_failed": "Bild im Bild geht hier nicht",
-    "tl_all": "Ganzer Tag"
+    "tl_all": "Ganzer Tag",
+    "quick_reply": "Schnellantwort",
+    "reply_playing": "Wird abgespielt: {msg}",
+    "reply_played": "Abgespielt: {msg}",
+    "reply_failed": "Nicht abgespielt: {msg}",
+    "talk_via": "Gegensprechen über „{q}“ (nur dieser Stream kann es)",
+    "talk_check": "Gegensprechen prüfen",
+    "check_btn": "Prüfen",
+    "close": "Schliessen",
+    "chk_https_ok": "Über HTTPS geöffnet",
+    "chk_mic_granted": "Mikrofon erlaubt",
+    "chk_mic_prompt": "Mikrofon: Der Browser fragt beim ersten Gespräch",
+    "chk_mic_denied": "Mikrofon blockiert – in den Einstellungen von Browser oder App erlauben",
+    "chk_mic_unknown": "Mikrofon-Berechtigung unbekannt – der Browser fragt beim ersten Gespräch",
+    "chk_mic_app": "Companion-App: Die App stellt das Mikrofon",
+    "chk_twa": "Zwei-Wege-Audio",
+    "chk_ready": "Bereit – auf den Hörer tippen zum Sprechen",
+    "chk_app": "Der Hörer öffnet bei dieser Kamera die Reolink-App (Option „talk_app“)"
   },
   "editor": {
     "mode_entity": "Modus-Auswahl oben (z. B. input_select für Benachrichtigungen)",
@@ -262,6 +279,15 @@
     "thumbnails": "Vorschaubilder in der Ereignisliste",
     "detections": "Erkennungen (Hinweis, Sprung zur Kamera, Ereignisliste; leer = alle)",
     "playback_badge": "Uhrzeit des Clips im Bild zeigen (Wiedergabe)",
-    "ptz_speed": "PTZ-Geschwindigkeit 1–64 (leer = Standard der Integration)"
+    "ptz_speed": "PTZ-Geschwindigkeit 1–64 (leer = Standard der Integration)",
+    "playback_order": "Nächster Clip",
+    "order_newest": "Älterer Clip (neueste zuerst)",
+    "order_oldest": "Neuerer Clip (zeitliche Reihenfolge)",
+    "doorbell_fit": "Bild beim Klingeln",
+    "fit_contain": "Ganzes Bild",
+    "fit_cover": "Fläche füllen (Ränder abgeschnitten, wie in der Reolink-App)",
+    "playback_start": "Clips starten",
+    "start_detection": "An der Erkennung (wie in der Reolink-App)",
+    "start_beginning": "Am Anfang des Clips"
   }
 }

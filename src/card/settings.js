@@ -19,12 +19,17 @@ export default {
     if (!this._groupsOpen && groups.length) this._groupsOpen = new Set([groups[0].g]);
     if (!this._groupsOpen) return;
     const open = (g) => this._groupsOpen.has(g);
-    const sig = `${this._idx}|${this._lang}|${[...this._groupsOpen].join(',')}|${groups.map((g) => g.g + ':' + g.items.map((i) => i.key).join(',')).join(';')}`;
+    const chk = !this._snapOnly();
+    const sig = `${this._idx}|${this._lang}|${chk}|${[...this._groupsOpen].join(',')}|${groups.map((g) => g.g + ':' + g.items.map((i) => i.key).join(',')).join(';')}`;
     if (box.dataset.sig !== sig) {
       box.dataset.sig = sig;
       box.innerHTML = groups.map((g) => `<div class="grp${open(g.g) ? ' open' : ''}">
         <button class="gh" data-g="${g.g}" aria-expanded="${open(g.g)}"><ha-icon icon="${g.icon}"></ha-icon><span>${this._t(g.g)}</span><ha-icon class="gc" icon="mdi:chevron-${open(g.g) ? 'up' : 'down'}"></ha-icon></button>
-        ${open(g.g) ? `<div class="gb">${g.items.map((it) => this._rowHtml(it)).join('')}</div>` : ''}</div>`).join('');
+        ${open(g.g) ? `<div class="gb">${g.items.map((it) => this._rowHtml(it)).join('')}</div>` : ''}</div>`).join('')
+        // Gegensprechen prüfen: zeigt, was fehlt (HTTPS, Mikrofon, Zwei-Wege-Audio je Stream)
+        + (chk ? `<div class="chkgrp"><div class="gb"><div class="row btn" data-k="talk_check"><ha-icon icon="mdi:phone-check"></ha-icon><span class="rl">${this._t('talk_check')}</span><button class="rowbtn" id="talkchk">${this._t('check_btn')}</button></div></div></div>` : '');
+      const tc = box.querySelector('#talkchk');
+      if (tc) tc.onclick = () => this._checkTalk();
       box.querySelectorAll('.gh').forEach((b) => {
         b.onclick = () => { const g = b.dataset.g; if (this._groupsOpen.has(g)) this._groupsOpen.delete(g); else this._groupsOpen.add(g); this._update(); };
       });

@@ -135,3 +135,26 @@ test('Livebild stoppen legt auf', async () => {
   assert.equal(i.mic, 'off');
   await c.close();
 });
+
+test('Gegensprechen über einen anderen Stream, wenn der gewählte kein Zwei-Wege-Audio hat', async () => {
+  const states = { ...CAM_STATES, 'camera.garten_hochauflosung': ['idle', { entity_picture: '/x.jpg' }] };
+  const c = await openCard(browser, server, {
+    hass: { states, twoWay: ['camera.garten_standardauflosung', 'camera.eingang_standardauflosung'] },
+    config: { cameras: [{ name: 'Garten', prefix: 'garten' }, { name: 'Eingang', prefix: 'eingang' }], auto_live: true, show_hub: false, default_quality: 'clear' },
+  });
+  await wait(300);
+  assert.equal(await c.run(() => window.__card._quality), 'clear');
+  await c.click('[data-id="talk"]');
+  await wait(800);
+  const s = await c.run(() => { const k = window.__card; return { q: k._quality, tq: k._talkQ, mic: k._mic, toast: k.shadowRoot.querySelector('.toast')?.textContent || '' }; });
+  assert.equal(s.q, 'fluent');
+  assert.equal(s.tq, 'fluent');
+  assert.equal(s.mic, 'on');
+  assert.match(s.toast, /Flüssig/);
+  await c.click('[data-id="hangup"]');
+  await wait(200);
+  const e = await c.run(() => ({ q: window.__card._quality, tq: window.__card._talkQ, mic: window.__card._mic }));
+  assert.deepEqual(e, { q: 'clear', tq: null, mic: 'off' });
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});

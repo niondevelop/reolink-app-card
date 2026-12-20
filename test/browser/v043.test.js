@@ -192,6 +192,28 @@ test('Sprache Kroatisch: Karte und Editor', async () => {
   await d.close();
 });
 
+/* ---------- Slowenisch ---------- */
+test('Sprache Slowenisch: Karte, Editor und Sprache von Home Assistant', async () => {
+  const c = await openCard(browser, server, { config: { cameras: [{ name: 'Garten', prefix: 'garten' }], auto_live: false, show_hub: false, language: 'sl' }, hass: { states: CAM_STATES } });
+  const s = await c.run(() => { const r = window.__card.shadowRoot; return { live: r.getElementById('m-live').textContent.trim(), play: r.getElementById('m-play').textContent.trim() }; });
+  assert.deepEqual(s, { live: 'V živo', play: 'Posnetki' });
+  await c.close();
+  const d = await openCard(browser, server, { config: { cameras: [{ name: 'Garten', prefix: 'garten' }] }, hass: { states: CAM_STATES, language: 'sl' } });
+  assert.equal(await d.run(() => window.__card._lang), 'sl');
+  await d.close();
+});
+
+/* ---------- Polnisch ---------- */
+test('Sprache Polnisch: Karte und Sprache von Home Assistant', async () => {
+  const c = await openCard(browser, server, { config: { cameras: [{ name: 'Garten', prefix: 'garten' }], auto_live: false, show_hub: false, language: 'pl' }, hass: { states: CAM_STATES } });
+  const live = await c.run(() => window.__card.shadowRoot.getElementById('m-live').textContent.trim());
+  assert.equal(live, 'Na żywo');
+  await c.close();
+  const d = await openCard(browser, server, { config: { cameras: [{ name: 'Garten', prefix: 'garten' }] }, hass: { states: CAM_STATES, language: 'pl' } });
+  assert.equal(await d.run(() => window.__card._lang), 'pl');
+  await d.close();
+});
+
 /* ---------- LIVE nur, wenn das Video wirklich läuft ---------- */
 // Video im (nachgebildeten) Player: läuft weiter, solange window.__run[i] gesetzt ist
 const fakeVideos = (c) => c.run(() => {
@@ -297,5 +319,39 @@ test('#49 default_quality: clear gilt für Kameras ohne eigene Wahl, die nächst
   await c.run(() => window.__card._select(1));
   await wait(200);
   assert.equal(await c.run(() => window.__card._quality), 'balanced');
+  await c.close();
+});
+
+/* ---------- Abspielrichtung (playback_order) ---------- */
+const playingStart = (c) => c.run(() => window.__card._playing && window.__card._playing.start);
+const playIdx = (c, i) => c.run((k) => window.__card._play(window.__card._visibleFiles[k]), i);
+const nextVisible = (c) => c.run(() => window.__card.shadowRoot.getElementById('next').style.display !== 'none');
+
+test('#52 Standard: nächster Clip ist der ältere; playback_order: oldest_first spielt in zeitlicher Reihenfolge', async () => {
+  let c = await openPlay();
+  const starts = await c.run(() => window.__card._visibleFiles.map((f) => f.start));
+  // Liste: neuester Clip oben
+  assert.ok(starts[0] > starts[1]);
+  await playIdx(c, 1); await wait(300);
+  await c.click('#next'); await wait(300);
+  assert.equal(await playingStart(c), starts[2]);
+  await c.close();
+
+  c = await openPlay({ playback_order: 'oldest_first' });
+  await playIdx(c, 1); await wait(300);
+  await c.click('#next'); await wait(300);
+  assert.equal(await playingStart(c), starts[0]);
+  // Neuester Clip: kein „Nächster Clip“ mehr, Ende des Clips hält an
+  assert.equal(await nextVisible(c), false);
+  await c.run(() => window.__card._playNext(true)); await wait(200);
+  assert.equal(await c.run(() => !!window.__card._playing), false);
+  await c.close();
+
+  // Pro Kamera vor der Karte
+  c = await openPlay({ playback_order: 'oldest_first', cameras: [{ name: 'Garten', prefix: 'garten', media_name: 'Garten', playback_order: 'newest_first' }] });
+  await playIdx(c, 1); await wait(300);
+  await c.click('#next'); await wait(300);
+  assert.equal(await playingStart(c), starts[2]);
+  assert.deepEqual(c.errors, []);
   await c.close();
 });

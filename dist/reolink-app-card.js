@@ -63,6 +63,8 @@
     ptz_zoom_in: ["button", "ptz_hineinzoomen", "ptz_zoom_in"],
     ptz_zoom_out: ["button", "ptz_herauszoomen", "ptz_zoom_out"],
     ptz_preset: ["select", "ptz_voreinstellung", "ptz_preset"],
+    // Schnellantwort der Klingel abspielen (gespeicherte Ansagen aus der Reolink-App)
+    quick_reply: ["select", "schnellantwort_abspielen", "play_quick_reply_message"],
     // Zoomstufe als Zahl (z. B. TrackMix: Tele-Objektiv ohne Zoom-Tasten)
     zoom_num: ["number", "zoom", "optischer_zoom"]
   };
@@ -125,7 +127,8 @@
     ptz_zoom_in: "ptz_zoom_in",
     ptz_zoom_out: "ptz_zoom_out",
     ptz_preset: "ptz_preset",
-    zoom_num: "zoom"
+    zoom_num: "zoom",
+    quick_reply: "play_quick_reply_message"
   };
   var DC = { battery: "battery", det_motion: "motion", restart: "restart" };
   var HUB_ENT = {
@@ -418,7 +421,24 @@
       play_failed_hint: "Aufnahme lässt sich nicht laden: Die Kamera hat die Verbindung beendet. Bitte später nochmals versuchen",
       pip: "Bild im Bild",
       pip_failed: "Bild im Bild geht hier nicht",
-      tl_all: "Ganzer Tag"
+      tl_all: "Ganzer Tag",
+      quick_reply: "Schnellantwort",
+      reply_playing: "Wird abgespielt: {msg}",
+      reply_played: "Abgespielt: {msg}",
+      reply_failed: "Nicht abgespielt: {msg}",
+      talk_via: "Gegensprechen über „{q}“ (nur dieser Stream kann es)",
+      talk_check: "Gegensprechen prüfen",
+      check_btn: "Prüfen",
+      close: "Schliessen",
+      chk_https_ok: "Über HTTPS geöffnet",
+      chk_mic_granted: "Mikrofon erlaubt",
+      chk_mic_prompt: "Mikrofon: Der Browser fragt beim ersten Gespräch",
+      chk_mic_denied: "Mikrofon blockiert – in den Einstellungen von Browser oder App erlauben",
+      chk_mic_unknown: "Mikrofon-Berechtigung unbekannt – der Browser fragt beim ersten Gespräch",
+      chk_mic_app: "Companion-App: Die App stellt das Mikrofon",
+      chk_twa: "Zwei-Wege-Audio",
+      chk_ready: "Bereit – auf den Hörer tippen zum Sprechen",
+      chk_app: "Der Hörer öffnet bei dieser Kamera die Reolink-App (Option „talk_app“)"
     },
     editor: {
       mode_entity: "Modus-Auswahl oben (z. B. input_select für Benachrichtigungen)",
@@ -511,7 +531,16 @@
       thumbnails: "Vorschaubilder in der Ereignisliste",
       detections: "Erkennungen (Hinweis, Sprung zur Kamera, Ereignisliste; leer = alle)",
       playback_badge: "Uhrzeit des Clips im Bild zeigen (Wiedergabe)",
-      ptz_speed: "PTZ-Geschwindigkeit 1–64 (leer = Standard der Integration)"
+      ptz_speed: "PTZ-Geschwindigkeit 1–64 (leer = Standard der Integration)",
+      playback_order: "Nächster Clip",
+      order_newest: "Älterer Clip (neueste zuerst)",
+      order_oldest: "Neuerer Clip (zeitliche Reihenfolge)",
+      doorbell_fit: "Bild beim Klingeln",
+      fit_contain: "Ganzes Bild",
+      fit_cover: "Fläche füllen (Ränder abgeschnitten, wie in der Reolink-App)",
+      playback_start: "Clips starten",
+      start_detection: "An der Erkennung (wie in der Reolink-App)",
+      start_beginning: "Am Anfang des Clips"
     }
   };
 
@@ -687,7 +716,24 @@
       play_failed_hint: "Recording can’t be loaded: the camera closed the connection. Please try again later",
       pip: "Picture in picture",
       pip_failed: "Picture in picture is not available here",
-      tl_all: "Whole day"
+      tl_all: "Whole day",
+      quick_reply: "Quick reply",
+      reply_playing: "Playing: {msg}",
+      reply_played: "Played: {msg}",
+      reply_failed: "Didn't play: {msg}",
+      talk_via: "Talking via “{q}” (only this stream supports it)",
+      talk_check: "Check two-way audio",
+      check_btn: "Check",
+      close: "Close",
+      chk_https_ok: "Opened via HTTPS",
+      chk_mic_granted: "Microphone allowed",
+      chk_mic_prompt: "Microphone: the browser will ask on the first call",
+      chk_mic_denied: "Microphone blocked – allow it in the browser or app settings",
+      chk_mic_unknown: "Microphone permission unknown – the browser asks on the first call",
+      chk_mic_app: "Companion app: the app provides the microphone",
+      chk_twa: "two-way audio",
+      chk_ready: "Ready – tap the handset to talk",
+      chk_app: "The handset opens the Reolink app for this camera (option “talk_app”)"
     },
     editor: {
       mode_entity: "Mode selector on top (e.g. an input_select for notifications)",
@@ -780,7 +826,16 @@
       thumbnails: "Thumbnails in the event list",
       detections: "Detections (alert, jump to camera, event list; empty = all)",
       playback_badge: "Show the clip time in the image (playback)",
-      ptz_speed: "PTZ speed 1–64 (empty = integration default)"
+      ptz_speed: "PTZ speed 1–64 (empty = integration default)",
+      playback_order: "Next clip",
+      order_newest: "Older clip (newest first)",
+      order_oldest: "Newer clip (chronological order)",
+      doorbell_fit: "Picture while ringing",
+      fit_contain: "Whole picture",
+      fit_cover: "Fill the area (edges cropped, like the Reolink app)",
+      playback_start: "Clips start at",
+      start_detection: "At the detection (like the Reolink app)",
+      start_beginning: "At the beginning of the clip"
     }
   };
 
@@ -956,7 +1011,24 @@
       play_failed_hint: "Enregistrement impossible à charger : la caméra a fermé la connexion. Réessayez plus tard",
       pip: "Image dans l’image",
       pip_failed: "Image dans l’image indisponible ici",
-      tl_all: "Journée entière"
+      tl_all: "Journée entière",
+      quick_reply: "Réponse rapide",
+      reply_playing: "Lecture : {msg}",
+      reply_played: "Lu : {msg}",
+      reply_failed: "Non lu : {msg}",
+      talk_via: "Interphone via « {q} » (seul ce flux le permet)",
+      talk_check: "Vérifier l’interphone",
+      check_btn: "Vérifier",
+      close: "Fermer",
+      chk_https_ok: "Ouvert en HTTPS",
+      chk_mic_granted: "Micro autorisé",
+      chk_mic_prompt: "Micro : le navigateur demandera au premier appel",
+      chk_mic_denied: "Micro bloqué – autorisez-le dans les réglages du navigateur ou de l’app",
+      chk_mic_unknown: "Autorisation du micro inconnue – le navigateur demande au premier appel",
+      chk_mic_app: "App Companion : l’app fournit le micro",
+      chk_twa: "audio bidirectionnel",
+      chk_ready: "Prêt – appuyez sur le combiné pour parler",
+      chk_app: "Le combiné ouvre l’app Reolink pour cette caméra (option « talk_app »)"
     },
     editor: {
       mode_entity: "Sélecteur de mode en haut (p. ex. un input_select pour les notifications)",
@@ -1049,7 +1121,16 @@
       thumbnails: "Miniatures dans la liste des événements",
       detections: "Détections (alerte, passage à la caméra, liste des événements ; vide = toutes)",
       playback_badge: "Afficher l’heure du clip dans l’image (lecture)",
-      ptz_speed: "Vitesse PTZ 1–64 (vide = valeur par défaut de l’intégration)"
+      ptz_speed: "Vitesse PTZ 1–64 (vide = valeur par défaut de l’intégration)",
+      playback_order: "Clip suivant",
+      order_newest: "Clip plus ancien (le plus récent d’abord)",
+      order_oldest: "Clip plus récent (ordre chronologique)",
+      doorbell_fit: "Image pendant la sonnerie",
+      fit_contain: "Image entière",
+      fit_cover: "Remplir la surface (bords coupés, comme l’app Reolink)",
+      playback_start: "Début des clips",
+      start_detection: "À la détection (comme l’app Reolink)",
+      start_beginning: "Au début du clip"
     }
   };
 
@@ -1225,7 +1306,24 @@
       play_failed_hint: "Snimka se ne može učitati: kamera je prekinula vezu. Pokušaj ponovno kasnije",
       pip: "Slika u slici",
       pip_failed: "Slika u slici ovdje nije dostupna",
-      tl_all: "Cijeli dan"
+      tl_all: "Cijeli dan",
+      quick_reply: "Brzi odgovor",
+      reply_playing: "Reproducira se: {msg}",
+      reply_played: "Reproducirano: {msg}",
+      reply_failed: "Nije reproducirano: {msg}",
+      talk_via: "Razgovor preko »{q}« (samo ovaj stream to podržava)",
+      talk_check: "Provjeri dvosmjerni zvuk",
+      check_btn: "Provjeri",
+      close: "Zatvori",
+      chk_https_ok: "Otvoreno preko HTTPS-a",
+      chk_mic_granted: "Mikrofon dopušten",
+      chk_mic_prompt: "Mikrofon: preglednik će pitati pri prvom razgovoru",
+      chk_mic_denied: "Mikrofon blokiran – dopustite ga u postavkama preglednika ili aplikacije",
+      chk_mic_unknown: "Dopuštenje za mikrofon nepoznato – preglednik pita pri prvom razgovoru",
+      chk_mic_app: "Companion aplikacija: aplikacija daje mikrofon",
+      chk_twa: "dvosmjerni zvuk",
+      chk_ready: "Spremno – dodirnite slušalicu za razgovor",
+      chk_app: "Slušalica za ovu kameru otvara aplikaciju Reolink (opcija „talk_app“)"
     },
     editor: {
       mode_entity: "Odabir načina na vrhu (npr. input_select za obavijesti)",
@@ -1318,15 +1416,614 @@
       thumbnails: "Sličice u popisu događaja",
       detections: "Detekcije (obavijest, prelazak na kameru, popis događaja; prazno = sve)",
       playback_badge: "Prikaži vrijeme isječka na slici (reprodukcija)",
-      ptz_speed: "Brzina PTZ 1–64 (prazno = zadano iz integracije)"
+      ptz_speed: "Brzina PTZ 1–64 (prazno = zadano iz integracije)",
+      playback_order: "Sljedeći isječak",
+      order_newest: "Stariji isječak (najnoviji prvi)",
+      order_oldest: "Noviji isječak (kronološki redoslijed)",
+      doorbell_fit: "Slika tijekom zvonjenja",
+      fit_contain: "Cijela slika",
+      fit_cover: "Ispuni površinu (rubovi izrezani, kao u aplikaciji Reolink)",
+      playback_start: "Isječci počinju",
+      start_detection: "Kod detekcije (kao u aplikaciji Reolink)",
+      start_beginning: "Na početku isječka"
+    }
+  };
+
+  // src/translations/pl.json
+  var pl_default = {
+    card: {
+      play_res: "Rozdzielczość",
+      play_res_low: "Niska",
+      play_res_high: "Wysoka",
+      live: "Na żywo",
+      playback: "Odtwarzanie",
+      settings: "Ustawienia",
+      paused: "Wstrzymano",
+      live_connecting: "Łączenie …",
+      live_stalled: "Zatrzymano",
+      live_reconnect: "Połącz ponownie",
+      sleeping: "Uśpiona",
+      start_live: "Uruchom podgląd",
+      stop_live: "Zatrzymaj podgląd",
+      fullscreen: "Pełny ekran",
+      ring_title: "Ktoś dzwoni",
+      answer: "Odbierz",
+      decline: "Odrzuć",
+      ptz: "Obrót i pochylenie",
+      ptz_presets: "Pozycje",
+      zoom_in: "Przybliż",
+      zoom_out: "Oddal",
+      ptz_stop: "Zatrzymaj",
+      ev_missing: "Brak nagrania w tym czasie",
+      ev_wait: "Nagranie jest jeszcze zapisywane …",
+      sound_on: "Włącz dźwięk",
+      sound_off: "Wyłącz dźwięk",
+      no_audio: "Strumień tej kamery nie zawiera dźwięku",
+      talk: "Mów",
+      talk_app: "Mów (otwiera aplikację Reolink)",
+      hang_up: "Rozłącz",
+      siren: "Syrena",
+      siren_confirm: "Włączyć syrenę w kamerze „{name}”?",
+      spotlight: "Reflektor",
+      record: "Nagrywaj",
+      snapshot: "Zrzut ekranu",
+      quality: "Jakość",
+      q_fluent: "Płynna",
+      q_balanced: "Zrównoważona",
+      q_clear: "Wyraźna",
+      q_tele: "Teleobiektyw",
+      dir_u: "góra",
+      dir_d: "dół",
+      dir_l: "lewo",
+      dir_r: "prawo",
+      q_lens2: "Drugi obiektyw",
+      not_enabled: "wyłączony – dotknij, aby uzyskać pomoc",
+      q_off_hint: "Strumień „{q}” kamery {name} jest wyłączony w Home Assistant (Reolink domyślnie go wyłącza). Włącz go w Ustawienia → Urządzenia oraz usługi → Reolink → {name} → Encje.",
+      no_talk_url: "Dla tego urządzenia nie skonfigurowano linku do aplikacji Reolink (opcja „talk_url”).",
+      grid: "Wszystkie kamery",
+      single: "Widok pojedynczy",
+      detected: "Wykryto: {type} · {name}",
+      evt_person: "Osoba",
+      evt_vehicle: "Pojazd",
+      evt_animal: "Zwierzę",
+      evt_motion: "Ruch",
+      evt_other: "Nagranie",
+      evt_doorbell: "Dzwonek",
+      evt_package: "Paczka",
+      evt_face: "Twarz",
+      evt_smart: "Zdarzenie AI",
+      evt_crying: "Płacz",
+      all: "Wszystkie",
+      today: "Dzisiaj",
+      yesterday: "Wczoraj",
+      loading: "Ładowanie nagrań …",
+      loading_day: "Ładowanie dnia …",
+      no_rec: "Nie znaleziono nagrań na karcie SD.",
+      no_filter: "Brak zdarzeń dla tego filtra.",
+      error: "Błąd",
+      cam_not_found: "Nie znaleziono kamery w źródle multimediów",
+      play_error: "Nie udało się załadować nagrania",
+      loading_clip: "Ładowanie klipu …",
+      clip_too_big: "Klip jest za duży do wstępnego załadowania – wybierz niską rozdzielczość",
+      hq_unsupported: "Ta przeglądarka nie obsługuje wysokiej rozdzielczości (H.265) – użyto niskiej rozdzielczości",
+      speed: "Prędkość",
+      next: "Następny klip",
+      download: "Pobierz",
+      reset_zoom: "Resetuj przybliżenie",
+      preview_at: "Obraz {time}",
+      bat_low: "Niski poziom baterii · {name} {v} %",
+      temp_high: "Zbyt wysoka temperatura baterii · {name} {v} {u}",
+      temp_low: "Zbyt niska temperatura baterii · {name} {v} {u}",
+      sd: "SD: zajęto {v} %",
+      scene_off: "Wyłączony",
+      scene_disarm: "Rozbrojony",
+      scene_home: "W domu",
+      scene_away: "Poza domem",
+      g_general: "Ogólne",
+      g_detect: "Detekcja",
+      g_image: "Obraz",
+      g_flood: "Reflektor",
+      g_ptz: "PTZ i śledzenie",
+      g_audio: "Dźwięk i nagrywanie",
+      pir: "Detekcja PIR",
+      rec: "Nagrywanie",
+      push: "Powiadomienia push",
+      auto_track: "Automatyczne śledzenie",
+      track_method: "Metoda śledzenia",
+      guard_return: "Powrót do pozycji wyjściowej",
+      guard_time: "Powrót po (s)",
+      patrol: "Patrol",
+      pir_reduce: "Redukcja fałszywych alarmów PIR",
+      daynight: "Dzień/noc",
+      ir: "Podczerwień w nocy",
+      status_led: "Dioda statusu",
+      prealarm: "Pre-alarm",
+      play_btn: "Odtwórz",
+      restart: "Uruchom kamerę ponownie",
+      restart_btn: "Uruchom ponownie",
+      cancel: "Anuluj",
+      siren_btn: "Włącz",
+      restart_confirm: "Uruchomić ponownie kamerę „{name}”?",
+      pir_sens: "Czułość PIR",
+      ai_person: "Czułość AI: osoba",
+      ai_vehicle: "Czułość AI: pojazd",
+      ai_animal: "Czułość AI: zwierzę",
+      img_bright: "Jasność",
+      img_contrast: "Kontrast",
+      img_sat: "Nasycenie",
+      img_sharp: "Ostrość",
+      anti_flicker: "Redukcja migotania",
+      ir_bright: "Jasność podczerwieni",
+      fl_mode: "Tryb",
+      fl_bright: "Jasność włączenia",
+      volume: "Głośność",
+      post_rec: "Czas po nagraniu",
+      rec_audio: "Nagrywaj dźwięk",
+      siren_event: "Syrena po wykryciu zdarzenia",
+      prealarm_event: "Pre-alarm po wykryciu zdarzenia",
+      hub_ring_event: "Dzwonek centrali po wykryciu zdarzenia",
+      need_cameras: "Zdefiniuj opcję „cameras”",
+      need_prefix: "Każda kamera wymaga pola „entity” (lub „prefix”)",
+      wifi: "Wi-Fi",
+      camera: "Kamera",
+      talking: "Rozmowa",
+      talk_connecting: "Łączenie …",
+      talk_failed: "Błąd dwukierunkowego dźwięku",
+      talk_na_feature: "Dwukierunkowy dźwięk jest niedostępny – włącz „Two-way audio” w Home Assistant w Ustawienia → System → Laboratorium",
+      talk_na_https: "Dwukierunkowy dźwięk wymaga HTTPS – otwórz Home Assistant przez https://",
+      talk_na_webrtc: "Dwukierunkowy dźwięk działa tylko ze strumieniem WebRTC",
+      talk_denied: "Brak dostępu do mikrofonu – zezwól na dostęp w przeglądarce lub aplikacji",
+      test_on: "Wersja testowa {v} – dotknij, aby przełączyć na wersję stabilną",
+      test_missing: "Nie znaleziono pliku testowego – działa wersja stabilna. Dotknij, aby zakończyć",
+      test_back: "Wrócić do wersji stabilnej? Strona zostanie odświeżona.",
+      test_back_btn: "Wróć",
+      talk_na_nostream: "Dwukierunkowy dźwięk wymaga strumienia wideo – ta kamera udostępnia w Home Assistant tylko zdjęcia",
+      events: "Zdarzenia",
+      panel_hide: "Ukryj panel boczny",
+      panel_show: "Pokaż panel boczny",
+      back_live: "Wróć do podglądu na żywo",
+      confirm_action: "Uruchomić „{name}”?",
+      confirm_btn: "Uruchom",
+      sd_full: "Karta SD {name} prawie pełna ({v} %)",
+      hub: "Centrala",
+      battery_history: "Historia poziomu baterii",
+      lens_switch: "Drugi obiektyw",
+      ptt_hold: "Przytrzymaj, aby mówić",
+      ptt_speaking: "Mówienie …",
+      no_date: "Brak daty",
+      manual_record: "Nagrywanie ręczne",
+      manual_rec_hint: "Nagrywanie ręczne trwa do momentu jego wyłączenia",
+      privacy: "Prywatność",
+      privacy_on: "Tryb prywatności jest włączony – kamera nie wyświetla obrazu",
+      privacy_off: "Wyłącz",
+      privacy_waking: "Kamera uruchamia się …",
+      play_fallback_low: "Nie można załadować nagrania w wysokiej rozdzielczości – niska rozdzielczość",
+      play_failed_hint: "Nie można załadować nagrania: kamera zamknęła połączenie. Spróbuj ponownie później",
+      pip: "Obraz w obrazie",
+      pip_failed: "Funkcja obraz w obrazie nie jest tutaj dostępna",
+      tl_all: "Cały dzień",
+      quick_reply: "Szybka odpowiedź",
+      reply_playing: "Odtwarzanie: {msg}",
+      reply_played: "Odtworzono: {msg}",
+      reply_failed: "Nie odtworzono: {msg}",
+      talk_via: "Rozmowa przez „{q}” (tylko ten strumień to obsługuje)",
+      talk_check: "Sprawdź dwukierunkowe audio",
+      check_btn: "Sprawdź",
+      close: "Zamknij",
+      chk_https_ok: "Otwarte przez HTTPS",
+      chk_mic_granted: "Mikrofon dozwolony",
+      chk_mic_prompt: "Mikrofon: przeglądarka zapyta przy pierwszej rozmowie",
+      chk_mic_denied: "Mikrofon zablokowany – zezwól na niego w ustawieniach przeglądarki lub aplikacji",
+      chk_mic_unknown: "Uprawnienie mikrofonu nieznane – przeglądarka zapyta przy pierwszej rozmowie",
+      chk_mic_app: "Aplikacja Companion: mikrofon zapewnia aplikacja",
+      chk_twa: "dwukierunkowe audio",
+      chk_ready: "Gotowe – dotknij słuchawki, aby mówić",
+      chk_app: "Słuchawka otwiera aplikację Reolink dla tej kamery (opcja „talk_app”)"
+    },
+    editor: {
+      mode_entity: "Selektor trybu na górze (np. input_select dla powiadomień)",
+      default_quality: "Jakość początkowa",
+      live_timeout: "Limit podglądu na żywo (sekundy, 0 = bez limitu)",
+      auto_live: "Uruchamiaj podgląd na żywo automatycznie",
+      auto_switch: "Przełącz na kamerę po wykryciu zdarzenia",
+      alert_other_only: "Powiadomienie o detekcji tylko dla innych kamer",
+      autoplay_next: "Automatycznie odtwarzaj kolejny klip",
+      battery_warning: "Ostrzeżenie o niskim poziomie baterii przy (%)",
+      temperature_warning: "Ostrzeżenie o temperaturze przy (°C)",
+      show_hub: "Pokaż tryb sceny i kartę SD",
+      hub_prefix: "Prefiks centrali",
+      language: "Język",
+      prefix: "Kamera",
+      doorbell: "Wyzwalacz dzwonka (opcjonalnie, np. przycisk lub czujnik gościa)",
+      doorbell_timeout: "Wyświetlaj dzwonienie przez (sekundy)",
+      doorbell_sound: "Odtwórz dźwięk dzwonka",
+      name: "Nazwa wyświetlana",
+      media_name: "Nazwa w źródle multimediów (do odtwarzania)",
+      lens: "Obiektyw na starcie",
+      lens_0: "Pierwszy obiektyw",
+      lens_1: "Drugi obiektyw (teleobiektyw)",
+      aspect_ratio: "Format obrazu",
+      ar_169: "16:9 (domyślny)",
+      ar_auto: "Automatyczny (jak w kamerze)",
+      ar_43: "4:3",
+      cameras: "Kamery",
+      add: "Dodaj kamerę",
+      remove: "Usuń",
+      up: "Przesuń w górę",
+      auto: "Automatyczny",
+      options: "Opcje",
+      audio: "Wyjście audio",
+      audio_auto: "Automatyczne (dźwięk włączony od razu po uruchomieniu podglądu na żywo)",
+      audio_manual: "Ręczne (przyciskiem głośnika)",
+      layout: "Układ (na szerokiej karcie)",
+      layout_auto: "Automatyczny (panel boczny po prawej, gdy karta jest wystarczająco szeroka)",
+      layout_right: "Panel boczny po prawej",
+      layout_left: "Panel boczny po lewej",
+      layout_bottom: "Wszystko poniżej",
+      playback: "Pokaż odtwarzanie",
+      panel: "Panel boczny na starcie (szeroka karta)",
+      panel_events: "Zdarzenia",
+      panel_settings: "Ustawienia",
+      panel_none: "Zwinięty",
+      general: "Ogólne ustawienia karty",
+      buttons: "Panel sterowania",
+      buttons_hint: "Pokaż lub ukryj przyciski i ustaw ich kolejność za pomocą strzałek. Przycisk pojawia się tylko wtedy, gdy kamera obsługuje daną funkcję. Przycisk rozmowy zawsze znajduje się na środku: elementy przed nim trafiają na lewo, a po nim na prawo.",
+      own_buttons: "Własny panel sterowania dla tej kamery",
+      add_button: "Własny przycisk (np. światło lub otwieranie drzwi)",
+      custom_button: "własny przycisk",
+      down: "Przesuń w dół",
+      btn_entity: "Encja",
+      btn_name: "Nazwa (opcjonalnie)",
+      btn_icon: "Ikona (opcjonalnie)",
+      btn_service: "Usługa (opcjonalnie, np. lock.open)",
+      btn_confirm: "Pytaj o potwierdzenie",
+      grp_display: "Wyświetlanie",
+      grp_scene: "Tryb sceny i karta SD",
+      grp_stream: "Strumieniowanie (podgląd na żywo)",
+      grp_playback: "Odtwarzanie",
+      grp_doorbell: "Dzwonek",
+      grp_warn: "Ostrzeżenia",
+      show_scene: "Pokaż tryb sceny Reolink (tylko bez własnego selektora trybu)",
+      show_sd: "Pokaż użycie karty SD",
+      buttons_sub: "Przyciski pod obrazem",
+      zoom_grp: "Kadrowanie obrazu (zoom)",
+      zoom: "Współczynnik powiększenia (1 = cały obraz)",
+      zoom_x: "Środek w poziomie",
+      zoom_y: "Środek w pionie",
+      other_cam: "inna kamera (podgląd na żywo i panel sterowania)",
+      show_camera_tabs: "Pokaż wybór kamer na górze",
+      show_live_playback: "Pokaż przełącznik Na żywo / Odtwarzanie",
+      show_controls: "Pokaż panel sterowania pod obrazem",
+      show_settings: "Pokaż ustawienia",
+      show_mode: "Pokaż wiersz trybu",
+      talk_prepare: "Przygotuj dwukierunkowy dźwięk (szybszy start, kanał rozmowy otwarty podczas podglądu na żywo)",
+      grid_columns: "Liczba kolumn w widoku siatki",
+      start_view: "Widok początkowy",
+      start_single: "Jedna kamera",
+      start_grid: "Wszystkie kamery (siatka)",
+      talk_mode: "Dwukierunkowy dźwięk",
+      talk_mode_ptt: "Przytrzymaj, aby mówić (push-to-talk)",
+      talk_mode_open: "Mikrofon zawsze otwarty (jak rozmowa telefoniczna)",
+      media_folder: "Folder z nagraniami (opcjonalnie, np. /media/kuna/front)",
+      talk_app: "Słuchawka otwiera aplikację Reolink (np. kamera bateryjna z centralą)",
+      grid_focus: "Siatka: wybrana kamera powiększona",
+      grid: "Pokaż w widoku siatki",
+      thumbnails: "Miniatury na liście zdarzeń",
+      detections: "Detekcje (alert, przejście do kamery, lista zdarzeń; puste = wszystkie)",
+      playback_badge: "Pokaż czas klipu na obrazie (odtwarzanie)",
+      ptz_speed: "Prędkość PTZ 1–64 (puste = domyślna integracji)",
+      playback_order: "Następny klip",
+      order_newest: "Starszy klip (najnowsze najpierw)",
+      order_oldest: "Nowszy klip (kolejność chronologiczna)",
+      doorbell_fit: "Obraz podczas dzwonienia",
+      fit_contain: "Cały obraz",
+      fit_cover: "Wypełnij obszar (krawędzie przycięte, jak w aplikacji Reolink)",
+      playback_start: "Klipy zaczynają się",
+      start_detection: "Od wykrycia (jak w aplikacji Reolink)",
+      start_beginning: "Od początku klipu"
+    }
+  };
+
+  // src/translations/sl.json
+  var sl_default = {
+    card: {
+      play_res: "Ločljivost",
+      play_res_low: "Nizka",
+      play_res_high: "Visoka",
+      live: "V živo",
+      playback: "Posnetki",
+      settings: "Nastavitve",
+      paused: "Zaustavljeno",
+      live_connecting: "Povezovanje …",
+      live_stalled: "Slika stoji",
+      live_reconnect: "Znova poveži",
+      sleeping: "V mirovanju",
+      start_live: "Zaženi prikaz v živo",
+      stop_live: "Ustavi prikaz v živo",
+      fullscreen: "Celozaslonski prikaz",
+      ring_title: "Nekdo zvoni",
+      answer: "Odgovori",
+      decline: "Zavrni",
+      ptz: "Obračanje in nagib",
+      ptz_presets: "Položaji",
+      zoom_in: "Približaj",
+      zoom_out: "Oddalji",
+      ptz_stop: "Ustavi",
+      ev_missing: "Za ta čas ni posnetka",
+      ev_wait: "Posnetek se še shranjuje …",
+      sound_on: "Vklopi zvok",
+      sound_off: "Izklopi zvok",
+      no_audio: "Videotok te kamere nima zvoka",
+      talk: "Pogovor",
+      talk_app: "Pogovor (odpre aplikacijo Reolink)",
+      hang_up: "Končaj pogovor",
+      siren: "Sirena",
+      siren_confirm: "Ali naj se na kameri »{name}« sproži sirena?",
+      spotlight: "Reflektor",
+      record: "Snemaj",
+      snapshot: "Zajemi sliko",
+      quality: "Kakovost",
+      q_fluent: "Tekoča",
+      q_balanced: "Uravnotežena",
+      q_clear: "Jasna",
+      q_tele: "Teleobjektiv",
+      dir_u: "gor",
+      dir_d: "dol",
+      dir_l: "levo",
+      dir_r: "desno",
+      q_lens2: "Drugi objektiv",
+      not_enabled: "ni omogočeno – tapnite za pomoč",
+      q_off_hint: "Videotok »{q}« kamere {name} je v Home Assistantu onemogočen (pri Reolinku je privzeto izklopljen). Omogočite ga v Nastavitve → Naprave in storitve → Reolink → {name} → Entitete.",
+      no_talk_url: "Za to napravo ni nastavljene povezave do aplikacije Reolink (možnost »talk_url«).",
+      grid: "Vse kamere",
+      single: "Ena kamera",
+      detected: "Zaznano: {type} · {name}",
+      evt_person: "Oseba",
+      evt_vehicle: "Vozilo",
+      evt_animal: "Žival",
+      evt_motion: "Gibanje",
+      evt_other: "Posnetek",
+      evt_doorbell: "Zvonec",
+      evt_package: "Paket",
+      evt_face: "Obraz",
+      evt_smart: "Pametni dogodek",
+      evt_crying: "Jok",
+      all: "Vse",
+      today: "Danes",
+      yesterday: "Včeraj",
+      loading: "Nalaganje posnetkov …",
+      loading_day: "Nalaganje dneva …",
+      no_rec: "Ni najdenih posnetkov.",
+      no_filter: "Za ta filter ni dogodkov.",
+      error: "Napaka",
+      cam_not_found: "Kamere ni mogoče najti v viru medijev",
+      play_error: "Posnetka ni bilo mogoče naložiti",
+      loading_clip: "Nalaganje posnetka …",
+      clip_too_big: "Posnetek je prevelik za vnaprejšnje nalaganje – izberite nizko ločljivost",
+      hq_unsupported: "Ta brskalnik ne more predvajati visoke ločljivosti (H.265) – uporabljena je nizka",
+      speed: "Hitrost",
+      next: "Naslednji posnetek",
+      download: "Prenesi",
+      reset_zoom: "Ponastavi povečavo",
+      preview_at: "Slika ob {time}",
+      bat_low: "Baterija je skoraj prazna · {name} {v} %",
+      temp_high: "Baterija je prevroča · {name} {v} {u}",
+      temp_low: "Baterija je premrzla · {name} {v} {u}",
+      sd: "SD: zasedeno {v} %",
+      scene_off: "Izklopljeno",
+      scene_disarm: "Razoroženo",
+      scene_home: "Doma",
+      scene_away: "Zdoma",
+      g_general: "Splošno",
+      g_detect: "Zaznavanje",
+      g_image: "Slika",
+      g_flood: "Reflektor",
+      g_ptz: "Obračanje in sledenje",
+      g_audio: "Zvok in snemanje",
+      pir: "Zaznavanje PIR",
+      rec: "Snemanje",
+      push: "Potisna obvestila",
+      auto_track: "Samodejno sledenje",
+      track_method: "Način sledenja",
+      guard_return: "Vrnitev v izhodiščni položaj",
+      guard_time: "Vrnitev po (s)",
+      patrol: "Obhod",
+      pir_reduce: "Manj lažnih alarmov PIR",
+      daynight: "Dan/noč",
+      ir: "Infrardeča osvetlitev ponoči",
+      status_led: "Lučka stanja",
+      prealarm: "Predalarm",
+      play_btn: "Predvajaj",
+      restart: "Znova zaženi kamero",
+      restart_btn: "Znova zaženi",
+      cancel: "Prekliči",
+      siren_btn: "Sproži",
+      restart_confirm: "Ali naj se kamera »{name}« znova zažene?",
+      pir_sens: "Občutljivost PIR",
+      ai_person: "Občutljivost UI za osebe",
+      ai_vehicle: "Občutljivost UI za vozila",
+      ai_animal: "Občutljivost UI za živali",
+      img_bright: "Svetlost",
+      img_contrast: "Kontrast",
+      img_sat: "Nasičenost",
+      img_sharp: "Ostrina",
+      anti_flicker: "Preprečevanje utripanja",
+      ir_bright: "Moč infrardeče osvetlitve",
+      fl_mode: "Način",
+      fl_bright: "Svetlost ob vklopu",
+      volume: "Glasnost",
+      post_rec: "Snemanje po dogodku",
+      rec_audio: "Snemanje zvoka",
+      siren_event: "Sirena ob dogodku",
+      prealarm_event: "Predalarm ob dogodku",
+      hub_ring_event: "Zvonjenje Huba ob dogodku",
+      need_cameras: "Določite »cameras«",
+      need_prefix: "Vsaka kamera potrebuje »entity« (ali »prefix«)",
+      wifi: "Wi-Fi",
+      camera: "Kamera",
+      talking: "Pogovor poteka",
+      talk_connecting: "Povezovanje …",
+      talk_failed: "Dvosmernega pogovora ni bilo mogoče vzpostaviti",
+      talk_na_feature: "Dvosmerni pogovor ni na voljo – v Home Assistantu omogočite »Two-way audio« v Nastavitve → Sistem → Labs",
+      talk_na_https: "Dvosmerni pogovor potrebuje HTTPS – odprite Home Assistant prek naslova https://",
+      talk_na_webrtc: "Dvosmerni pogovor deluje samo z videotokom WebRTC",
+      talk_denied: "Ni dostopa do mikrofona – dovolite ga v brskalniku ali aplikaciji",
+      test_on: "Preizkusna različica {v} – tapnite za stabilno različico",
+      test_missing: "Preizkusne datoteke ni mogoče najti – deluje stabilna različica. Tapnite za konec",
+      test_back: "Ali se želite vrniti na stabilno različico? Stran se bo znova naložila.",
+      test_back_btn: "Vrni se",
+      talk_na_nostream: "Dvosmerni pogovor potrebuje videotok – ta kamera v Home Assistantu ponuja samo mirujoče slike",
+      events: "Dogodki",
+      panel_hide: "Skrij stransko ploščo",
+      panel_show: "Prikaži stransko ploščo",
+      back_live: "Nazaj na prikaz v živo",
+      confirm_action: "Ali naj se izvede »{name}«?",
+      confirm_btn: "Izvedi",
+      sd_full: "Kartica SD {name} je skoraj polna ({v} %)",
+      hub: "Hub",
+      battery_history: "Zgodovina stanja baterije",
+      lens_switch: "Preklopi objektiv",
+      ptt_hold: "Držite in govorite",
+      ptt_speaking: "Govorite …",
+      no_date: "Brez datuma",
+      manual_record: "Ročno snemanje",
+      manual_rec_hint: "Ročno snemanje teče, dokler ga ne izklopite",
+      privacy: "Zasebnost",
+      privacy_on: "Način zasebnosti je vklopljen – kamera ne prikazuje slike",
+      privacy_off: "Izklopi",
+      privacy_waking: "Kamera se zaganja …",
+      play_fallback_low: "Posnetka v visoki ločljivosti ni mogoče naložiti – uporabljena je nizka",
+      play_failed_hint: "Posnetka ni mogoče naložiti: kamera je prekinila povezavo. Poskusite znova pozneje",
+      pip: "Slika v sliki",
+      pip_failed: "Slika v sliki tukaj ni na voljo",
+      tl_all: "Ves dan",
+      quick_reply: "Hitri odgovor",
+      reply_playing: "Predvajanje: {msg}",
+      reply_played: "Predvajano: {msg}",
+      reply_failed: "Ni predvajano: {msg}",
+      talk_via: "Pogovor prek »{q}« (samo ta videotok to podpira)",
+      talk_check: "Preveri dvosmerni zvok",
+      check_btn: "Preveri",
+      close: "Zapri",
+      chk_https_ok: "Odprto prek HTTPS",
+      chk_mic_granted: "Mikrofon dovoljen",
+      chk_mic_prompt: "Mikrofon: brskalnik bo vprašal ob prvem pogovoru",
+      chk_mic_denied: "Mikrofon blokiran – dovolite ga v nastavitvah brskalnika ali aplikacije",
+      chk_mic_unknown: "Dovoljenje za mikrofon neznano – brskalnik vpraša ob prvem pogovoru",
+      chk_mic_app: "Aplikacija Companion: mikrofon zagotovi aplikacija",
+      chk_twa: "dvosmerni zvok",
+      chk_ready: "Pripravljeno – tapnite slušalko za pogovor",
+      chk_app: "Slušalka pri tej kameri odpre aplikacijo Reolink (možnost »talk_app«)"
+    },
+    editor: {
+      mode_entity: "Izbirnik načina na vrhu (npr. input_select za obvestila)",
+      default_quality: "Začetna kakovost",
+      live_timeout: "Omejitev prikaza v živo (sekunde, 0 = brez omejitve)",
+      auto_live: "Samodejno zaženi prikaz v živo",
+      auto_switch: "Ob zaznavi preklopi na kamero",
+      alert_other_only: "Obvestilo o zaznavi samo za druge kamere",
+      autoplay_next: "Samodejno predvajaj naslednji posnetek",
+      battery_warning: "Opozorilo za baterijo pri (%)",
+      temperature_warning: "Opozorilo za temperaturo pri (°C)",
+      show_hub: "Prikaži način scene in kartico SD",
+      hub_prefix: "Predpona Huba",
+      language: "Jezik",
+      prefix: "Kamera",
+      doorbell: "Sprožilec zvonca (neobvezno, npr. gumb ali senzor obiskovalca)",
+      doorbell_timeout: "Trajanje prikaza zvonjenja (sekunde)",
+      doorbell_sound: "Predvajaj zvonjenje",
+      name: "Prikazano ime",
+      media_name: "Ime v viru medijev (za posnetke)",
+      lens: "Objektiv ob zagonu",
+      lens_0: "Prvi objektiv",
+      lens_1: "Drugi objektiv (teleobjektiv)",
+      aspect_ratio: "Razmerje slike",
+      ar_169: "16:9 (privzeto)",
+      ar_auto: "Samodejno (kot kamera)",
+      ar_43: "4:3",
+      cameras: "Kamere",
+      add: "Dodaj kamero",
+      remove: "Odstrani",
+      up: "Premakni gor",
+      auto: "Samodejno",
+      options: "Možnosti",
+      audio: "Predvajanje zvoka",
+      audio_auto: "Samodejno (zvok se vklopi s prikazom v živo)",
+      audio_manual: "Ročno (z gumbom zvočnika)",
+      layout: "Postavitev (na široki kartici)",
+      layout_auto: "Samodejno (stranska plošča desno, če je dovolj prostora)",
+      layout_right: "Stranska plošča desno",
+      layout_left: "Stranska plošča levo",
+      layout_bottom: "Vse spodaj",
+      playback: "Prikaži posnetke",
+      panel: "Stranska plošča ob zagonu (široka kartica)",
+      panel_events: "Dogodki",
+      panel_settings: "Nastavitve",
+      panel_none: "Skrita",
+      general: "Splošne nastavitve kartice",
+      buttons: "Upravljalna plošča",
+      buttons_hint: "Gumbe lahko prikažete ali skrijete in jih razporedite s puščicami. Gumb se prikaže le, če kamera podpira to funkcijo. Gumb za pogovor je vedno na sredini: gumbi pred njim so levo, gumbi za njim pa desno.",
+      own_buttons: "Lastna upravljalna plošča za to kamero",
+      add_button: "Gumb po meri (npr. luč ali odpiranje vrat)",
+      custom_button: "gumb po meri",
+      down: "Premakni dol",
+      btn_entity: "Entiteta",
+      btn_name: "Ime (neobvezno)",
+      btn_icon: "Ikona (neobvezno)",
+      btn_service: "Storitev (neobvezno, npr. lock.open)",
+      btn_confirm: "Zahtevaj potrditev",
+      grp_display: "Prikaz",
+      grp_scene: "Način scene in kartica SD",
+      grp_stream: "Pretakanje (prikaz v živo)",
+      grp_playback: "Posnetki",
+      grp_doorbell: "Zvonec",
+      grp_warn: "Opozorila",
+      show_scene: "Prikaži način scene Reolink (samo brez lastnega izbirnika načina)",
+      show_sd: "Prikaži zasedenost kartice SD",
+      buttons_sub: "Gumbi pod sliko",
+      zoom_grp: "Izrez slike (povečava)",
+      zoom: "Faktor povečave (1 = celotna slika)",
+      zoom_x: "Središče vodoravno",
+      zoom_y: "Središče navpično",
+      other_cam: "druga kamera (prikaz v živo in upravljalna plošča)",
+      show_camera_tabs: "Prikaži izbiro kamere na vrhu",
+      show_live_playback: "Prikaži preklop V živo / Posnetki",
+      show_controls: "Prikaži upravljalno ploščo pod sliko",
+      show_settings: "Prikaži nastavitve",
+      show_mode: "Prikaži vrstico z načinom",
+      talk_prepare: "Pripravi dvosmerni pogovor (hitrejši začetek, govorni kanal je odprt med prikazom v živo)",
+      grid_columns: "Stolpci v mrežnem pogledu",
+      start_view: "Začetni pogled",
+      start_single: "Ena kamera",
+      start_grid: "Vse kamere (mreža)",
+      talk_mode: "Dvosmerni pogovor",
+      talk_mode_ptt: "Držite za govor (push-to-talk)",
+      talk_mode_open: "Mikrofon je vedno odprt (kot pri telefonskem klicu)",
+      media_folder: "Mapa s posnetki (neobvezno, npr. /media/kuna/front)",
+      talk_app: "Slušalka odpre aplikacijo Reolink (npr. za baterijsko kamero na Hubu)",
+      grid_focus: "Mreža: izbrana kamera je velika",
+      grid: "Prikaži v mrežnem pogledu",
+      thumbnails: "Sličice na seznamu dogodkov",
+      detections: "Zaznave (opozorilo, preklop na kamero, seznam dogodkov; prazno = vse)",
+      playback_badge: "Prikaži čas posnetka na sliki (pri predvajanju)",
+      ptz_speed: "Hitrost PTZ 1–64 (prazno = privzeta vrednost integracije)",
+      playback_order: "Naslednji posnetek",
+      order_newest: "Starejši posnetek (najnovejši najprej)",
+      order_oldest: "Novejši posnetek (časovni vrstni red)",
+      doorbell_fit: "Slika med zvonjenjem",
+      fit_contain: "Celotna slika",
+      fit_cover: "Zapolni površino (robovi obrezani, kot v aplikaciji Reolink)",
+      playback_start: "Posnetki se začnejo",
+      start_detection: "Pri zaznavi (kot v aplikaciji Reolink)",
+      start_beginning: "Na začetku posnetka"
     }
   };
 
   // src/i18n.js
-  var ALL = { de: de_default, en: en_default, fr: fr_default, hr: hr_default };
+  var ALL = { de: de_default, en: en_default, fr: fr_default, hr: hr_default, pl: pl_default, sl: sl_default };
   var STR = Object.fromEntries(Object.entries(ALL).map(([l, t]) => [l, t.card]));
-  var LANGS = ["en", "de", "fr", "hr"];
-  var LOCALES = { de: "de-CH", fr: "fr-CH", hr: "hr-HR", en: void 0 };
+  var LANGS = ["en", "de", "fr", "hr", "pl", "sl"];
+  var LOCALES = { de: "de-CH", fr: "fr-CH", hr: "hr-HR", pl: "pl-PL", sl: "sl-SI", en: void 0 };
   var pickLang = (opt, hass) => {
     const l = String((opt && opt !== "auto" ? opt : hass && (hass.locale && hass.locale.language || hass.language)) || "en").toLowerCase();
     return LANGS.find((x) => l.startsWith(x)) || "en";
@@ -1367,8 +2064,8 @@
   var EVT_ORDER = ["doorbell", "person", "vehicle", "animal", "package", "face", "smart", "crying", "motion", "other"];
   var DET = ["person", "vehicle", "animal", "motion"];
   var SPEEDS = [1, 1.5, 2, 4, 0.5];
-  var BTN_DEFAULT = ["talk", "siren", "light", "rec", "privacy", "snap", "ptz", "q"];
-  var BTN_LABEL = { talk: "talk", siren: "siren", light: "spotlight", rec: "manual_record", privacy: "privacy", snap: "snapshot", ptz: "ptz", q: "quality" };
+  var BTN_DEFAULT = ["talk", "reply", "siren", "light", "rec", "privacy", "snap", "ptz", "q"];
+  var BTN_LABEL = { talk: "talk", reply: "quick_reply", siren: "siren", light: "spotlight", rec: "manual_record", privacy: "privacy", snap: "snapshot", ptz: "ptz", q: "quality" };
   var DOMAIN_ICON = {
     light: "mdi:lightbulb",
     switch: "mdi:toggle-switch-variant",
@@ -1654,11 +2351,81 @@
       });
     },
     /* Warum Gegensprechen gerade nicht geht – null heisst: bereit */
+    /* Anderer Stream derselben Kamera, über den Gegensprechen geht, wenn der gewählte es nicht kann
+       (z. B. nur „Flüssig“ hat Zwei-Wege-Audio). undefined = wird noch abgefragt, null = keiner */
+    _talkAlt() {
+      let pending = false;
+      for (const q of this._qAvail()) {
+        const ent = this._qEntity(q);
+        if (ent === this._talkEnt) continue;
+        const c = this._talkCaps(ent);
+        if (c === void 0) {
+          pending = true;
+          continue;
+        }
+        if (c.twa && c.webrtc) return q;
+      }
+      return pending ? void 0 : null;
+    },
+    /* Fähigkeiten frisch bei Home Assistant abfragen (für „Gegensprechen prüfen“, max. 3 s) */
+    async _capsNow(ent) {
+      const c = this._twa[ent];
+      if (c && !c.p) delete this._twa[ent];
+      for (let n = 0; n < 30; n++) {
+        const v = this._talkCaps(ent);
+        if (v !== void 0) return v;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      return { twa: false, webrtc: false };
+    },
+    /* „Gegensprechen prüfen“: zeigt, was für das Gegensprechen fehlt (HTTPS, Mikrofon, Streams mit Zwei-Wege-Audio) */
+    async _checkTalk() {
+      const t = (k, v) => this._t(k, v), rows = [], add = (ok, text) => rows.push([ok, text]);
+      const app = !!this._appMic;
+      if (this._talkApp()) add(null, t("chk_app"));
+      if (this._snapOnly()) add(false, t("talk_na_nostream"));
+      else {
+        const https = window.isSecureContext || app;
+        add(https, https ? t("chk_https_ok") : t("talk_na_https"));
+        let perm = "unknown";
+        if (!app) {
+          try {
+            perm = (await navigator.permissions.query({ name: "microphone" })).state || "unknown";
+          } catch (_) {
+          }
+        }
+        if (!["granted", "prompt", "denied"].includes(perm)) perm = "unknown";
+        add(app || perm === "granted" ? true : perm === "denied" ? false : null, t(app ? "chk_mic_app" : `chk_mic_${perm}`));
+        const qs = this._qAvail();
+        const list = qs.length ? qs.map((q) => [this._qLabel(q), this._qEntity(q)]) : [[this._cam.name, this._talkEnt]];
+        let any = false;
+        for (const [name, ent] of list) {
+          const c = await this._capsNow(ent);
+          if (c.twa && c.webrtc) any = true;
+          add(c.twa && c.webrtc, `${esc(name)}: ${t("chk_twa")} ${c.twa ? "✓" : "✗"} · WebRTC ${c.webrtc ? "✓" : "✗"}`);
+        }
+        if (!any) add(false, t("talk_na_feature"));
+        else {
+          const why = this._talkReason();
+          if (why === "switch") add(true, t("talk_via", { q: this._qLabel(this._talkAlt()) }));
+          else if (!why) add(true, t("chk_ready"));
+        }
+      }
+      const icon = (ok) => ok === true ? "mdi:check-circle" : ok === false ? "mdi:close-circle" : "mdi:information";
+      const cls = (ok) => ok === true ? "ok" : ok === false ? "bad" : "meh";
+      this._info(`<b>${esc(t("talk_check"))}</b><ul class="chk">${rows.map(([ok, x]) => `<li class="${cls(ok)}"><ha-icon icon="${icon(ok)}"></ha-icon><span>${x}</span></li>`).join("")}</ul>`);
+      return rows;
+    },
     _talkReason() {
       if (this._snapOnly()) return "nostream";
       const caps = this._talkCaps(this._talkEnt);
       if (caps === void 0) return "wait";
-      if (!caps.twa) return "feature";
+      if (!caps.twa) {
+        const alt = this._talkAlt();
+        if (alt === void 0) return "wait";
+        if (alt) return "switch";
+        return "feature";
+      }
       if (!window.isSecureContext && !this._appMic) return "https";
       if (!caps.webrtc) return "webrtc";
       return null;
@@ -1672,7 +2439,19 @@
         this._talk();
         return;
       }
-      const why = this._talkReason();
+      let why = this._talkReason();
+      if (why === "switch") {
+        const q = this._talkAlt();
+        this._quality = q;
+        this._expired = false;
+        const pic = this._live ? this._makePic() : null;
+        if (!pic) this._startLive();
+        this._talkQ = q;
+        this._toast({ text: this._t("talk_via", { q: this._qLabel(q) }), color: "#636366", icon: "mdi:phone", wrap: true });
+        this._update();
+        if (pic) await pic;
+        why = null;
+      }
       if (why) {
         if (why !== "wait") this._toast({ text: this._t(`talk_na_${why}`), color: "#636366", icon: "mdi:phone-off", wrap: true });
         return;
@@ -1746,6 +2525,7 @@
     _hangUp() {
       if (this._appSession || this._appMic) {
         this._micReset();
+        this._talkQBack();
         return;
       }
       this._pttEnd();
@@ -1755,10 +2535,19 @@
       const p = s && s.isConnected && s.shadowRoot && s.shadowRoot.querySelector("ha-web-rtc-player");
       if (p && (p.microphoneState === "on" || p.microphoneState === "connecting")) s.toggleMicrophone();
       this._setMic("off");
+      this._talkQBack();
+    },
+    /* Nach dem Gespräch zurück zur gewählten Qualität (falls für das Gespräch gewechselt wurde) */
+    _talkQBack() {
+      if (!this._talkQ) return;
+      this._talkQ = null;
+      if (this._ensureQ() && this._live) this._makePic();
+      this._update();
     },
     /* Gegensprechen sofort beenden, z. B. wenn das Livebild stoppt oder die Kamera wechselt */
     _micReset() {
       this._micReq = (this._micReq || 0) + 1;
+      this._talkQ = null;
       if (this._appSession) {
         try {
           this._hass.auth.external.fireMessage({ type: "webrtc/stream/stop", payload: { session_id: this._appSession } });
@@ -1929,7 +2718,7 @@
         const entity = c.entity || (/^camera\./.test(String(c.prefix || "")) ? c.prefix : void 0);
         const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split(".").pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, "").replace(CAM_SUFFIX, "");
         const lens = c.lens != null && c.lens !== "" && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, ptz_speed: c.ptz_speed, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
+        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, ptz_speed: c.ptz_speed, playback_order: c.playback_order, doorbell_fit: c.doorbell_fit, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
       });
       this._idx = 0;
       this._mode = "live";
@@ -1948,6 +2737,7 @@
       }
       this._qStart = this._quality;
       this._qOpen = false;
+      this._rOpen = false;
       let playQ = null;
       try {
         playQ = localStorage.getItem(PLAY_Q_STORE);
@@ -2414,6 +3204,7 @@
       if (on && !this._inGrid(this._idx)) this._idx = this._cams.findIndex((_, i) => this._inGrid(i));
       this._grid = on;
       this._qOpen = false;
+      this._rOpen = false;
       this._resetZoom();
       if (on && this._mode !== "live") this._mode = "live";
       if (on) this._cams.forEach((_, i) => {
@@ -2437,6 +3228,7 @@
       this._stopPlayback(true);
       this._expired = false;
       this._qOpen = false;
+      this._rOpen = false;
       this._resetZoom();
       this._ensureQ();
       this._days = null;
@@ -2504,6 +3296,8 @@
       if (this._pseudoFs) this._setPseudoFs(false);
       if (this._askDone) this._askDone(false);
       $("dtext").textContent = text;
+      $("dtext").classList.remove("info");
+      $("dno").hidden = false;
       $("dno").textContent = this._t("cancel");
       $("dyes").textContent = okLabel;
       $("dyes").classList.toggle("danger", !!danger);
@@ -2528,6 +3322,33 @@
         document.addEventListener("keydown", key, true);
         $("dyes").focus();
       });
+    },
+    /* Hinweis mit nur einem Knopf (z. B. Ergebnis von „Gegensprechen prüfen“); html stammt von der Karte selbst */
+    _info(html) {
+      const $ = this.$, box = $("dlg");
+      if (this._pseudoFs) this._setPseudoFs(false);
+      if (this._askDone) this._askDone(false);
+      $("dtext").innerHTML = html;
+      $("dtext").classList.add("info");
+      $("dno").hidden = true;
+      $("dyes").textContent = this._t("close");
+      $("dyes").classList.remove("danger");
+      box.classList.add("show");
+      const done = () => {
+        box.classList.remove("show");
+        this._askDone = null;
+        document.removeEventListener("keydown", key, true);
+      };
+      const key = (e) => {
+        if (e.key === "Escape" || e.key === "Enter") done();
+      };
+      this._askDone = done;
+      $("dyes").onclick = done;
+      box.onclick = (e) => {
+        if (e.target === box) done();
+      };
+      document.addEventListener("keydown", key, true);
+      $("dyes").focus();
     },
     _toast(t) {
       const el = this.$("toast");
@@ -2572,6 +3393,21 @@
         if (rang) this._startRing(i);
       });
     },
+    /* Option doorbell_fit (Karte oder pro Kamera): 'cover' füllt beim Klingeln die ganze Bildfläche (Ränder abgeschnitten,
+       wie in der Reolink-App); sonst und ausserhalb des Klingelns immer das ganze Bild ('contain') */
+    _fitNow() {
+      if (!this._ring || this._playing || this._grid) return "contain";
+      const cam = this._cams[this._ring.idx];
+      const v = cam && cam.doorbell_fit !== void 0 ? cam.doorbell_fit : this._config.doorbell_fit;
+      return v === "cover" ? "cover" : "contain";
+    },
+    _applyFit() {
+      const fit = this._fitNow();
+      if (this.$) this.$("stage").classList.toggle("fitcover", fit === "cover");
+      (this._pics || []).forEach((p) => {
+        if (p && p.localName === "ha-camera-stream" && p.fitMode !== fit) p.fitMode = fit;
+      });
+    },
     _startRing(i) {
       const again = this._ring && this._ring.idx === i;
       if (this._ring && !again) this._endRing(false);
@@ -2609,6 +3445,45 @@
         if (this._mic === "off") this._toggleTalk();
       } else if (r.startedLive && this._live && this._mic === "off") this._stopLive();
       if (this._built) this._update();
+    },
+    /* ---------- Schnellantworten ----------
+       Reolink-Klingeln speichern fertige Ansagen (in der Reolink-App wählbar und aufnehmbar). Die Integration stellt sie als
+       Auswahl „Schnellantwort abspielen“ bereit: eine Option wählen spielt die Ansage über den Lautsprecher der Klingel. */
+    _replyEnt(cam = this._cam) {
+      const id = this._e("quick_reply", cam);
+      return this._st(id) ? id : null;
+    },
+    _replyOpts(cam = this._cam) {
+      const s = this._st(this._replyEnt(cam));
+      return s && Array.isArray(s.attributes.options) ? s.attributes.options.filter((o) => o && o !== "off") : [];
+    },
+    async _playReply(opt, cam = this._cam) {
+      const id = this._replyEnt(cam);
+      if (!id) return;
+      this._rOpen = false;
+      this._ringReply = false;
+      this._toast({ text: this._t("reply_playing", { msg: opt }), color: "#636366", icon: "mdi:message-reply-text", wrap: true });
+      this._update();
+      try {
+        await this._hass.callService("select", "select_option", { entity_id: id, option: opt });
+        this._toast({ text: this._t("reply_played", { msg: opt }), color: "#34c759", icon: "mdi:check-circle", wrap: true });
+      } catch (_) {
+        this._toast({ text: this._t("reply_failed", { msg: opt }), color: "#ff3b30", icon: "mdi:alert-circle-outline", wrap: true });
+      }
+    },
+    /* Liste der Ansagen (Knopfleiste und Anrufansicht) */
+    _replyList(el, cam) {
+      const opts = this._replyOpts(cam);
+      const sig = `${this._replyEnt(cam)}|${opts.join("|")}`;
+      if (el.dataset.sig === sig) return;
+      el.dataset.sig = sig;
+      el.innerHTML = opts.map((o, k) => `<button class="qopt" data-k="${k}" role="menuitem"><ha-icon icon="mdi:message-reply-text"></ha-icon><span>${esc(o)}</span></button>`).join("");
+      el.querySelectorAll(".qopt").forEach((b) => {
+        b.onclick = (e) => {
+          e.stopPropagation();
+          this._playReply(opts[+b.dataset.k], cam);
+        };
+      });
     },
     /* Kurzer Ding-Dong über den Lautsprecher des Geräts (Browser erlauben Ton erst nach einer Interaktion) */
     _ringTone() {
@@ -2787,6 +3662,7 @@
     /* Qualität der gewählten Kamera einstellen. Fehlt ihr die gewünschte Stufe, läuft vorübergehend die nächst
        niedrigere (sonst die erste vorhandene) – die Wahl selbst bleibt gespeichert und gilt wieder, sobald es geht. */
     _ensureQ() {
+      if (this._talkQ) return false;
       const a = this._qAvail();
       if (!a.length) return false;
       const want = this._qWant();
@@ -2851,7 +3727,7 @@
         el2.stateObj = this._st(entity);
         const ua = navigator.userActivation;
         el2.muted = !(this._sound && (!ua || ua.hasBeenActive));
-        el2.fitMode = "contain";
+        el2.fitMode = this._fitNow();
         el2.controls = false;
         el2.dataset.entity = entity;
         if (this._talkPrepWanted() && await this._talkPrepOk(entity)) this._talkPrep(el2);
@@ -2926,6 +3802,7 @@
       this._idx = i;
       this._ptzOpen = false;
       this._qOpen = false;
+      this._rOpen = false;
       this._ensureQ();
       this._loadSnap(i);
       this._days = null;
@@ -3787,7 +4664,7 @@
         this._stopPlayback();
         return;
       }
-      this._play(f).then(() => {
+      this._play(f, { noSeek: true }).then(() => {
         const v = this._vid();
         if (!v || !(at > 0)) return;
         const seek = () => {
@@ -3959,14 +4836,81 @@
       }
       if (this.$) this.$("stage").classList.remove("hls");
     },
-    async _play(file) {
+    /* Option playback_start: den Clip an der ersten Erkennung starten statt am Anfang (wie in der Reolink-App).
+       Den Zeitpunkt liefert der Verlauf der Erkennungssensoren in Home Assistant; die Kamera nimmt meist schon ein
+       paar Sekunden vorher auf, darum 3 s davor beginnen. Ohne Treffer (oder Daueraufnahme) bleibt es beim Anfang.
+       Liefert die Sekunden ab Clipbeginn, 0 = am Anfang. */
+    async _detectionAt(file) {
+      if (this._config.playback_start === "beginning" || !file || !(file.dur > 0) || !this._hass || !this._hass.callWS) return 0;
+      const day = Array.isArray(this._days) && this._days[this._dayIdx];
+      if (!day || !day.date) return 0;
+      const SENSOR = { doorbell: "visitor", person: "det_person", vehicle: "det_vehicle", animal: "det_animal", motion: "det_motion" };
+      const types = file.types.filter((t) => t !== "other");
+      if (!types.length) return 0;
+      let keys = [...new Set(types.map((t) => SENSOR[t]).filter(Boolean))];
+      const have = (k) => this._st(this._e(k));
+      if (!keys.some(have)) keys = ["det_motion"];
+      const ids = keys.filter(have).map((k) => this._e(k));
+      if (!ids.length) return 0;
+      const d = day.date;
+      const t0 = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, file.start).getTime();
+      let r;
+      try {
+        r = await this._hass.callWS({
+          type: "history/history_during_period",
+          start_time: new Date(t0).toISOString(),
+          end_time: new Date(t0 + file.dur * 1e3).toISOString(),
+          entity_ids: ids,
+          include_start_time_state: true,
+          significant_changes_only: false,
+          minimal_response: true,
+          no_attributes: true
+        });
+      } catch (_) {
+        return 0;
+      }
+      let first = null;
+      ids.forEach((id) => (r && r[id] || []).forEach((h) => {
+        if (!h || h.s !== "on") return;
+        const ts = Math.max(t0, (h.lu ?? h.lc ?? 0) * 1e3);
+        if (first === null || ts < first) first = ts;
+      }));
+      if (first === null) return 0;
+      const at = Math.floor((first - t0) / 1e3) - 3;
+      return at >= 2 && at < file.dur - 2 ? at : 0;
+    },
+    /* Zur Erkennung springen, sobald der Clip läuft – nicht, wenn inzwischen ein anderer läuft oder schon weiter gespult wurde */
+    async _seekDetection(det, seq) {
+      const at = await det;
+      if (!(at > 0) || seq !== this._playSeq) return;
+      this._detSeek = at;
+      for (let n = 0; n < 30 && this._hls && !(this._hls.shadowRoot && this._hls.shadowRoot.querySelector("video")); n++) {
+        await new Promise((r) => setTimeout(r, 100));
+        if (seq !== this._playSeq) return;
+      }
+      const v = this._vid();
+      if (!v) return;
+      const go = () => {
+        v.removeEventListener("loadedmetadata", go);
+        if (seq !== this._playSeq || v.currentTime > at) return;
+        try {
+          v.currentTime = at;
+        } catch (_) {
+        }
+      };
+      if (v.readyState >= 1) go();
+      else v.addEventListener("loadedmetadata", go);
+    },
+    async _play(file, opts = {}) {
       if (this._playing === file && this._dlAbort) return;
       const seq = this._playSeq = Symbol("play");
       const hold = this._holdThumbnails();
       this._stopLive(true);
       this._resetZoom();
       this._playing = file;
+      this._detSeek = 0;
       this._update();
+      const det = opts.noSeek ? null : this._detectionAt(file);
       try {
         const r = await this._hass.callWS({ type: "media_source/resolve_media", media_content_id: file.node.media_content_id, expires: 3600 });
         if (seq !== this._playSeq) return;
@@ -3985,6 +4929,7 @@
           const p = v.play();
           if (p && p.catch) p.catch(() => this._releaseThumbnailHold(hold));
         }
+        if (det) this._seekDetection(det, seq);
       } catch (e) {
         this._releaseThumbnailHold(hold);
         if (seq !== this._playSeq) return;
@@ -4193,10 +5138,22 @@
       } else return;
       e.preventDefault();
     },
-    _playNext(auto) {
+    /* Option playback_order (Karte oder pro Kamera): 'oldest_first' spielt als nächsten Clip den neueren, also in
+       zeitlicher Reihenfolge; Standard ist der ältere (die Liste steht mit dem neuesten Clip oben) */
+    _chrono(cam = this._cam) {
+      const v = cam && cam.playback_order !== void 0 ? cam.playback_order : this._config.playback_order;
+      return v === "oldest_first";
+    },
+    /* Nächster Clip in Abspielrichtung (null, wenn es keinen gibt) */
+    _nextFile() {
       const files = this._visibleFiles;
       const i = files.findIndex((f) => this._playing && f.node.media_content_id === this._playing.node.media_content_id);
-      if (i >= 0 && i + 1 < files.length) this._play(files[i + 1]);
+      if (i < 0) return null;
+      return files[i + (this._chrono() ? -1 : 1)] || null;
+    },
+    _playNext(auto) {
+      const f = this._nextFile();
+      if (f) this._play(f);
       else if (auto) this._stopPlayback();
     },
     _cycleSpeed() {
@@ -4513,6 +5470,17 @@ ha-card { overflow: hidden; padding-bottom: 8px; position: relative; }
 .dlg.show { display: flex; }
 .dbox { width: 100%; max-width: 320px; padding: 18px 16px 14px; border-radius: 18px; background: #2c2c2e; color: #f2f2f2; box-shadow: 0 12px 32px rgba(0,0,0,.5); }
 .dtext { font-size: 15px; line-height: 1.4; text-align: center; margin-bottom: 16px; }
+.dtext.info { text-align: left; font-size: 14px; }
+.dtext .chk { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dtext .chk li { display: flex; gap: 8px; align-items: flex-start; }
+.dtext .chk ha-icon { flex: none; --mdc-icon-size: 18px; margin-top: 1px; }
+.dtext .chk .ok ha-icon { color: #30d158; }
+.dtext .chk .bad ha-icon { color: #ff453a; }
+.dtext .chk .meh ha-icon { color: #98989d; }
+.dbtns button[hidden] { display: none; }
+.dbtns:has(button[hidden]) { grid-template-columns: 1fr; }
+.chkgrp { flex: none; border-radius: 12px; background: var(--secondary-background-color); }
+.chkgrp .row { border-top: 0; }
 .dbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .dbtns button { padding: 11px; border-radius: 12px; font-size: 15px; font-weight: 600; background: #3a3a3c; color: #f2f2f2; }
 .dbtns button.danger { background: #ff3b30; color: #fff; }
@@ -4562,6 +5530,8 @@ button:focus-visible, .stage:focus-visible { outline: 2px solid var(--ra); outli
 .stage.live .media > .prev { opacity: 0; }
 .pic, .pic > * { position: absolute; inset: 0; }
 .mjpeg { width: 100%; height: 100%; object-fit: contain; background: #000; }
+/* Klingeln mit doorbell_fit: cover – Bild füllt die Fläche */
+.stage.fitcover .prev, .stage.fitcover .mjpeg { object-fit: cover; }
 .pic ha-camera-stream { display: block; width: 100%; height: 100%; background: transparent; }
 .pic ha-card, .pic hui-picture-entity-card { height: 100%; border-radius: 0; border: 0; box-shadow: none; background: transparent; }
 video { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; display: none; border-radius: 0; }
@@ -4695,6 +5665,14 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .talk.pttmode:not(.speaking) .tpill { background: rgba(0,0,0,.6); }
 .qmenu { position: absolute; right: 14px; bottom: calc(100% - 4px); min-width: 190px; padding: 6px; border-radius: 14px; background: #1f1f21; color: #f2f2f2; box-shadow: 0 8px 24px rgba(0,0,0,.4); z-index: 5; display: none; }
 .qmenu.open { display: block; }
+/* Schnellantworten in der Anrufansicht: Liste über den Knöpfen, drei Knöpfe enger */
+.ring .rlist { position: static; flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 0 10px; width: min(92%, 360px); min-width: 0; box-sizing: border-box; }
+.ring.replying .rhead { display: none; }
+.ring .rlist .qopt { padding: 8px 10px; }
+.ring.three .rbtns { gap: 32px; }
+.rb.rep > span { background: rgba(255,255,255,.22); }
+.rb.rep.sel > span { background: #fff; color: #1f1f21; }
+.stage.ringing .toast { z-index: 7; }
 .qopt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border-radius: 10px; font-size: 14px; text-align: left; }
 .qopt ha-icon { --mdc-icon-size: 20px; }
 .qopt.sel { color: var(--ra); }
@@ -4810,10 +5788,9 @@ ha-card.no-controls .barwrap, ha-card.no-controls .ptz { display: none !importan
 .backlive ha-icon { --mdc-icon-size: 20px; }
 ha-card.lay-side.playing .backlive { display: flex; grid-row: 6; grid-column: 1; justify-self: center; }
 ha-card.lay-left.playing .backlive { grid-column: 2; }
-.pedge { display: none; position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 4; width: 28px; height: 64px; border-radius: 12px 0 0 12px;
-  background: rgba(0,0,0,.45); color: #fff; place-items: center; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.pedge.left { right: auto; left: 0; border-radius: 0 12px 12px 0; }
-.pedge ha-icon { --mdc-icon-size: 22px; }
+.top .pedge { display: none; }
+/* Seitenleiste links: Einblende-Knopf an den Anfang der Kopfzeile */
+.top .pedge.left { order: -1; }
 ha-card.lay-bottom > #stage { max-height: 62vh; width: min(100%, calc(62vh * 16 / 9)); margin: 0 auto; }
 ha-card.lay-bottom > .seg { max-width: var(--bar-max); margin-left: auto; margin-right: auto; }
 ha-card.lay-bottom .days, ha-card.lay-bottom .filters { justify-content: center; flex-wrap: wrap; }
@@ -4821,7 +5798,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
 `;
 
   // src/version.js
-  var RAC_VERSION = "0.4.3";
+  var RAC_VERSION = "0.4.4";
 
   // src/card/render.js
   var SIREN_HOLD = 5 * 60 * 1e3;
@@ -4834,7 +5811,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       <style>${RAC_CSS}</style>
       <ha-card>
         <button class="testbar" id="testbar"><ha-icon icon="mdi:flask-outline"></ha-icon><span id="testbar-l"></span></button>
-        <div class="top"><div class="tabs" id="tabs"></div><button class="gridbtn" id="gridbtn"><ha-icon></ha-icon></button></div>
+        <div class="top"><div class="tabs" id="tabs"></div><button class="gridbtn" id="gridbtn"><ha-icon></ha-icon></button><button class="pclose pedge" id="pedge"><ha-icon></ha-icon></button></div>
         <div class="hub" id="hub"></div>
         <div class="warns" id="warns"></div>
         <div class="stage" id="stage" tabindex="-1">
@@ -4851,13 +5828,14 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           </div>
           <div class="ov det" id="det"></div>
           <div class="toast" id="toast"></div>
-          <button class="pedge" id="pedge"><ha-icon></ha-icon></button>
           <button class="bigplay" id="bigplay"><ha-icon icon="mdi:play"></ha-icon></button>
           <div class="privov" id="privov" role="status"><ha-icon icon="mdi:eye-off"></ha-icon><span id="priv-t"></span><button id="priv-off"></button></div>
           <div class="ring" id="ring">
             <div class="rhead"><span class="rbell"><ha-icon icon="mdi:doorbell-video"></ha-icon></span><b id="ring-t"></b><span id="ring-n"></span></div>
+            <div class="rlist qmenu" id="ring-list" role="menu"></div>
             <div class="rbtns">
               <button class="rb no" id="ring-no"><span><ha-icon icon="mdi:phone-hangup"></ha-icon></span><small id="ring-no-l"></small></button>
+              <button class="rb rep" id="ring-rep"><span><ha-icon icon="mdi:message-reply-text"></ha-icon></span><small id="ring-rep-l"></small></button>
               <button class="rb yes" id="ring-yes"><span><ha-icon icon="mdi:phone"></ha-icon></span><small id="ring-yes-l"></small></button>
             </div>
           </div>
@@ -4884,7 +5862,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           <button class="pclose" id="pclose"><ha-icon></ha-icon></button>
         </div>
         <div id="pane-live">
-          <div class="barwrap"><div class="bar" id="ctrls"></div><div class="qmenu" id="qmenu"></div></div>
+          <div class="barwrap"><div class="bar" id="ctrls"></div><div class="qmenu" id="qmenu"></div><div class="qmenu" id="rmenu" role="menu"></div></div>
           <button class="backlive" id="backlive"><ha-icon icon="mdi:cctv"></ha-icon><span id="backlive-l"></span></button>
           <div class="ptz" id="ptz"></div>
           <button class="more" id="more"><ha-icon icon="mdi:tune-variant"></ha-icon><span id="more-l"></span><ha-icon id="chev" icon="mdi:chevron-down"></ha-icon></button>
@@ -4970,6 +5948,10 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       });
       $("ring-yes").onclick = () => this._endRing(true);
       $("ring-no").onclick = () => this._endRing(false);
+      $("ring-rep").onclick = () => {
+        this._ringReply = !this._ringReply;
+        this._update();
+      };
       $("pic").addEventListener("microphone-changed", (e) => {
         const src = e.composedPath ? e.composedPath()[0] : null;
         if (src && src.__racPrepping) return;
@@ -5070,7 +6052,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             on: active,
             warn: active,
             ring: this._mic === "connecting",
-            dis: !!why && !legacy,
+            dis: !!why && why !== "switch" && !legacy,
             label: active ? this._t("hang_up") : legacy ? this._t("talk_app") : this._t("talk"),
             run: () => legacy ? this._talk() : this._toggleTalk()
           };
@@ -5123,6 +6105,18 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             this._update();
           }
         },
+        // Schnellantwort: gespeicherte Ansagen der Klingel abspielen
+        reply: () => this._replyOpts().length > 0 && {
+          icon: "mdi:message-reply-text",
+          label: this._t("quick_reply"),
+          on: !!this._rOpen,
+          run: () => {
+            this._rOpen = !this._rOpen;
+            this._qOpen = false;
+            this._ptzOpen = false;
+            this._update();
+          }
+        },
         q: () => this._qAvail().length && {
           icon: Q[this._quality].icon,
           label: `${this._t("quality")}: ${this._t(Q[this._quality].key)}`,
@@ -5130,6 +6124,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           run: () => {
             this._qOpen = !this._qOpen;
             this._ptzOpen = false;
+            this._rOpen = false;
             this._update();
           }
         }
@@ -5291,12 +6286,22 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("stage").classList.toggle("gridmode", this._grid);
       const ringing = !!this._ring && !playing;
       $("stage").classList.toggle("ringing", ringing);
+      this._applyFit();
       if (ringing) {
         $("ring-t").textContent = this._t("ring_title");
         $("ring-n").textContent = this._cams[this._ring.idx].name;
         $("ring-yes-l").textContent = this._t("answer");
         $("ring-no-l").textContent = this._t("decline");
-      }
+        const rcam = this._cams[this._ring.idx], canReply = !!this._replyEnt(rcam) && this._replyOpts(rcam).length > 0;
+        $("ring-rep").style.display = canReply ? "" : "none";
+        $("ring-rep-l").textContent = this._t("quick_reply");
+        $("ring").classList.toggle("three", canReply);
+        const rl = $("ring-list");
+        rl.classList.toggle("open", canReply && !!this._ringReply);
+        $("ring-rep").classList.toggle("sel", canReply && !!this._ringReply);
+        $("ring").classList.toggle("replying", canReply && !!this._ringReply);
+        if (canReply && this._ringReply) this._replyList(rl, rcam);
+      } else this._ringReply = false;
       this._updatePtz();
       const talking = this._mic !== "off" && !this._grid && !playing;
       $("stage").classList.toggle("talking", talking);
@@ -5369,9 +6374,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("speed").style.display = playing ? "" : "none";
       $("speed").textContent = `${this._speed}×`;
       $("speed").title = this._t("speed");
-      const files = this._visibleFiles;
-      const pi = playing ? files.findIndex((f) => f.node.media_content_id === this._playing.node.media_content_id) : -1;
-      $("next").style.display = playing && pi >= 0 && pi + 1 < files.length ? "" : "none";
+      $("next").style.display = playing && this._nextFile() ? "" : "none";
       $("next").title = this._t("next");
       $("dl").style.display = playing && this._playUrl && !this._hls ? "" : "none";
       $("dl").title = this._t("download");
@@ -5394,7 +6397,11 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       const side = !!this._side, pan = side ? this._panelNow() : null;
       if (pan && pan !== "none") this._lastPanel = pan;
       const cfgShow = (k) => this._config[k] !== false;
-      root.querySelector(".top").style.display = cfgShow("show_camera_tabs") ? "" : "none";
+      const edge = side && pan === "none" && !this._grid && (hasPlay || this._hasSettings());
+      const tabsShown = cfgShow("show_camera_tabs");
+      root.querySelector(".top").style.display = tabsShown || edge ? "" : "none";
+      $("tabs").style.visibility = tabsShown ? "" : "hidden";
+      if (!tabsShown) $("gridbtn").style.display = "none";
       root.querySelector("ha-card").classList.toggle("no-controls", !cfgShow("show_controls"));
       this.shadowRoot.querySelector(".seg").style.display = hasPlay && !side && cfgShow("show_live_playback") ? "" : "none";
       if (!hasPlay && this._mode === "play") {
@@ -5409,7 +6416,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       card.classList.toggle("playing", playing);
       $("phead").style.display = side && pan !== "none" ? "" : "none";
       const hasSet = this._hasSettings();
-      $("pedge").style.display = side && pan === "none" && !this._grid && (hasPlay || hasSet) ? "grid" : "none";
+      $("pedge").style.display = edge ? "grid" : "none";
       $("more").style.display = hasSet ? "" : "none";
       if (side) {
         const left = this._config.layout === "left";
@@ -5571,6 +6578,10 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         b.classList.toggle("speaking", !!x.speaking);
         b.classList.toggle("connecting", !!x.connecting);
       });
+      const rm = $("rmenu");
+      if (this._rOpen && !this._replyOpts().length) this._rOpen = false;
+      rm.classList.toggle("open", !!this._rOpen);
+      if (this._rOpen) this._replyList(rm, this._cam);
       const qm = $("qmenu");
       qm.classList.toggle("open", this._qOpen);
       if (this._qOpen) {
@@ -5608,12 +6619,15 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       if (!this._groupsOpen && groups.length) this._groupsOpen = /* @__PURE__ */ new Set([groups[0].g]);
       if (!this._groupsOpen) return;
       const open = (g) => this._groupsOpen.has(g);
-      const sig = `${this._idx}|${this._lang}|${[...this._groupsOpen].join(",")}|${groups.map((g) => g.g + ":" + g.items.map((i) => i.key).join(",")).join(";")}`;
+      const chk = !this._snapOnly();
+      const sig = `${this._idx}|${this._lang}|${chk}|${[...this._groupsOpen].join(",")}|${groups.map((g) => g.g + ":" + g.items.map((i) => i.key).join(",")).join(";")}`;
       if (box.dataset.sig !== sig) {
         box.dataset.sig = sig;
         box.innerHTML = groups.map((g) => `<div class="grp${open(g.g) ? " open" : ""}">
         <button class="gh" data-g="${g.g}" aria-expanded="${open(g.g)}"><ha-icon icon="${g.icon}"></ha-icon><span>${this._t(g.g)}</span><ha-icon class="gc" icon="mdi:chevron-${open(g.g) ? "up" : "down"}"></ha-icon></button>
-        ${open(g.g) ? `<div class="gb">${g.items.map((it) => this._rowHtml(it)).join("")}</div>` : ""}</div>`).join("");
+        ${open(g.g) ? `<div class="gb">${g.items.map((it) => this._rowHtml(it)).join("")}</div>` : ""}</div>`).join("") + (chk ? `<div class="chkgrp"><div class="gb"><div class="row btn" data-k="talk_check"><ha-icon icon="mdi:phone-check"></ha-icon><span class="rl">${this._t("talk_check")}</span><button class="rowbtn" id="talkchk">${this._t("check_btn")}</button></div></div></div>` : "");
+        const tc = box.querySelector("#talkchk");
+        if (tc) tc.onclick = () => this._checkTalk();
         box.querySelectorAll(".gh").forEach((b) => {
           b.onclick = () => {
             const g = b.dataset.g;
@@ -5751,6 +6765,8 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       const T0 = STR[this._lang] || STR.en;
       const detOpts = EVT_ORDER.filter((k) => k !== "other").map((k) => ({ value: k, label: T0[`evt_${k}`] || k }));
       const detField = { name: "detections", selector: { select: { multiple: true, mode: "list", options: detOpts } } };
+      const orderField = { name: "playback_order", selector: { select: { mode: "dropdown", options: [{ value: "newest_first", label: L.order_newest }, { value: "oldest_first", label: L.order_oldest }] } } };
+      const fitField = { name: "doorbell_fit", selector: { select: { mode: "dropdown", options: [{ value: "contain", label: L.fit_contain }, { value: "cover", label: L.fit_cover }] } } };
       const ptzField = { name: "ptz_speed", selector: { number: { min: 1, max: 64, step: 1, mode: "box" } } };
       const detected = detectCameras(this._hass);
       const camOpts = detected.map((c) => ({ value: c.prefix, label: detected.filter((d) => d.name === c.name).length > 1 ? `${c.name} (${c.prefix})` : c.name }));
@@ -5767,7 +6783,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             { name: "start_view", selector: { select: { mode: "dropdown", options: [{ value: "single", label: L.start_single }, { value: "grid", label: L.start_grid }] } } },
             { name: "grid_columns", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: L.auto }, ...["1", "2", "3", "4"].map((v) => ({ value: v, label: v }))] } } }
           ] },
-          { name: "language", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: L.auto }, { value: "en", label: "English" }, { value: "de", label: "Deutsch" }, { value: "fr", label: "Français" }, { value: "hr", label: "Hrvatski" }] } } },
+          { name: "language", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: L.auto }, { value: "en", label: "English" }, { value: "de", label: "Deutsch" }, { value: "fr", label: "Français" }, { value: "hr", label: "Hrvatski" }, { value: "pl", label: "Polski" }, { value: "sl", label: "Slovenščina" }] } } },
           { type: "grid", name: "", schema: [
             { name: "show_camera_tabs", selector: { boolean: {} } },
             { name: "show_live_playback", selector: { boolean: {} } },
@@ -5805,13 +6821,16 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             { name: "playback", selector: { boolean: {} } },
             { name: "autoplay_next", selector: { boolean: {} } },
             { name: "playback_badge", selector: { boolean: {} } }
-          ] }
+          ] },
+          orderField,
+          { name: "playback_start", selector: { select: { mode: "dropdown", options: [{ value: "detection", label: L.start_detection }, { value: "beginning", label: L.start_beginning }] } } }
         ]),
         group("grp_doorbell", "mdi:doorbell-video", [
           { type: "grid", name: "", schema: [
             { name: "doorbell_timeout", selector: { number: { min: 10, max: 120, step: 5, mode: "box", unit_of_measurement: "s" } } },
             { name: "doorbell_sound", selector: { boolean: {} } }
-          ] }
+          ] },
+          fitField
         ]),
         group("grp_warn", "mdi:alert-outline", [
           { type: "grid", name: "", schema: [
@@ -5824,6 +6843,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         { name: "prefix", required: true, selector: { select: { mode: "dropdown", custom_value: true, options: camOpts } } },
         { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "media_name", selector: { text: {} } }] },
         { name: "doorbell", selector: { entity: { domain: ["binary_sensor", "input_boolean", "input_button", "button", "event", "switch", "sensor"] } } },
+        fitField,
         { name: "media_folder", selector: { text: {} } },
         { name: "talk_prepare", selector: { boolean: {} } },
         { name: "talk_app", selector: { boolean: {} } },
@@ -5832,6 +6852,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         // Bildformat: 16:9 (Standard), aus dem Bild der Kamera oder 4:3
         { name: "aspect_ratio", selector: { select: { mode: "dropdown", options: [{ value: "16:9", label: L.ar_169 }, { value: "auto", label: L.ar_auto }, { value: "4:3", label: L.ar_43 }] } } },
         { name: "playback_badge", selector: { boolean: {} } },
+        orderField,
         detField,
         ptzField,
         // Voreingestellter Bildausschnitt, z. B. bei Fischaugen-Objektiven
@@ -5843,7 +6864,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           ] }
         ] }
       ];
-      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, thumbnails: true, playback_badge: true, detections: [], ptz_speed: void 0, layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
+      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, thumbnails: true, playback_badge: true, detections: [], ptz_speed: void 0, playback_order: "newest_first", playback_start: "detection", doorbell_fit: "contain", layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
       const lensField = { name: "lens", selector: { select: { mode: "dropdown", options: [{ value: "0", label: L.lens_0 }, { value: "1", label: L.lens_1 }] } } };
       const effLens = (c) => c.lens != null && c.lens !== "" ? +c.lens || 0 : lensOf(c.entity);
       const withLens = (c) => ({ ...c, lens: String(effLens(c)) });
@@ -5893,11 +6914,15 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         form.hass = this._hass;
         form.schema = two ? [camSchema[0], camSchema[1], lensField, ...camSchema.slice(2)] : camSchema;
         const cardBadge = () => this._config.playback_badge !== false;
+        const cardOrder = () => this._config.playback_order || "newest_first";
+        const cardFit = () => this._config.doorbell_fit || "contain";
         const shown = (c) => ({
           ...c,
           grid: c.grid !== false,
           aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || "16:9",
           playback_badge: c.playback_badge !== void 0 ? c.playback_badge !== false : cardBadge(),
+          playback_order: c.playback_order || cardOrder(),
+          doorbell_fit: c.doorbell_fit || cardFit(),
           detections: c.detections || this._config.detections || []
         });
         form.data = shown(two ? withLens(cam) : cam);
@@ -5933,6 +6958,8 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           if (v.grid !== false) delete v.grid;
           if (v.aspect_ratio === "16:9" && !this._config.aspect_ratio) delete v.aspect_ratio;
           if (v.playback_badge === cardBadge()) delete v.playback_badge;
+          if (v.playback_order === cardOrder()) delete v.playback_order;
+          if (v.doorbell_fit === cardFit()) delete v.doorbell_fit;
           const sameDet = (a, b) => (a || []).slice().sort().join() === (b || []).slice().sort().join();
           if (!Array.isArray(v.detections) || !v.detections.length || sameDet(v.detections, this._config.detections)) delete v.detections;
           if (!(+v.zoom > 1)) {
@@ -6157,7 +7184,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         preview: false,
         documentationURL: "https://github.com/niondevelop/reolink-app-card",
         getEntitySuggestion: (hass, entityId) => cardSuggestion(hass, entityId),
-        description: "Live view, controls, settings and SD card playback for Reolink cameras, styled like the Reolink app"
+        description: "Live view, two-way audio, controls, settings and SD card playback for Reolink cameras, styled like the Reolink app. Cameras from other makers work too"
       });
     }
     console.info(`%c REOLINK-APP-CARD %c ${RAC_VERSION}${label ? ` ${label}` : ""} `, "background:#1e8bff;color:#fff", "");

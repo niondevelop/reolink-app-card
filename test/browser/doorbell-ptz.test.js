@@ -111,3 +111,62 @@ test('ptz_speed: Bewegung mit Geschwindigkeit über reolink.ptz_move, pro Kamera
   assert.ok(calls.includes('button.press button.eingang_ptz_left'));
   assert.ok(!calls.some((x) => x.startsWith('reolink.')));
 });
+
+test('doorbell_fit: cover füllt beim Klingeln die Fläche, danach wieder das ganze Bild; pro Kamera', async () => {
+  const fit = (c) => c.run(() => { const k = window.__card, p = k._pics[0]; return { el: p && p.fitMode, cls: k.shadowRoot.getElementById('stage').classList.contains('fitcover') }; });
+  let c = await openCard(browser, server, { config: { ...CFG, doorbell_fit: 'cover' }, hass: { states: STATES } });
+  await c.run(() => window.setState('input_boolean.klingel', 'on'));
+  await wait(500);
+  assert.deepEqual(await fit(c), { el: 'cover', cls: true });
+  await tap(c, 'ring-no');
+  await wait(300);
+  assert.equal((await fit(c)).cls, false);
+  await c.close();
+  // Ohne Option: ganzes Bild; Kamera mit eigener Angabe
+  c = await openCard(browser, server, { config: CFG, hass: { states: STATES } });
+  await c.run(() => window.setState('input_boolean.klingel', 'on'));
+  await wait(500);
+  assert.deepEqual(await fit(c), { el: 'contain', cls: false });
+  await c.close();
+  c = await openCard(browser, server, { config: { ...CFG, cameras: [CFG.cameras[0], { ...CFG.cameras[1], doorbell_fit: 'cover' }] }, hass: { states: STATES } });
+  await c.run(() => window.setState('input_boolean.klingel', 'on'));
+  await wait(500);
+  assert.deepEqual(await fit(c), { el: 'cover', cls: true });
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});
+
+test('Schnellantworten: Liste in der Anrufansicht und in der Knopfleiste, Tipp spielt die Ansage ab', async () => {
+  const st = { ...STATES, 'select.eingang_schnellantwort_abspielen': ['unknown', { options: ['Bitte Paket vor die Tür legen', 'Komme gleich'] }] };
+  const c = await openCard(browser, server, { config: CFG, hass: { states: st } });
+  const ids = () => c.run(() => [...window.__card.shadowRoot.querySelectorAll('#ctrls [data-id]')].map((b) => b.dataset.id));
+  // Garten hat keine Schnellantworten
+  assert.ok(!(await ids()).includes('reply'));
+  await c.run(() => window.setState('input_boolean.klingel', 'on'));
+  await wait(400);
+  const ring = () => c.run(() => { const r = window.__card.shadowRoot; return { btn: r.getElementById('ring-rep').style.display !== 'none', open: r.getElementById('ring-list').classList.contains('open'), opts: [...r.querySelectorAll('#ring-list .qopt')].map((b) => b.textContent.trim()) }; });
+  assert.deepEqual(await ring(), { btn: true, open: false, opts: [] });
+  await tap(c, 'ring-rep');
+  await wait(100);
+  assert.deepEqual(await ring(), { btn: true, open: true, opts: ['Bitte Paket vor die Tür legen', 'Komme gleich'] });
+  await c.run(() => window.__card.shadowRoot.querySelector('#ring-list .qopt[data-k="1"]').click());
+  await wait(200);
+  assert.ok((await c.rec()).calls.includes('select.select_option select.eingang_schnellantwort_abspielen Komme gleich'));
+  assert.equal((await ring()).open, false);
+  assert.match(await c.run(() => window.__card.shadowRoot.getElementById('toast').textContent), /Komme gleich/);
+  // Klingeln läuft weiter (man kann noch annehmen oder ablehnen)
+  assert.equal((await c.info()).ringing, true);
+  await tap(c, 'ring-no');
+  await wait(200);
+  // Knopfleiste der Klingel
+  assert.ok((await ids()).includes('reply'));
+  await c.click('[data-id="reply"]');
+  await wait(100);
+  assert.equal(await c.run(() => window.__card.shadowRoot.getElementById('rmenu').classList.contains('open')), true);
+  await c.run(() => window.__card.shadowRoot.querySelector('#rmenu .qopt[data-k="0"]').click());
+  await wait(200);
+  assert.ok((await c.rec()).calls.includes('select.select_option select.eingang_schnellantwort_abspielen Bitte Paket vor die Tür legen'));
+  assert.equal(await c.run(() => window.__card.shadowRoot.getElementById('rmenu').classList.contains('open')), false);
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});

@@ -44,6 +44,8 @@ export default {
   /* Qualität der gewählten Kamera einstellen. Fehlt ihr die gewünschte Stufe, läuft vorübergehend die nächst
      niedrigere (sonst die erste vorhandene) – die Wahl selbst bleibt gespeichert und gilt wieder, sobald es geht. */
   _ensureQ() {
+    // Während eines Gesprächs über einen anderen Stream (siehe _toggleTalk) nicht zurückwechseln
+    if (this._talkQ) return false;
     const a = this._qAvail();
     if (!a.length) return false;
     const want = this._qWant();
@@ -109,7 +111,7 @@ export default {
       // Mit Ton erst, wenn der Browser es erlaubt (nach dem ersten Antippen), sonst bliebe das Bild schwarz
       const ua = navigator.userActivation;
       el.muted = !(this._sound && (!ua || ua.hasBeenActive));
-      el.fitMode = 'contain';
+      el.fitMode = this._fitNow();
       el.controls = false;
       el.dataset.entity = entity;
       // Gegensprechen vorbereiten: Verbindung gleich mit (stummem) Sprechkanal, damit das Mikrofon später sofort da ist
@@ -176,7 +178,7 @@ export default {
     if (i === this._idx) return;
     const old = this._idx, qBefore = this._quality;
     this._idx = i;
-    this._ptzOpen = false; this._qOpen = false;
+    this._ptzOpen = false; this._qOpen = false; this._rOpen = false;
     this._ensureQ();
     this._loadSnap(i);
     // Aufnahmen und Ereignisse gehören zur gewählten Kamera

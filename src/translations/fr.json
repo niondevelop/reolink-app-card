@@ -169,7 +169,24 @@
     "play_failed_hint": "Enregistrement impossible à charger : la caméra a fermé la connexion. Réessayez plus tard",
     "pip": "Image dans l’image",
     "pip_failed": "Image dans l’image indisponible ici",
-    "tl_all": "Journée entière"
+    "tl_all": "Journée entière",
+    "quick_reply": "Réponse rapide",
+    "reply_playing": "Lecture : {msg}",
+    "reply_played": "Lu : {msg}",
+    "reply_failed": "Non lu : {msg}",
+    "talk_via": "Interphone via « {q} » (seul ce flux le permet)",
+    "talk_check": "Vérifier l’interphone",
+    "check_btn": "Vérifier",
+    "close": "Fermer",
+    "chk_https_ok": "Ouvert en HTTPS",
+    "chk_mic_granted": "Micro autorisé",
+    "chk_mic_prompt": "Micro : le navigateur demandera au premier appel",
+    "chk_mic_denied": "Micro bloqué – autorisez-le dans les réglages du navigateur ou de l’app",
+    "chk_mic_unknown": "Autorisation du micro inconnue – le navigateur demande au premier appel",
+    "chk_mic_app": "App Companion : l’app fournit le micro",
+    "chk_twa": "audio bidirectionnel",
+    "chk_ready": "Prêt – appuyez sur le combiné pour parler",
+    "chk_app": "Le combiné ouvre l’app Reolink pour cette caméra (option « talk_app »)"
   },
   "editor": {
     "mode_entity": "Sélecteur de mode en haut (p. ex. un input_select pour les notifications)",
@@ -262,6 +279,15 @@
     "thumbnails": "Miniatures dans la liste des événements",
     "detections": "Détections (alerte, passage à la caméra, liste des événements ; vide = toutes)",
     "playback_badge": "Afficher l’heure du clip dans l’image (lecture)",
-    "ptz_speed": "Vitesse PTZ 1–64 (vide = valeur par défaut de l’intégration)"
+    "ptz_speed": "Vitesse PTZ 1–64 (vide = valeur par défaut de l’intégration)",
+    "playback_order": "Clip suivant",
+    "order_newest": "Clip plus ancien (le plus récent d’abord)",
+    "order_oldest": "Clip plus récent (ordre chronologique)",
+    "doorbell_fit": "Image pendant la sonnerie",
+    "fit_contain": "Image entière",
+    "fit_cover": "Remplir la surface (bords coupés, comme l’app Reolink)",
+    "playback_start": "Début des clips",
+    "start_detection": "À la détection (comme l’app Reolink)",
+    "start_beginning": "Au début du clip"
   }
 }

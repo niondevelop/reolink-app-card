@@ -134,16 +134,16 @@ test('Editor: Knöpfe ausblenden, anordnen, eigenen Knopf hinzufügen; Standard 
   const c = await openCard(browser, server, { config: { cameras: [{ prefix: 'haustur' }], auto_live: false }, hass: HASS });
   await editor(c, { cameras: [{ prefix: 'haustur' }] });
   let r = await edInfo(c);
-  assert.deepEqual(r.rows.map((x) => x[0]), ['talk', 'siren', 'light', 'rec', 'privacy', 'snap', 'ptz', 'q']);
+  assert.deepEqual(r.rows.map((x) => x[0]), ['talk', 'reply', 'siren', 'light', 'rec', 'privacy', 'snap', 'ptz', 'q']);
   // Sirene ausblenden
   await c.run(() => { const i = window.__ed.shadowRoot.querySelector('#btns .brow[data-b="siren"] input'); i.checked = false; i.dispatchEvent(new Event('change')); });
   r = await edInfo(c);
-  assert.deepEqual(r.cfg.buttons, ['talk', 'light', 'rec', 'privacy', 'snap', 'ptz', 'q']);
+  assert.deepEqual(r.cfg.buttons, ['talk', 'reply', 'light', 'rec', 'privacy', 'snap', 'ptz', 'q']);
   assert.deepEqual(r.rows.at(-1), ['siren', false]);
   // Schnappschuss nach oben
   await c.run(() => window.__ed.shadowRoot.querySelector('#btns .brow[data-b="snap"] [data-a="up"]').click());
   r = await edInfo(c);
-  assert.deepEqual(r.cfg.buttons, ['talk', 'light', 'rec', 'snap', 'privacy', 'ptz', 'q']);
+  assert.deepEqual(r.cfg.buttons, ['talk', 'reply', 'light', 'rec', 'snap', 'privacy', 'ptz', 'q']);
   // Eigener Knopf
   await c.run(() => window.__ed.shadowRoot.querySelector('#btns [data-a="add-btn"]').click());
   r = await edInfo(c);
@@ -164,7 +164,7 @@ test('Editor: eigene Knopfleiste pro Kamera', async () => {
   const r = await edInfo(c);
   assert.deepEqual(r.cfg.cameras[0].buttons, ['talk', 'snap']);
   const camRows = await c.run(() => window.__ed.shadowRoot.querySelectorAll('#cams .cam .btns .brow').length);
-  assert.equal(camRows, 8);
+  assert.equal(camRows, 9);
   await c.close();
 });
 
@@ -415,6 +415,31 @@ test('Editor: ptz_speed für die Karte und pro Kamera; leer wird nicht gespeiche
     return out;
   });
   assert.deepEqual(r, { fields: [true, true], card: 8, cam: 3, cleared: false });
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});
+
+test('Editor: playback_order für die Karte und pro Kamera; Standard und Wert der Karte werden nicht gespeichert', async () => {
+  const c = await openCard(browser, server, { config: { cameras: [{ prefix: 'haustur' }], auto_live: false }, hass: HASS });
+  await editor(c, { cameras: [{ prefix: 'haustur' }] });
+  const r = await c.run(async () => {
+    const ed = window.__ed, out = {};
+    const gen = () => ed.shadowRoot.querySelector('#gen ha-form');
+    const cam = () => ed.shadowRoot.querySelector('#cams ha-form');
+    out.camStart = cam().data.playback_order;
+    gen().dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...gen().data, playback_order: 'oldest_first' } } }));
+    ed.setConfig(window.__edCfg);
+    out.card = window.__edCfg.playback_order;
+    out.camInherit = cam().data.playback_order;
+    cam().dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...cam().data } } }));
+    out.cam1 = window.__edCfg.cameras[0];
+    cam().dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...cam().data, playback_order: 'newest_first' } } }));
+    out.cam2 = window.__edCfg.cameras[0];
+    gen().dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...gen().data, playback_order: 'newest_first' } } }));
+    out.cleared = 'playback_order' in window.__edCfg;
+    return out;
+  });
+  assert.deepEqual(r, { camStart: 'newest_first', card: 'oldest_first', camInherit: 'oldest_first', cam1: { prefix: 'haustur' }, cam2: { prefix: 'haustur', playback_order: 'newest_first' }, cleared: false });
   assert.deepEqual(c.errors, []);
   await c.close();
 });

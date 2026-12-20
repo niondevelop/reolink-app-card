@@ -305,7 +305,7 @@ export default {
   _resumeClip({ start, at }) {
     const f = Array.isArray(this._files) && this._files.find((x) => x.start === start);
     if (!f) { this._stopPlayback(); return; }
-    this._play(f).then(() => {
+    this._play(f, { noSeek: true }).then(() => {
       const v = this._vid();
       if (!v || !(at > 0)) return;
       const seek = () => { v.removeEventListener('loadedmetadata', seek); try { v.currentTime = at; } catch (_) { /* ignorieren */ } };
@@ -468,7 +468,61 @@ export default {
     if (this.$) this.$('stage').classList.remove('hls');
   },
 
-  async _play(file) {
+  /* Option playback_start: den Clip an der ersten Erkennung starten statt am Anfang (wie in der Reolink-App).
+     Den Zeitpunkt liefert der Verlauf der Erkennungssensoren in Home Assistant; die Kamera nimmt meist schon ein
+     paar Sekunden vorher auf, darum 3 s davor beginnen. Ohne Treffer (oder Daueraufnahme) bleibt es beim Anfang.
+     Liefert die Sekunden ab Clipbeginn, 0 = am Anfang. */
+  async _detectionAt(file) {
+    if (this._config.playback_start === 'beginning' || !file || !(file.dur > 0) || !this._hass || !this._hass.callWS) return 0;
+    const day = Array.isArray(this._days) && this._days[this._dayIdx];
+    if (!day || !day.date) return 0;
+    const SENSOR = { doorbell: 'visitor', person: 'det_person', vehicle: 'det_vehicle', animal: 'det_animal', motion: 'det_motion' };
+    const types = file.types.filter((t) => t !== 'other');
+    if (!types.length) return 0;
+    let keys = [...new Set(types.map((t) => SENSOR[t]).filter(Boolean))];
+    const have = (k) => this._st(this._e(k));
+    if (!keys.some(have)) keys = ['det_motion'];
+    const ids = keys.filter(have).map((k) => this._e(k));
+    if (!ids.length) return 0;
+    const d = day.date;
+    const t0 = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, file.start).getTime();
+    let r;
+    try {
+      r = await this._hass.callWS({ type: 'history/history_during_period', start_time: new Date(t0).toISOString(), end_time: new Date(t0 + file.dur * 1000).toISOString(),
+        entity_ids: ids, include_start_time_state: true, significant_changes_only: false, minimal_response: true, no_attributes: true });
+    } catch (_) { return 0; }
+    let first = null;
+    ids.forEach((id) => ((r && r[id]) || []).forEach((h) => {
+      if (!h || h.s !== 'on') return;
+      const ts = Math.max(t0, (h.lu ?? h.lc ?? 0) * 1000);
+      if (first === null || ts < first) first = ts;
+    }));
+    if (first === null) return 0;
+    const at = Math.floor((first - t0) / 1000) - 3;
+    return at >= 2 && at < file.dur - 2 ? at : 0;
+  },
+
+  /* Zur Erkennung springen, sobald der Clip läuft – nicht, wenn inzwischen ein anderer läuft oder schon weiter gespult wurde */
+  async _seekDetection(det, seq) {
+    const at = await det;
+    if (!(at > 0) || seq !== this._playSeq) return;
+    this._detSeek = at;
+    // HLS-Player von Home Assistant: dessen <video> entsteht erst nach dem Laden
+    for (let n = 0; n < 30 && this._hls && !(this._hls.shadowRoot && this._hls.shadowRoot.querySelector('video')); n++) {
+      await new Promise((r) => setTimeout(r, 100));
+      if (seq !== this._playSeq) return;
+    }
+    const v = this._vid();
+    if (!v) return;
+    const go = () => {
+      v.removeEventListener('loadedmetadata', go);
+      if (seq !== this._playSeq || v.currentTime > at) return;
+      try { v.currentTime = at; } catch (_) { /* ignorieren */ }
+    };
+    if (v.readyState >= 1) go(); else v.addEventListener('loadedmetadata', go);
+  },
+
+  async _play(file, opts = {}) {
     // Derselbe Clip lädt gerade: erneutes Antippen nicht als neuen Start werten
     if (this._playing === file && this._dlAbort) return;
     // Jeder Aufruf hat ein eigenes Kennzeichen: ein späterer Aufruf (auch für denselben Clip) oder Beenden macht ihn ungültig
@@ -477,7 +531,10 @@ export default {
     this._stopLive(true);
     this._resetZoom();
     this._playing = file;
+    this._detSeek = 0;
     this._update();
+    // Erkennung gleich parallel im Verlauf suchen, gesprungen wird erst, wenn der Clip läuft
+    const det = opts.noSeek ? null : this._detectionAt(file);
     try {
       const r = await this._hass.callWS({ type: 'media_source/resolve_media', media_content_id: file.node.media_content_id, expires: 3600 });
       if (seq !== this._playSeq) return;
@@ -498,6 +555,7 @@ export default {
         const p = v.play();
         if (p && p.catch) p.catch(() => this._releaseThumbnailHold(hold));
       }
+      if (det) this._seekDetection(det, seq);
     } catch (e) {
       this._releaseThumbnailHold(hold);
       if (seq !== this._playSeq) return; // inzwischen anderer Clip oder beendet (Laden abgebrochen)
@@ -692,10 +750,24 @@ export default {
     e.preventDefault();
   },
 
-  _playNext(auto) {
+  /* Option playback_order (Karte oder pro Kamera): 'oldest_first' spielt als nächsten Clip den neueren, also in
+     zeitlicher Reihenfolge; Standard ist der ältere (die Liste steht mit dem neuesten Clip oben) */
+  _chrono(cam = this._cam) {
+    const v = cam && cam.playback_order !== undefined ? cam.playback_order : this._config.playback_order;
+    return v === 'oldest_first';
+  },
+
+  /* Nächster Clip in Abspielrichtung (null, wenn es keinen gibt) */
+  _nextFile() {
     const files = this._visibleFiles;
     const i = files.findIndex((f) => this._playing && f.node.media_content_id === this._playing.node.media_content_id);
-    if (i >= 0 && i + 1 < files.length) this._play(files[i + 1]);
+    if (i < 0) return null;
+    return files[i + (this._chrono() ? -1 : 1)] || null;
+  },
+
+  _playNext(auto) {
+    const f = this._nextFile();
+    if (f) this._play(f);
     else if (auto) this._stopPlayback();
   },
 

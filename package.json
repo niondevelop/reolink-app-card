@@ -1,8 +1,8 @@
 {
   "name": "reolink-app-card",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "private": true,
-  "description": "Lovelace card for Reolink cameras, on a Reolink Home Hub or connected directly",
+  "description": "Lovelace card styled like the Reolink app: live view, two-way audio, controls and SD card playback for Reolink cameras (Home Hub or direct), plus live view for cameras from other makers",
   "license": "MIT",
   "type": "module",
   "scripts": {
