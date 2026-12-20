@@ -5388,7 +5388,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
 `;
 
   // src/version.js
-  var RAC_VERSION = "0.4.3";
+  var RAC_VERSION = "0.4.4";
 
   // src/card/render.js
   var SIREN_HOLD = 5 * 60 * 1e3;
