@@ -203,6 +203,17 @@ test('Sprache Slowenisch: Karte, Editor und Sprache von Home Assistant', async (
   await d.close();
 });
 
+/* ---------- Polnisch ---------- */
+test('Sprache Polnisch: Karte und Sprache von Home Assistant', async () => {
+  const c = await openCard(browser, server, { config: { cameras: [{ name: 'Garten', prefix: 'garten' }], auto_live: false, show_hub: false, language: 'pl' }, hass: { states: CAM_STATES } });
+  const live = await c.run(() => window.__card.shadowRoot.getElementById('m-live').textContent.trim());
+  assert.equal(live, 'Na żywo');
+  await c.close();
+  const d = await openCard(browser, server, { config: { cameras: [{ name: 'Garten', prefix: 'garten' }] }, hass: { states: CAM_STATES, language: 'pl' } });
+  assert.equal(await d.run(() => window.__card._lang), 'pl');
+  await d.close();
+});
+
 /* ---------- LIVE nur, wenn das Video wirklich läuft ---------- */
 // Video im (nachgebildeten) Player: läuft weiter, solange window.__run[i] gesetzt ist
 const fakeVideos = (c) => c.run(() => {

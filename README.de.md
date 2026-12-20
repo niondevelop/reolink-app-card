@@ -64,7 +64,7 @@ Eine Lovelace-Karte für Home Assistant, die sich wie die offizielle Reolink-App
 - **Akku-Warnung:** Hinweis bei schwachem Akku und bei zu hoher oder zu tiefer Batterietemperatur. Ein Tipp auf den Ladestand im Bild öffnet seinen Verlauf.
 - **Visueller Editor:** Kameras werden automatisch erkannt und lassen sich per Klick hinzufügen.
 - **Kartenvorschläge:** Bei *Zum Dashboard hinzufügen* an einer Reolink-Kamera (oder am Hub) erscheint die Karte unter den Community-Vorschlägen, fertig eingerichtet.
-- **Englisch, Deutsch, Französisch, Kroatisch und Slowenisch,** passend zur Sprache von Home Assistant.
+- **Englisch, Deutsch, Französisch, Kroatisch, Polnisch und Slowenisch,** passend zur Sprache von Home Assistant.
 
 Einträge für Entitäten, die es nicht gibt oder die deaktiviert sind, blendet die Karte automatisch aus.
 
@@ -147,7 +147,7 @@ cameras:
 | `buttons`                 | alle          | Knöpfe des Bedienpanels und ihre Reihenfolge, siehe [Bedienpanel](#bedienpanel). Auch pro Kamera möglich |
 | `hub_prefix`              | automatisch   | Gemeinsamer Teil der Hub-Entity-IDs. Nur nötig, wenn der Hub nicht automatisch gefunden wird |
 | `hub_entities`            | –             | Hub-Entitäten einzeln setzen: `scene`, `storage` |
-| `language`                | `auto`        | `auto`, `en`, `de`, `fr`, `hr` oder `sl` |
+| `language`                | `auto`        | `auto`, `en`, `de`, `fr`, `hr`, `pl` oder `sl` |
 | `layout`                  | `auto`        | Anordnung bei breiter Karte (ab etwa 760 px): `auto` (Seitenleiste rechts), `right`, `left` oder `bottom`. Schmale Karten und Handys zeigen immer alles untereinander |
 | `panel`                   | `events`      | Seitenleiste beim ersten Öffnen: `events` (Ereignisse), `settings` (Einstellungen) oder `none` (zugeklappt). Danach gilt die zuletzt auf dem Gerät gewählte |
 | `playback`                | `true`        | `false` blendet den Reiter „Wiedergabe“ aus. Bei Kameras, für die Home Assistant keine Aufnahmen anbietet, geschieht das automatisch |
