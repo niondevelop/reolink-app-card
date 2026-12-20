@@ -7184,7 +7184,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         preview: false,
         documentationURL: "https://github.com/niondevelop/reolink-app-card",
         getEntitySuggestion: (hass, entityId) => cardSuggestion(hass, entityId),
-        description: "Live view, controls, settings and SD card playback for Reolink cameras, styled like the Reolink app"
+        description: "Live view, two-way audio, controls, settings and SD card playback for Reolink cameras, styled like the Reolink app. Cameras from other makers work too"
       });
     }
     console.info(`%c REOLINK-APP-CARD %c ${RAC_VERSION}${label ? ` ${label}` : ""} `, "background:#1e8bff;color:#fff", "");

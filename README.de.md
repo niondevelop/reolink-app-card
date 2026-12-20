@@ -5,13 +5,13 @@
 [![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/default)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/nion_zh)
 
-Eine Lovelace-Karte für Home Assistant, die sich wie die offizielle Reolink-App anfühlt: Livebild, Steuerung, Einstellungen und Wiedergabe der SD-Karten-Aufnahmen in einer Karte. Gebaut für Reolink-Kameras an einem **Reolink Home Hub** (z. B. die akkubetriebene Argus-Serie) oder **direkt in Home Assistant**, über die offizielle [Reolink-Integration](https://www.home-assistant.io/integrations/reolink/).
+Eine Lovelace-Karte für Home Assistant, die sich wie die offizielle Reolink-App anfühlt: Livebild, Gegensprechen, Steuerung, Einstellungen und Wiedergabe der SD-Karten-Aufnahmen in einer Karte. Gebaut für Reolink-Kameras an einem **Reolink Home Hub** (z. B. die akkubetriebene Argus-Serie) oder **direkt in Home Assistant**, über die offizielle [Reolink-Integration](https://www.home-assistant.io/integrations/reolink/). **Kameras anderer Hersteller** (z. B. Tapo, UniFi, Hikvision, ONVIF) gehen auch: Livebild, Schnappschuss, Zoom, Bild im Bild, Gegensprechen, wenn Home Assistant es für die Kamera kann, eigene Steuerknöpfe und Aufnahmen aus einem Medienordner.
 
 > [!NOTE]
 > ⚠️ Diese Karte ist noch in Arbeit. Es kann unfertige Funktionen oder Fehler geben. Wenn dir ein Problem auffällt, [erstelle bitte ein Issue](https://github.com/niondevelop/reolink-app-card/issues) auf GitHub. 🐛
 
 > [!IMPORTANT]
-> **Reolink-Integration nötig.** Die Karte funktioniert mit Kameras, die über die offizielle Reolink-Integration in Home Assistant eingebunden sind: über einen **Reolink Home Hub** (oder Home Hub Pro) oder **direkt**, ohne Hub. Kameras, die nur von einem anderen Home Assistant übernommen werden, zeigen das Livebild, aber keine Aufnahmen (siehe [Bekannte Einschränkungen](#bekannte-einschränkungen)).
+> **Alle Funktionen mit der Reolink-Integration.** Einstellungen, Sirene, Licht, Erkennungen, Schnellantworten und die Wiedergabe der SD-Karte brauchen Kameras, die über die offizielle Reolink-Integration in Home Assistant eingebunden sind: über einen **Reolink Home Hub** (oder Home Hub Pro) oder **direkt**, ohne Hub. Jede andere `camera.*`-Entität lässt sich mit `entity:` hinzufügen und bekommt das Livebild und die allgemeinen Funktionen; Reolink-Funktionen sind dann ausgeblendet. Kameras, die nur von einem anderen Home Assistant übernommen werden, zeigen das Livebild, aber keine Aufnahmen (siehe [Bekannte Einschränkungen](#bekannte-einschränkungen)).
 
 <p>
   <img src="https://raw.githubusercontent.com/niondevelop/reolink-app-card/main/images/live.png" width="260" alt="Live-Ansicht">

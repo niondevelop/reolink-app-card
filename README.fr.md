@@ -5,13 +5,13 @@
 [![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/default)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/nion_zh)
 
-Une carte Lovelace pour Home Assistant qui ressemble à l’app officielle Reolink : direct, commandes, réglages et lecture des enregistrements de la carte SD dans une seule carte. Conçue pour les caméras Reolink reliées à un **Reolink Home Hub** (p. ex. la série Argus sur batterie) ou **directement à Home Assistant**, via l’[intégration Reolink](https://www.home-assistant.io/integrations/reolink/) officielle.
+Une carte Lovelace pour Home Assistant qui ressemble à l’app officielle Reolink : direct, interphone, commandes, réglages et lecture des enregistrements de la carte SD dans une seule carte. Conçue pour les caméras Reolink reliées à un **Reolink Home Hub** (p. ex. la série Argus sur batterie) ou **directement à Home Assistant**, via l’[intégration Reolink](https://www.home-assistant.io/integrations/reolink/) officielle. Les **caméras d’autres marques** (p. ex. Tapo, UniFi, Hikvision, ONVIF) fonctionnent aussi : direct, capture, zoom, image dans l’image, interphone si Home Assistant le prend en charge pour la caméra, vos propres boutons et enregistrements depuis un dossier média.
 
 > [!NOTE]
 > ⚠️ Cette carte est encore en cours de développement. Certaines fonctions peuvent être inachevées ou présenter des bugs. Si vous rencontrez un problème, merci d’[ouvrir une issue](https://github.com/niondevelop/reolink-app-card/issues) sur GitHub. 🐛
 
 > [!IMPORTANT]
-> **Intégration Reolink nécessaire.** La carte fonctionne avec les caméras ajoutées à Home Assistant via l’intégration Reolink officielle : par un **Reolink Home Hub** (ou Home Hub Pro) ou **directement**, sans hub. Les caméras reprises d’une autre instance de Home Assistant affichent le direct, mais pas les enregistrements (voir les [limitations connues](README.md#known-limitations), en anglais).
+> **Toutes les fonctions avec l’intégration Reolink.** Réglages, sirène, projecteur, détections, réponses rapides et lecture de la carte SD nécessitent des caméras ajoutées à Home Assistant via l’intégration Reolink officielle : par un **Reolink Home Hub** (ou Home Hub Pro) ou **directement**, sans hub. Toute autre entité `camera.*` peut être ajoutée avec `entity:` et obtient le direct et les fonctions générales ; les fonctions propres à Reolink sont masquées. Les caméras reprises d’une autre instance de Home Assistant affichent le direct, mais pas les enregistrements (voir les [limitations connues](README.md#known-limitations), en anglais).
 
 <p>
   <img src="https://raw.githubusercontent.com/niondevelop/reolink-app-card/main/images/live.png" width="260" alt="Direct">

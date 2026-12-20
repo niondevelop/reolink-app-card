@@ -14,7 +14,7 @@ function register(label) {
   if (!window.customCards.some((c) => c.type === 'reolink-app-card')) {
     window.customCards.push({ type: 'reolink-app-card', name: 'Reolink App Card', preview: false, documentationURL: 'https://github.com/niondevelop/reolink-app-card',
       getEntitySuggestion: (hass, entityId) => cardSuggestion(hass, entityId),
-      description: 'Live view, controls, settings and SD card playback for Reolink cameras, styled like the Reolink app' });
+      description: 'Live view, two-way audio, controls, settings and SD card playback for Reolink cameras, styled like the Reolink app. Cameras from other makers work too' });
   }
   console.info(`%c REOLINK-APP-CARD %c ${RAC_VERSION}${label ? ` ${label}` : ''} `, 'background:#1e8bff;color:#fff', '');
 }
