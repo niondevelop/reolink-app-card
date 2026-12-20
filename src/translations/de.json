@@ -169,7 +169,11 @@
     "play_failed_hint": "Aufnahme lässt sich nicht laden: Die Kamera hat die Verbindung beendet. Bitte später nochmals versuchen",
     "pip": "Bild im Bild",
     "pip_failed": "Bild im Bild geht hier nicht",
-    "tl_all": "Ganzer Tag"
+    "tl_all": "Ganzer Tag",
+    "quick_reply": "Schnellantwort",
+    "reply_playing": "Wird abgespielt: {msg}",
+    "reply_played": "Abgespielt: {msg}",
+    "reply_failed": "Nicht abgespielt: {msg}"
   },
   "editor": {
     "mode_entity": "Modus-Auswahl oben (z. B. input_select für Benachrichtigungen)",

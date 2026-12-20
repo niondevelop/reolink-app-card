@@ -54,7 +54,7 @@ export default {
     this._qCams = {};
     try { const m = JSON.parse(localStorage.getItem(Q_CAM_STORE) || '{}'); if (m && typeof m === 'object') this._qCams = m; } catch (_) { /* privater Modus o. ä. */ }
     this._qStart = this._quality;
-    this._qOpen = false;
+    this._qOpen = false; this._rOpen = false;
     // Auflösung der Wiedergabe: zuletzt gewählte, sonst niedrig (schneller, akkuschonend)
     let playQ = null;
     try { playQ = localStorage.getItem(PLAY_Q_STORE); } catch (_) { /* privater Modus o. ä. */ }
@@ -482,7 +482,7 @@ export default {
     // Die gewählte Kamera ist nicht im Raster: die erste aus dem Raster wählen
     if (on && !this._inGrid(this._idx)) this._idx = this._cams.findIndex((_, i) => this._inGrid(i));
     this._grid = on;
-    this._qOpen = false;
+    this._qOpen = false; this._rOpen = false;
     this._resetZoom();
     if (on && this._mode !== 'live') this._mode = 'live';
     if (on) this._cams.forEach((_, i) => { if (this._inGrid(i)) this._loadSnap(i); });
@@ -505,7 +505,7 @@ export default {
     this._stopLive(true);
     this._stopPlayback(true);
     this._expired = false;
-    this._qOpen = false;
+    this._qOpen = false; this._rOpen = false;
     this._resetZoom();
     this._ensureQ();
     this._days = null; this._files = null; this._dayIdx = 0;

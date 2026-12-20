@@ -169,7 +169,11 @@
     "play_failed_hint": "Posnetka ni mogoče naložiti: kamera je prekinila povezavo. Poskusite znova pozneje",
     "pip": "Slika v sliki",
     "pip_failed": "Slika v sliki tukaj ni na voljo",
-    "tl_all": "Ves dan"
+    "tl_all": "Ves dan",
+    "quick_reply": "Hitri odgovor",
+    "reply_playing": "Predvajanje: {msg}",
+    "reply_played": "Predvajano: {msg}",
+    "reply_failed": "Ni predvajano: {msg}"
   },
   "editor": {
     "mode_entity": "Izbirnik načina na vrhu (npr. input_select za obvestila)",

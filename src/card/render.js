@@ -39,8 +39,10 @@ export default {
           <div class="privov" id="privov" role="status"><ha-icon icon="mdi:eye-off"></ha-icon><span id="priv-t"></span><button id="priv-off"></button></div>
           <div class="ring" id="ring">
             <div class="rhead"><span class="rbell"><ha-icon icon="mdi:doorbell-video"></ha-icon></span><b id="ring-t"></b><span id="ring-n"></span></div>
+            <div class="rlist qmenu" id="ring-list" role="menu"></div>
             <div class="rbtns">
               <button class="rb no" id="ring-no"><span><ha-icon icon="mdi:phone-hangup"></ha-icon></span><small id="ring-no-l"></small></button>
+              <button class="rb rep" id="ring-rep"><span><ha-icon icon="mdi:message-reply-text"></ha-icon></span><small id="ring-rep-l"></small></button>
               <button class="rb yes" id="ring-yes"><span><ha-icon icon="mdi:phone"></ha-icon></span><small id="ring-yes-l"></small></button>
             </div>
           </div>
@@ -67,7 +69,7 @@ export default {
           <button class="pclose" id="pclose"><ha-icon></ha-icon></button>
         </div>
         <div id="pane-live">
-          <div class="barwrap"><div class="bar" id="ctrls"></div><div class="qmenu" id="qmenu"></div></div>
+          <div class="barwrap"><div class="bar" id="ctrls"></div><div class="qmenu" id="qmenu"></div><div class="qmenu" id="rmenu" role="menu"></div></div>
           <button class="backlive" id="backlive"><ha-icon icon="mdi:cctv"></ha-icon><span id="backlive-l"></span></button>
           <div class="ptz" id="ptz"></div>
           <button class="more" id="more"><ha-icon icon="mdi:tune-variant"></ha-icon><span id="more-l"></span><ha-icon id="chev" icon="mdi:chevron-down"></ha-icon></button>
@@ -130,6 +132,7 @@ export default {
     // Meldungen des Kamera-Streams von Home Assistant (WebRTC-Player in der picture-entity-Karte)
     $('ring-yes').onclick = () => this._endRing(true);
     $('ring-no').onclick = () => this._endRing(false);
+    $('ring-rep').onclick = () => { this._ringReply = !this._ringReply; this._update(); };
     $('pic').addEventListener('microphone-changed', (e) => {
       // Meldungen beim Vorbereiten des Sprechkanals (Option talk_prepare) sind kein Gegensprechen
       const src = e.composedPath ? e.composedPath()[0] : null;
@@ -233,9 +236,12 @@ export default {
       snap: () => ({ icon: 'mdi:camera-outline', label: this._t('snapshot'), run: () => this._snapshot() }),
       ptz: () => this._hasPtz() && { icon: 'mdi:arrow-all', label: this._t('ptz'), on: this._ptzOpen,
         run: () => { this._ptzOpen = !this._ptzOpen; this._qOpen = false; this._update(); } },
+      // Schnellantwort: gespeicherte Ansagen der Klingel abspielen
+      reply: () => this._replyOpts().length > 0 && { icon: 'mdi:message-reply-text', label: this._t('quick_reply'), on: !!this._rOpen,
+        run: () => { this._rOpen = !this._rOpen; this._qOpen = false; this._ptzOpen = false; this._update(); } },
       q: () => this._qAvail().length && { icon: Q[this._quality].icon,
         label: `${this._t('quality')}: ${this._t(Q[this._quality].key)}`, on: this._qOpen,
-        run: () => { this._qOpen = !this._qOpen; this._ptzOpen = false; this._update(); } },
+        run: () => { this._qOpen = !this._qOpen; this._ptzOpen = false; this._rOpen = false; this._update(); } },
     };
     const items = [];
     this._btnList().list.forEach((b, i) => {
@@ -377,7 +383,16 @@ export default {
       $('ring-n').textContent = this._cams[this._ring.idx].name;
       $('ring-yes-l').textContent = this._t('answer');
       $('ring-no-l').textContent = this._t('decline');
-    }
+      const rcam = this._cams[this._ring.idx], canReply = !!this._replyEnt(rcam) && this._replyOpts(rcam).length > 0;
+      $('ring-rep').style.display = canReply ? '' : 'none';
+      $('ring-rep-l').textContent = this._t('quick_reply');
+      $('ring').classList.toggle('three', canReply);
+      const rl = $('ring-list');
+      rl.classList.toggle('open', canReply && !!this._ringReply);
+      $('ring-rep').classList.toggle('sel', canReply && !!this._ringReply);
+      $('ring').classList.toggle('replying', canReply && !!this._ringReply);
+      if (canReply && this._ringReply) this._replyList(rl, rcam);
+    } else this._ringReply = false;
     this._updatePtz();
     const talking = this._mic !== 'off' && !this._grid && !playing;
     $('stage').classList.toggle('talking', talking);
@@ -671,6 +686,12 @@ export default {
       b.classList.toggle('speaking', !!x.speaking);
       b.classList.toggle('connecting', !!x.connecting);
     });
+
+    // Schnellantworten
+    const rm = $('rmenu');
+    if (this._rOpen && !this._replyOpts().length) this._rOpen = false;
+    rm.classList.toggle('open', !!this._rOpen);
+    if (this._rOpen) this._replyList(rm, this._cam);
 
     // Qualitätsmenü
     const qm = $('qmenu');

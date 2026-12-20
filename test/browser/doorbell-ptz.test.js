@@ -135,3 +135,38 @@ test('doorbell_fit: cover füllt beim Klingeln die Fläche, danach wieder das ga
   assert.deepEqual(c.errors, []);
   await c.close();
 });
+
+test('Schnellantworten: Liste in der Anrufansicht und in der Knopfleiste, Tipp spielt die Ansage ab', async () => {
+  const st = { ...STATES, 'select.eingang_schnellantwort_abspielen': ['unknown', { options: ['Bitte Paket vor die Tür legen', 'Komme gleich'] }] };
+  const c = await openCard(browser, server, { config: CFG, hass: { states: st } });
+  const ids = () => c.run(() => [...window.__card.shadowRoot.querySelectorAll('#ctrls [data-id]')].map((b) => b.dataset.id));
+  // Garten hat keine Schnellantworten
+  assert.ok(!(await ids()).includes('reply'));
+  await c.run(() => window.setState('input_boolean.klingel', 'on'));
+  await wait(400);
+  const ring = () => c.run(() => { const r = window.__card.shadowRoot; return { btn: r.getElementById('ring-rep').style.display !== 'none', open: r.getElementById('ring-list').classList.contains('open'), opts: [...r.querySelectorAll('#ring-list .qopt')].map((b) => b.textContent.trim()) }; });
+  assert.deepEqual(await ring(), { btn: true, open: false, opts: [] });
+  await tap(c, 'ring-rep');
+  await wait(100);
+  assert.deepEqual(await ring(), { btn: true, open: true, opts: ['Bitte Paket vor die Tür legen', 'Komme gleich'] });
+  await c.run(() => window.__card.shadowRoot.querySelector('#ring-list .qopt[data-k="1"]').click());
+  await wait(200);
+  assert.ok((await c.rec()).calls.includes('select.select_option select.eingang_schnellantwort_abspielen Komme gleich'));
+  assert.equal((await ring()).open, false);
+  assert.match(await c.run(() => window.__card.shadowRoot.getElementById('toast').textContent), /Komme gleich/);
+  // Klingeln läuft weiter (man kann noch annehmen oder ablehnen)
+  assert.equal((await c.info()).ringing, true);
+  await tap(c, 'ring-no');
+  await wait(200);
+  // Knopfleiste der Klingel
+  assert.ok((await ids()).includes('reply'));
+  await c.click('[data-id="reply"]');
+  await wait(100);
+  assert.equal(await c.run(() => window.__card.shadowRoot.getElementById('rmenu').classList.contains('open')), true);
+  await c.run(() => window.__card.shadowRoot.querySelector('#rmenu .qopt[data-k="0"]').click());
+  await wait(200);
+  assert.ok((await c.rec()).calls.includes('select.select_option select.eingang_schnellantwort_abspielen Bitte Paket vor die Tür legen'));
+  assert.equal(await c.run(() => window.__card.shadowRoot.getElementById('rmenu').classList.contains('open')), false);
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});

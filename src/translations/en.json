@@ -169,7 +169,11 @@
     "play_failed_hint": "Recording can’t be loaded: the camera closed the connection. Please try again later",
     "pip": "Picture in picture",
     "pip_failed": "Picture in picture is not available here",
-    "tl_all": "Whole day"
+    "tl_all": "Whole day",
+    "quick_reply": "Quick reply",
+    "reply_playing": "Playing: {msg}",
+    "reply_played": "Played: {msg}",
+    "reply_failed": "Didn't play: {msg}"
   },
   "editor": {
     "mode_entity": "Mode selector on top (e.g. an input_select for notifications)",

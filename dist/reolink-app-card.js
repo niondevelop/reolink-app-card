@@ -63,6 +63,8 @@
     ptz_zoom_in: ["button", "ptz_hineinzoomen", "ptz_zoom_in"],
     ptz_zoom_out: ["button", "ptz_herauszoomen", "ptz_zoom_out"],
     ptz_preset: ["select", "ptz_voreinstellung", "ptz_preset"],
+    // Schnellantwort der Klingel abspielen (gespeicherte Ansagen aus der Reolink-App)
+    quick_reply: ["select", "schnellantwort_abspielen", "play_quick_reply_message"],
     // Zoomstufe als Zahl (z. B. TrackMix: Tele-Objektiv ohne Zoom-Tasten)
     zoom_num: ["number", "zoom", "optischer_zoom"]
   };
@@ -125,7 +127,8 @@
     ptz_zoom_in: "ptz_zoom_in",
     ptz_zoom_out: "ptz_zoom_out",
     ptz_preset: "ptz_preset",
-    zoom_num: "zoom"
+    zoom_num: "zoom",
+    quick_reply: "play_quick_reply_message"
   };
   var DC = { battery: "battery", det_motion: "motion", restart: "restart" };
   var HUB_ENT = {
@@ -418,7 +421,11 @@
       play_failed_hint: "Aufnahme lässt sich nicht laden: Die Kamera hat die Verbindung beendet. Bitte später nochmals versuchen",
       pip: "Bild im Bild",
       pip_failed: "Bild im Bild geht hier nicht",
-      tl_all: "Ganzer Tag"
+      tl_all: "Ganzer Tag",
+      quick_reply: "Schnellantwort",
+      reply_playing: "Wird abgespielt: {msg}",
+      reply_played: "Abgespielt: {msg}",
+      reply_failed: "Nicht abgespielt: {msg}"
     },
     editor: {
       mode_entity: "Modus-Auswahl oben (z. B. input_select für Benachrichtigungen)",
@@ -693,7 +700,11 @@
       play_failed_hint: "Recording can’t be loaded: the camera closed the connection. Please try again later",
       pip: "Picture in picture",
       pip_failed: "Picture in picture is not available here",
-      tl_all: "Whole day"
+      tl_all: "Whole day",
+      quick_reply: "Quick reply",
+      reply_playing: "Playing: {msg}",
+      reply_played: "Played: {msg}",
+      reply_failed: "Didn't play: {msg}"
     },
     editor: {
       mode_entity: "Mode selector on top (e.g. an input_select for notifications)",
@@ -968,7 +979,11 @@
       play_failed_hint: "Enregistrement impossible à charger : la caméra a fermé la connexion. Réessayez plus tard",
       pip: "Image dans l’image",
       pip_failed: "Image dans l’image indisponible ici",
-      tl_all: "Journée entière"
+      tl_all: "Journée entière",
+      quick_reply: "Réponse rapide",
+      reply_playing: "Lecture : {msg}",
+      reply_played: "Lu : {msg}",
+      reply_failed: "Non lu : {msg}"
     },
     editor: {
       mode_entity: "Sélecteur de mode en haut (p. ex. un input_select pour les notifications)",
@@ -1243,7 +1258,11 @@
       play_failed_hint: "Snimka se ne može učitati: kamera je prekinula vezu. Pokušaj ponovno kasnije",
       pip: "Slika u slici",
       pip_failed: "Slika u slici ovdje nije dostupna",
-      tl_all: "Cijeli dan"
+      tl_all: "Cijeli dan",
+      quick_reply: "Brzi odgovor",
+      reply_playing: "Reproducira se: {msg}",
+      reply_played: "Reproducirano: {msg}",
+      reply_failed: "Nije reproducirano: {msg}"
     },
     editor: {
       mode_entity: "Odabir načina na vrhu (npr. input_select za obavijesti)",
@@ -1518,7 +1537,11 @@
       play_failed_hint: "Nie można załadować nagrania: kamera zamknęła połączenie. Spróbuj ponownie później",
       pip: "Obraz w obrazie",
       pip_failed: "Funkcja obraz w obrazie nie jest tutaj dostępna",
-      tl_all: "Cały dzień"
+      tl_all: "Cały dzień",
+      quick_reply: "Szybka odpowiedź",
+      reply_playing: "Odtwarzanie: {msg}",
+      reply_played: "Odtworzono: {msg}",
+      reply_failed: "Nie odtworzono: {msg}"
     },
     editor: {
       mode_entity: "Selektor trybu na górze (np. input_select dla powiadomień)",
@@ -1793,7 +1816,11 @@
       play_failed_hint: "Posnetka ni mogoče naložiti: kamera je prekinila povezavo. Poskusite znova pozneje",
       pip: "Slika v sliki",
       pip_failed: "Slika v sliki tukaj ni na voljo",
-      tl_all: "Ves dan"
+      tl_all: "Ves dan",
+      quick_reply: "Hitri odgovor",
+      reply_playing: "Predvajanje: {msg}",
+      reply_played: "Predvajano: {msg}",
+      reply_failed: "Ni predvajano: {msg}"
     },
     editor: {
       mode_entity: "Izbirnik načina na vrhu (npr. input_select za obvestila)",
@@ -1941,8 +1968,8 @@
   var EVT_ORDER = ["doorbell", "person", "vehicle", "animal", "package", "face", "smart", "crying", "motion", "other"];
   var DET = ["person", "vehicle", "animal", "motion"];
   var SPEEDS = [1, 1.5, 2, 4, 0.5];
-  var BTN_DEFAULT = ["talk", "siren", "light", "rec", "privacy", "snap", "ptz", "q"];
-  var BTN_LABEL = { talk: "talk", siren: "siren", light: "spotlight", rec: "manual_record", privacy: "privacy", snap: "snapshot", ptz: "ptz", q: "quality" };
+  var BTN_DEFAULT = ["talk", "reply", "siren", "light", "rec", "privacy", "snap", "ptz", "q"];
+  var BTN_LABEL = { talk: "talk", reply: "quick_reply", siren: "siren", light: "spotlight", rec: "manual_record", privacy: "privacy", snap: "snapshot", ptz: "ptz", q: "quality" };
   var DOMAIN_ICON = {
     light: "mdi:lightbulb",
     switch: "mdi:toggle-switch-variant",
@@ -2522,6 +2549,7 @@
       }
       this._qStart = this._quality;
       this._qOpen = false;
+      this._rOpen = false;
       let playQ = null;
       try {
         playQ = localStorage.getItem(PLAY_Q_STORE);
@@ -2988,6 +3016,7 @@
       if (on && !this._inGrid(this._idx)) this._idx = this._cams.findIndex((_, i) => this._inGrid(i));
       this._grid = on;
       this._qOpen = false;
+      this._rOpen = false;
       this._resetZoom();
       if (on && this._mode !== "live") this._mode = "live";
       if (on) this._cams.forEach((_, i) => {
@@ -3011,6 +3040,7 @@
       this._stopPlayback(true);
       this._expired = false;
       this._qOpen = false;
+      this._rOpen = false;
       this._resetZoom();
       this._ensureQ();
       this._days = null;
@@ -3198,6 +3228,45 @@
         if (this._mic === "off") this._toggleTalk();
       } else if (r.startedLive && this._live && this._mic === "off") this._stopLive();
       if (this._built) this._update();
+    },
+    /* ---------- Schnellantworten ----------
+       Reolink-Klingeln speichern fertige Ansagen (in der Reolink-App wählbar und aufnehmbar). Die Integration stellt sie als
+       Auswahl „Schnellantwort abspielen“ bereit: eine Option wählen spielt die Ansage über den Lautsprecher der Klingel. */
+    _replyEnt(cam = this._cam) {
+      const id = this._e("quick_reply", cam);
+      return this._st(id) ? id : null;
+    },
+    _replyOpts(cam = this._cam) {
+      const s = this._st(this._replyEnt(cam));
+      return s && Array.isArray(s.attributes.options) ? s.attributes.options.filter((o) => o && o !== "off") : [];
+    },
+    async _playReply(opt, cam = this._cam) {
+      const id = this._replyEnt(cam);
+      if (!id) return;
+      this._rOpen = false;
+      this._ringReply = false;
+      this._toast({ text: this._t("reply_playing", { msg: opt }), color: "#636366", icon: "mdi:message-reply-text", wrap: true });
+      this._update();
+      try {
+        await this._hass.callService("select", "select_option", { entity_id: id, option: opt });
+        this._toast({ text: this._t("reply_played", { msg: opt }), color: "#34c759", icon: "mdi:check-circle", wrap: true });
+      } catch (_) {
+        this._toast({ text: this._t("reply_failed", { msg: opt }), color: "#ff3b30", icon: "mdi:alert-circle-outline", wrap: true });
+      }
+    },
+    /* Liste der Ansagen (Knopfleiste und Anrufansicht) */
+    _replyList(el, cam) {
+      const opts = this._replyOpts(cam);
+      const sig = `${this._replyEnt(cam)}|${opts.join("|")}`;
+      if (el.dataset.sig === sig) return;
+      el.dataset.sig = sig;
+      el.innerHTML = opts.map((o, k) => `<button class="qopt" data-k="${k}" role="menuitem"><ha-icon icon="mdi:message-reply-text"></ha-icon><span>${esc(o)}</span></button>`).join("");
+      el.querySelectorAll(".qopt").forEach((b) => {
+        b.onclick = (e) => {
+          e.stopPropagation();
+          this._playReply(opts[+b.dataset.k], cam);
+        };
+      });
     },
     /* Kurzer Ding-Dong über den Lautsprecher des Geräts (Browser erlauben Ton erst nach einer Interaktion) */
     _ringTone() {
@@ -3515,6 +3584,7 @@
       this._idx = i;
       this._ptzOpen = false;
       this._qOpen = false;
+      this._rOpen = false;
       this._ensureQ();
       this._loadSnap(i);
       this._days = null;
@@ -5298,6 +5368,14 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .talk.pttmode:not(.speaking) .tpill { background: rgba(0,0,0,.6); }
 .qmenu { position: absolute; right: 14px; bottom: calc(100% - 4px); min-width: 190px; padding: 6px; border-radius: 14px; background: #1f1f21; color: #f2f2f2; box-shadow: 0 8px 24px rgba(0,0,0,.4); z-index: 5; display: none; }
 .qmenu.open { display: block; }
+/* Schnellantworten in der Anrufansicht: Liste über den Knöpfen, drei Knöpfe enger */
+.ring .rlist { position: static; flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 0 10px; width: min(92%, 360px); min-width: 0; box-sizing: border-box; }
+.ring.replying .rhead { display: none; }
+.ring .rlist .qopt { padding: 8px 10px; }
+.ring.three .rbtns { gap: 32px; }
+.rb.rep > span { background: rgba(255,255,255,.22); }
+.rb.rep.sel > span { background: #fff; color: #1f1f21; }
+.stage.ringing .toast { z-index: 7; }
 .qopt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border-radius: 10px; font-size: 14px; text-align: left; }
 .qopt ha-icon { --mdc-icon-size: 20px; }
 .qopt.sel { color: var(--ra); }
@@ -5457,8 +5535,10 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           <div class="privov" id="privov" role="status"><ha-icon icon="mdi:eye-off"></ha-icon><span id="priv-t"></span><button id="priv-off"></button></div>
           <div class="ring" id="ring">
             <div class="rhead"><span class="rbell"><ha-icon icon="mdi:doorbell-video"></ha-icon></span><b id="ring-t"></b><span id="ring-n"></span></div>
+            <div class="rlist qmenu" id="ring-list" role="menu"></div>
             <div class="rbtns">
               <button class="rb no" id="ring-no"><span><ha-icon icon="mdi:phone-hangup"></ha-icon></span><small id="ring-no-l"></small></button>
+              <button class="rb rep" id="ring-rep"><span><ha-icon icon="mdi:message-reply-text"></ha-icon></span><small id="ring-rep-l"></small></button>
               <button class="rb yes" id="ring-yes"><span><ha-icon icon="mdi:phone"></ha-icon></span><small id="ring-yes-l"></small></button>
             </div>
           </div>
@@ -5485,7 +5565,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           <button class="pclose" id="pclose"><ha-icon></ha-icon></button>
         </div>
         <div id="pane-live">
-          <div class="barwrap"><div class="bar" id="ctrls"></div><div class="qmenu" id="qmenu"></div></div>
+          <div class="barwrap"><div class="bar" id="ctrls"></div><div class="qmenu" id="qmenu"></div><div class="qmenu" id="rmenu" role="menu"></div></div>
           <button class="backlive" id="backlive"><ha-icon icon="mdi:cctv"></ha-icon><span id="backlive-l"></span></button>
           <div class="ptz" id="ptz"></div>
           <button class="more" id="more"><ha-icon icon="mdi:tune-variant"></ha-icon><span id="more-l"></span><ha-icon id="chev" icon="mdi:chevron-down"></ha-icon></button>
@@ -5571,6 +5651,10 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       });
       $("ring-yes").onclick = () => this._endRing(true);
       $("ring-no").onclick = () => this._endRing(false);
+      $("ring-rep").onclick = () => {
+        this._ringReply = !this._ringReply;
+        this._update();
+      };
       $("pic").addEventListener("microphone-changed", (e) => {
         const src = e.composedPath ? e.composedPath()[0] : null;
         if (src && src.__racPrepping) return;
@@ -5724,6 +5808,18 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             this._update();
           }
         },
+        // Schnellantwort: gespeicherte Ansagen der Klingel abspielen
+        reply: () => this._replyOpts().length > 0 && {
+          icon: "mdi:message-reply-text",
+          label: this._t("quick_reply"),
+          on: !!this._rOpen,
+          run: () => {
+            this._rOpen = !this._rOpen;
+            this._qOpen = false;
+            this._ptzOpen = false;
+            this._update();
+          }
+        },
         q: () => this._qAvail().length && {
           icon: Q[this._quality].icon,
           label: `${this._t("quality")}: ${this._t(Q[this._quality].key)}`,
@@ -5731,6 +5827,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           run: () => {
             this._qOpen = !this._qOpen;
             this._ptzOpen = false;
+            this._rOpen = false;
             this._update();
           }
         }
@@ -5898,7 +5995,16 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         $("ring-n").textContent = this._cams[this._ring.idx].name;
         $("ring-yes-l").textContent = this._t("answer");
         $("ring-no-l").textContent = this._t("decline");
-      }
+        const rcam = this._cams[this._ring.idx], canReply = !!this._replyEnt(rcam) && this._replyOpts(rcam).length > 0;
+        $("ring-rep").style.display = canReply ? "" : "none";
+        $("ring-rep-l").textContent = this._t("quick_reply");
+        $("ring").classList.toggle("three", canReply);
+        const rl = $("ring-list");
+        rl.classList.toggle("open", canReply && !!this._ringReply);
+        $("ring-rep").classList.toggle("sel", canReply && !!this._ringReply);
+        $("ring").classList.toggle("replying", canReply && !!this._ringReply);
+        if (canReply && this._ringReply) this._replyList(rl, rcam);
+      } else this._ringReply = false;
       this._updatePtz();
       const talking = this._mic !== "off" && !this._grid && !playing;
       $("stage").classList.toggle("talking", talking);
@@ -6175,6 +6281,10 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         b.classList.toggle("speaking", !!x.speaking);
         b.classList.toggle("connecting", !!x.connecting);
       });
+      const rm = $("rmenu");
+      if (this._rOpen && !this._replyOpts().length) this._rOpen = false;
+      rm.classList.toggle("open", !!this._rOpen);
+      if (this._rOpen) this._replyList(rm, this._cam);
       const qm = $("qmenu");
       qm.classList.toggle("open", this._qOpen);
       if (this._qOpen) {

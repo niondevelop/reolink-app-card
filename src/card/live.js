@@ -176,7 +176,7 @@ export default {
     if (i === this._idx) return;
     const old = this._idx, qBefore = this._quality;
     this._idx = i;
-    this._ptzOpen = false; this._qOpen = false;
+    this._ptzOpen = false; this._qOpen = false; this._rOpen = false;
     this._ensureQ();
     this._loadSnap(i);
     // Aufnahmen und Ereignisse gehören zur gewählten Kamera

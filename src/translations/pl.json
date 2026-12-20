@@ -169,7 +169,11 @@
     "play_failed_hint": "Nie można załadować nagrania: kamera zamknęła połączenie. Spróbuj ponownie później",
     "pip": "Obraz w obrazie",
     "pip_failed": "Funkcja obraz w obrazie nie jest tutaj dostępna",
-    "tl_all": "Cały dzień"
+    "tl_all": "Cały dzień",
+    "quick_reply": "Szybka odpowiedź",
+    "reply_playing": "Odtwarzanie: {msg}",
+    "reply_played": "Odtworzono: {msg}",
+    "reply_failed": "Nie odtworzono: {msg}"
   },
   "editor": {
     "mode_entity": "Selektor trybu na górze (np. input_select dla powiadomień)",

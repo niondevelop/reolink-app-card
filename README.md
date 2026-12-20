@@ -47,7 +47,7 @@ A Lovelace card for Home Assistant that feels like the official Reolink app: liv
 - **Battery-friendly preview:** while paused, the card shows the last image as a still instead of polling the battery camera all the time.
 - **Sound:** the speaker button on the video turns the camera's sound on and off. With `audio: auto` the sound is on as soon as the live view runs.
 - **Two-way audio:** talk through the camera right from the card, with a handset button and a call screen like in the Reolink app (Home Assistant Labs feature, see notes).
-- **Doorbell:** for a Reolink doorbell or any camera you use as one: when the bell is pressed, a call screen with Decline and Answer appears. Answer starts two-way audio.
+- **Doorbell:** for a Reolink doorbell or any camera you use as one: when the bell is pressed, a call screen with Decline and Answer appears. Answer starts two-way audio. **Quick reply** plays one of the doorbell's stored messages (the ones from the Reolink app) through its speaker without answering; the same list is a button in the control panel.
 - **Pan & tilt (PTZ):** direction pad, zoom and saved positions for cameras that can move. On a TrackMix without zoom buttons, + and − use the optical zoom entity.
 - **Two lenses:** for the TrackMix, Duo and other cameras with two lenses (e.g. OMVI), the second lens (telephoto) is an extra quality level in the quality menu and in playback. The arrow in the image switches to the other lens with one tap. To show each lens as a camera of its own, add the camera twice, the second time with `entity: camera.<…>_lens_1` (or `lens: 1`): that camera then shows the live view and recordings of the second lens. This also works for a TrackMix on a Hub/NVR. The quality level is the lighter option: with two tiles the grid runs two live streams of the device through Home Assistant (unselected tiles in “fluent”).
 - **Wide screens:** on a wide card the live view keeps running and a side panel sits next to it (right or left, option `layout`; or everything below). The panel shows the **events** – tap one to play it in the image. **Settings** open as their own panel only when you want them. The panel can be collapsed and reopened with the handle at the image edge; the device remembers the choice. The control buttons sit compact under the image.
@@ -191,7 +191,7 @@ The card finds the entities on its own through the device registry, so it works 
 
 ### Control panel
 
-`buttons` lists the buttons of the control panel under the image in the order you want. Built-in buttons: `talk`, `siren`, `light`, `rec`, `privacy`, `snap`, `ptz`, `q`. A built-in button you leave out is hidden; it only appears if the camera has the feature. The talk button always sits in the middle, the other buttons are spread evenly to its left and right in the listed order.
+`buttons` lists the buttons of the control panel under the image in the order you want. Built-in buttons: `talk`, `reply` (quick reply), `siren`, `light`, `rec`, `privacy`, `snap`, `ptz`, `q`. A built-in button you leave out is hidden; it only appears if the camera has the feature. The talk button always sits in the middle, the other buttons are spread evenly to its left and right in the listed order.
 
 Your own buttons take any entity:
 

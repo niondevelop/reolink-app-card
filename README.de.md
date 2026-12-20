@@ -45,7 +45,7 @@ Eine Lovelace-Karte für Home Assistant, die sich wie die offizielle Reolink-App
 - **Schonende Vorschau:** Im pausierten Zustand zeigt die Karte das letzte Bild als Standbild, statt die Akkukamera ständig neu abzufragen.
 - **Ton:** Der Lautsprecher-Button im Bild schaltet den Ton der Kamera ein und aus. Mit `audio: auto` ist der Ton an, sobald das Livebild läuft.
 - **Gegensprechen:** direkt aus der Karte durch die Kamera sprechen, mit Hörer-Button und Gesprächsansicht wie in der Reolink-App (Labs-Funktion von Home Assistant, siehe Hinweise).
-- **Klingel:** für eine Reolink-Klingel oder eine Kamera, die du als Klingel nutzt: Beim Klingeln erscheint eine Anrufansicht mit Ablehnen und Annehmen. Annehmen startet das Gegensprechen.
+- **Klingel:** für eine Reolink-Klingel oder eine Kamera, die du als Klingel nutzt: Beim Klingeln erscheint eine Anrufansicht mit Ablehnen und Annehmen. Annehmen startet das Gegensprechen. **Schnellantwort** spielt eine der in der Klingel gespeicherten Ansagen (die aus der Reolink-App) über ihren Lautsprecher ab, ohne abzunehmen; dieselbe Liste gibt es als Knopf im Bedienpanel.
 - **Schwenken & Neigen (PTZ):** Steuerkreuz, Zoom und gespeicherte Positionen für schwenkbare Kameras. Bei einer TrackMix ohne Zoom-Tasten steuern + und − die Entität für den optischen Zoom.
 - **Zwei Objektive:** Bei TrackMix, Duo und anderen Kameras mit zwei Objektiven (z. B. OMVI) ist das zweite Objektiv (Tele) eine zusätzliche Stufe im Qualitätsmenü und in der Wiedergabe. Der Pfeil im Bild wechselt mit einem Tipp zum anderen Objektiv. Wer jedes Objektiv als eigene Kamera möchte, trägt die Kamera zweimal ein, das zweite Mal mit `entity: camera.<…>_objektiv_1` (oder `lens: 1`): Diese Kamera zeigt dann Livebild und Aufnahmen des zweiten Objektivs. Das geht auch bei einer TrackMix an Hub/NVR. Sparsamer ist die Stufe im Qualitätsmenü: Mit zwei Kacheln laufen im Raster zwei Livestreams des Geräts über Home Assistant (nicht gewählte Kacheln in „Flüssig“).
 - **Breite Bildschirme:** Bei einer breiten Karte läuft das Livebild links weiter, daneben steht ein Panel (rechts oder links, Option `layout`; oder alles unten). Im Panel stehen die **Ereignisse** – antippen spielt die Aufnahme im Bild ab. Die **Einstellungen** öffnen sich als eigenes Panel nur auf Wunsch. Das Panel lässt sich zuklappen und über den Griff am Bildrand wieder öffnen; die Wahl merkt sich das Gerät. Die Knöpfe sitzen kompakt unter dem Bild.
@@ -189,7 +189,7 @@ Die Karte findet die Entitäten selbst über das Geräteregister, also in jeder 
 
 ### Bedienpanel
 
-`buttons` listet die Knöpfe des Bedienpanels unter dem Bild in der gewünschten Reihenfolge. Eingebaute Knöpfe: `talk`, `siren`, `light`, `rec`, `privacy`, `snap`, `ptz`, `q`. Ein eingebauter Knopf, der fehlt, ist ausgeblendet; er erscheint ohnehin nur, wenn die Kamera die Funktion hat. Der Hörer steht immer in der Mitte, die übrigen Knöpfe verteilen sich in der gewählten Reihenfolge gleichmässig links und rechts davon.
+`buttons` listet die Knöpfe des Bedienpanels unter dem Bild in der gewünschten Reihenfolge. Eingebaute Knöpfe: `talk`, `reply` (Schnellantwort), `siren`, `light`, `rec`, `privacy`, `snap`, `ptz`, `q`. Ein eingebauter Knopf, der fehlt, ist ausgeblendet; er erscheint ohnehin nur, wenn die Kamera die Funktion hat. Der Hörer steht immer in der Mitte, die übrigen Knöpfe verteilen sich in der gewählten Reihenfolge gleichmässig links und rechts davon.
 
 Eigene Knöpfe funktionieren mit beliebigen Entitäten:
 

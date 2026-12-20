@@ -169,7 +169,11 @@
     "play_failed_hint": "Snimka se ne može učitati: kamera je prekinula vezu. Pokušaj ponovno kasnije",
     "pip": "Slika u slici",
     "pip_failed": "Slika u slici ovdje nije dostupna",
-    "tl_all": "Cijeli dan"
+    "tl_all": "Cijeli dan",
+    "quick_reply": "Brzi odgovor",
+    "reply_playing": "Reproducira se: {msg}",
+    "reply_played": "Reproducirano: {msg}",
+    "reply_failed": "Nije reproducirano: {msg}"
   },
   "editor": {
     "mode_entity": "Odabir načina na vrhu (npr. input_select za obavijesti)",

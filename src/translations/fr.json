@@ -169,7 +169,11 @@
     "play_failed_hint": "Enregistrement impossible à charger : la caméra a fermé la connexion. Réessayez plus tard",
     "pip": "Image dans l’image",
     "pip_failed": "Image dans l’image indisponible ici",
-    "tl_all": "Journée entière"
+    "tl_all": "Journée entière",
+    "quick_reply": "Réponse rapide",
+    "reply_playing": "Lecture : {msg}",
+    "reply_played": "Lu : {msg}",
+    "reply_failed": "Non lu : {msg}"
   },
   "editor": {
     "mode_entity": "Sélecteur de mode en haut (p. ex. un input_select pour les notifications)",

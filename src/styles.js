@@ -192,6 +192,14 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .talk.pttmode:not(.speaking) .tpill { background: rgba(0,0,0,.6); }
 .qmenu { position: absolute; right: 14px; bottom: calc(100% - 4px); min-width: 190px; padding: 6px; border-radius: 14px; background: #1f1f21; color: #f2f2f2; box-shadow: 0 8px 24px rgba(0,0,0,.4); z-index: 5; display: none; }
 .qmenu.open { display: block; }
+/* Schnellantworten in der Anrufansicht: Liste über den Knöpfen, drei Knöpfe enger */
+.ring .rlist { position: static; flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 0 10px; width: min(92%, 360px); min-width: 0; box-sizing: border-box; }
+.ring.replying .rhead { display: none; }
+.ring .rlist .qopt { padding: 8px 10px; }
+.ring.three .rbtns { gap: 32px; }
+.rb.rep > span { background: rgba(255,255,255,.22); }
+.rb.rep.sel > span { background: #fff; color: #1f1f21; }
+.stage.ringing .toast { z-index: 7; }
 .qopt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border-radius: 10px; font-size: 14px; text-align: left; }
 .qopt ha-icon { --mdc-icon-size: 20px; }
 .qopt.sel { color: var(--ra); }
