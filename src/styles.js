@@ -64,6 +64,7 @@ button:focus-visible, .stage:focus-visible { outline: 2px solid var(--ra); outli
   /* Eckige Kamerabild-Fläche: Variablen wirken bis in die eingebettete Bildkarte (Shadow DOM) */
   --ha-card-border-radius: 0px; --ha-card-border-width: 0px; --ha-card-box-shadow: none; }
 .stage.zoomed { touch-action: none; cursor: grab; }
+.stage.dewarp { touch-action: none; cursor: grab; }
 .stage:fullscreen { aspect-ratio: auto; }
 .stage.pseudofs { position: fixed; inset: 0; z-index: 9999; aspect-ratio: auto; width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; border: 0; background: #000; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
 .stage.gridmode { aspect-ratio: auto; min-height: 120px; }
@@ -82,6 +83,10 @@ video { position: absolute; inset: 0; width: 100%; height: 100%; background: #00
 ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; display: none; }
 .stage.playing ha-hls-player.hls { display: block; } .stage.hls.playing video#video { display: none; }
 .stage.playing video { display: block; } .stage.playing .pic, .stage.playing .media > .prev { display: none; }
+/* Fischauge: entzerrtes Bild über dem Original; bei Aufnahmen bleibt unten Platz für die Bedienleiste des Videos */
+.fe { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; visibility: hidden; }
+.fe.ok { visibility: visible; }
+.stage.dewarp.playing .fe { height: calc(100% - 56px); }
 .grid { display: none; }
 .stage.gridmode .grid { display: grid; grid-template-columns: repeat(var(--cols, 2), 1fr); gap: 2px; }
 .cell { position: relative; aspect-ratio: 16/9; background: #111; overflow: hidden; cursor: pointer; }

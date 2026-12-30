@@ -4,6 +4,7 @@ import { pickLang, STR } from './i18n.js';
 import audio from './card/audio.js';
 import core from './card/core.js';
 import doorbell from './card/doorbell.js';
+import fisheye from './card/fisheye.js';
 import links from './card/links.js';
 import live from './card/live.js';
 import playback from './card/playback.js';
@@ -29,6 +30,6 @@ export class ReolinkAppCard extends HTMLElement {
 }
 
 // Methoden aus den Modulen übernehmen (inkl. Getter/Setter wie hass)
-[core, live, audio, doorbell, ptz, links, playback, settings, render].forEach((part) => {
+[core, live, audio, doorbell, ptz, fisheye, links, playback, settings, render].forEach((part) => {
   Object.defineProperties(ReolinkAppCard.prototype, Object.getOwnPropertyDescriptors(part));
 });

@@ -3,7 +3,7 @@ import { esc } from '../util.js';
 
 export default {
   /* ---------- Schwenken & Neigen (PTZ) ---------- */
-  _hasPtz(cam = this._cam) { return ['ptz_left', 'ptz_right', 'ptz_up', 'ptz_down'].some((k) => this._st(this._e(k, cam))); },
+  _hasPtz(cam = this._cam) { return this._feOn(cam) || ['ptz_left', 'ptz_right', 'ptz_up', 'ptz_down'].some((k) => this._st(this._e(k, cam))); },
 
   _press(id) { if (this._st(id)) this._call('button', 'press', id); },
 
@@ -42,6 +42,8 @@ export default {
     const show = this._ptzOpen && this._mode === 'live' && this._hasPtz();
     box.classList.toggle('open', !!show);
     if (!show) return;
+    // Fischauge: das Steuerkreuz bewegt den Blick im entzerrten Bild, nicht die Kamera
+    if (this._feOn()) { this._fePad(box); return; }
     const preset = this._e('ptz_preset'), ps = this._st(preset);
     const opts = ps && Array.isArray(ps.attributes.options) ? ps.attributes.options : [];
     const has = (k) => !!this._st(this._e(k));

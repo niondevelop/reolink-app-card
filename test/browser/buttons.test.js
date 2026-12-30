@@ -419,6 +419,27 @@ test('Editor: ptz_speed für die Karte und pro Kamera; leer wird nicht gespeiche
   await c.close();
 });
 
+test('Editor: Fischauge pro Kamera; „Aus“ wird nicht gespeichert', async () => {
+  const c = await openCard(browser, server, { config: { cameras: [{ prefix: 'haustur' }], auto_live: false }, hass: HASS });
+  await editor(c, { cameras: [{ prefix: 'haustur' }] });
+  const r = await c.run(async () => {
+    const ed = window.__ed, out = {};
+    const cam = () => ed.shadowRoot.querySelector('#cams ha-form');
+    const set = (x) => cam().dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...cam().data, ...x } } }));
+    out.shown = cam().data.fisheye;
+    set({ name: 'X' });
+    out.untouched = 'fisheye' in window.__edCfg.cameras[0];
+    set({ fisheye: 'ceiling', fisheye_pan: 90 });
+    out.on = [window.__edCfg.cameras[0].fisheye, window.__edCfg.cameras[0].fisheye_pan];
+    set({ fisheye: 'off' });
+    out.off = 'fisheye' in window.__edCfg.cameras[0];
+    return out;
+  });
+  assert.deepEqual(r, { shown: 'off', untouched: false, on: ['ceiling', 90], off: false });
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});
+
 test('Editor: playback_order für die Karte und pro Kamera; Standard und Wert der Karte werden nicht gespeichert', async () => {
   const c = await openCard(browser, server, { config: { cameras: [{ prefix: 'haustur' }], auto_live: false }, hass: HASS });
   await editor(c, { cameras: [{ prefix: 'haustur' }] });

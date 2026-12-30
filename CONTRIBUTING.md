@@ -14,6 +14,7 @@ Thanks for helping! Issues and pull requests are welcome.
 | `src/card/playback.js` | Recordings (media source, timeline, playback) |
 | `src/card/settings.js` | Camera settings panel |
 | `src/card/doorbell.js`, `ptz.js`, `links.js` | Doorbell, pan & tilt, notification links |
+| `src/card/fisheye.js`, `src/fisheye.js` | Fisheye view: card methods, projection and WebGL |
 | `src/card/render.js` | HTML of the card |
 | `src/editor.js` | Visual editor |
 | `src/channel.js` | Per-browser switch to a test file in `/local/reolink-test/` |
