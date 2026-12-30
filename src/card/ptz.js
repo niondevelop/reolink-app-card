@@ -23,16 +23,16 @@ export default {
     else this._press(id);
   },
 
-  /* Gedrückt halten bewegt, Loslassen stoppt (mindestens 250 ms, damit ein kurzer Tipp sichtbar etwas bewegt) */
-  _bindHold(btn, key) {
+  /* Gedrückt halten bewegt, Loslassen stoppt (mindestens min ms, damit ein kurzer Tipp sichtbar etwas bewegt) */
+  _bindHold(btn, start, end, min = 250) {
     let since = 0, active = false;
     const stop = () => {
       if (!active) return;
       active = false;
-      const wait = Math.max(0, 250 - (Date.now() - since));
-      setTimeout(() => this._press(this._e('ptz_stop')), wait);
+      const wait = Math.max(0, min - (Date.now() - since));
+      setTimeout(end, wait);
     };
-    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); active = true; since = Date.now(); try { btn.setPointerCapture(e.pointerId); } catch (_) { /* ignorieren */ } this._ptzMove(this._e(key)); });
+    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); active = true; since = Date.now(); try { btn.setPointerCapture(e.pointerId); } catch (_) { /* ignorieren */ } start(); });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => btn.addEventListener(t, stop));
     btn.addEventListener('contextmenu', (e) => e.preventDefault());
   },
@@ -58,7 +58,11 @@ export default {
           <div class="pzoom">${has('ptz_zoom_in') ? `<button class="pz" data-k="ptz_zoom_in" title="${esc(this._t('zoom_in'))}"><ha-icon icon="mdi:magnify-plus-outline"></ha-icon></button>` : ''}${has('ptz_zoom_out') ? `<button class="pz" data-k="ptz_zoom_out" title="${esc(this._t('zoom_out'))}"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon></button>` : ''}${numZoom ? `<button class="pz" data-z="1" title="${esc(this._t('zoom_in'))}"><ha-icon icon="mdi:magnify-plus-outline"></ha-icon></button><small class="zv" id="zv"></small><button class="pz" data-z="-1" title="${esc(this._t('zoom_out'))}"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon></button>` : ''}</div>
         </div>
         ${opts.length ? `<div class="pre"><small>${esc(this._t('ptz_presets'))}</small><div class="chips">${opts.map((o) => `<button class="chip" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>` : ''}`;
-      box.querySelectorAll('[data-k]').forEach((b) => (fe ? this._feHold(b, b.dataset.k) : this._bindHold(b, b.dataset.k)));
+      box.querySelectorAll('[data-k]').forEach((b) => {
+        const k = b.dataset.k;
+        if (fe) this._bindHold(b, () => this._feGo(k), () => this._feGo(), 0);
+        else this._bindHold(b, () => this._ptzMove(this._e(k)), () => this._press(this._e('ptz_stop')));
+      });
       box.querySelectorAll('[data-z]').forEach((b) => { b.onclick = () => this._stepZoom(+b.dataset.z); });
       const st = box.querySelector('#pstop');
       if (st) st.onclick = () => (fe ? this._feSet() : this._press(this._e('ptz_stop')));

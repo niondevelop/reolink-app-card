@@ -12,7 +12,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 /* Optionen fisheye und fisheye_… einer Kamera; null = kein Fischauge */
 export function fisheyeOptions(c) {
   if (!FE_MOUNTS.includes(c.fisheye)) return null;
-  const num = (k, def, a, b) => clamp(Number.isFinite(+c[`fisheye_${k}`]) ? +c[`fisheye_${k}`] : def, a, b);
+  const num = (k, def, a, b) => { const v = parseFloat(c[`fisheye_${k}`]); return clamp(Number.isNaN(v) ? def : v, a, b); };
   return {
     mount: c.fisheye,
     half: num('fov', 180, 90, 240) / 2 * RAD,
@@ -70,7 +70,7 @@ void main() {
 export class Dewarper {
   constructor() {
     this.canvas = document.createElement('canvas');
-    const gl = this.gl = this.canvas.getContext('webgl', { alpha: false, antialias: false });
+    const gl = this.gl = this.canvas.getContext('webgl');
     if (!gl) throw new Error('WebGL');
     const prog = this.prog = gl.createProgram();
     [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]].forEach(([type, src]) => {
@@ -113,12 +113,12 @@ export class Dewarper {
     set('1f', 'halfAngle', o.half);
     gl.viewport(0, 0, w, h);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    canvas.classList.add('ok');
   }
 
   /* WebGL-Kontexte sind knapp: sofort freigeben, nicht erst beim Aufräumen des Browsers */
   destroy() {
-    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    const x = this.gl.getExtension('WEBGL_lose_context');
+    if (x) x.loseContext();
     this.canvas.remove();
   }
 }

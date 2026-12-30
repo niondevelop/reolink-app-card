@@ -154,10 +154,12 @@ export default {
       console.info(`[reolink-app-card] Livebild nach ${Math.round(performance.now() - this._t0)} ms (${this._cam.name})`);
       this._t0 = 0;
     }, true);
-    $('prev').onload = () => { $('prev').classList.add('ok'); this._feKick(); };
+    $('prev').onload = () => { $('prev').classList.add('ok'); };
     // Abzeichen „Stockt“ antippen: neu verbinden
     $('badge').onclick = () => { if (this._live && !this._grid && !this._playing && this._lvState === 'stalled') this._reconnect(this._idx); };
     $('prev').onerror = () => { $('prev').classList.remove('ok'); };
+    // Fischauge: neues Vorschaubild (auch im Raster) entzerren
+    $('stage').addEventListener('load', () => this._feKick(), true);
     const v = $('video');
     v.addEventListener('ended', () => { if (this._config.autoplay_next) this._playNext(true); });
     v.addEventListener('loadedmetadata', () => { v.playbackRate = this._speed; this._checkVideo(false); });

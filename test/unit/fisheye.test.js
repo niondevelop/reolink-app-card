@@ -16,7 +16,7 @@ test('Optionen: aus, Startansicht je Montage, ungültige Werte', () => {
   assert.equal(fisheyeOptions({ fisheye: 'off' }), null);
   assert.deepEqual(fisheyeOptions({ fisheye: 'wall' }).home, { pan: 0, tilt: 0, zoom: 1 });
   assert.equal(fisheyeOptions({ fisheye: 'desk' }).home.tilt, 45);
-  assert.deepEqual(fisheyeOptions({ fisheye: 'ceiling', fisheye_tilt: -500, fisheye_zoom: 'x' }).home, { pan: 0, tilt: -90, zoom: 1 });
+  assert.deepEqual(fisheyeOptions({ fisheye: 'ceiling', fisheye_tilt: -500, fisheye_zoom: 'x', fisheye_pan: null }).home, { pan: 0, tilt: -90, zoom: 1 });
 });
 
 test('Wand: Mitte, 45° rechts und 45° hoch liegen auf dem halben Radius', () => {

@@ -244,7 +244,7 @@ export default {
       if (liveEls[i]) { cell.querySelector('.pic').appendChild(liveEls[i]); this._cellState(cell, 'connecting'); }
       cell.querySelector('.cst').onclick = (e) => { if (cell.dataset.st !== 'stalled') return; e.stopPropagation(); this._reconnect(i); };
       const pv = cell.querySelector('.prev');
-      pv.addEventListener('load', () => { this._natSize(i, pv.naturalWidth, pv.naturalHeight); this._feKick(); });
+      pv.addEventListener('load', () => this._natSize(i, pv.naturalWidth, pv.naturalHeight));
       // Erster Tipp wählt die Kachel (Tasten wirken auf sie), ein weiterer Tipp auf die gewählte öffnet sie gross
       cell.onclick = () => { if (i === this._idx) { this._setGrid(false); this._rebuildCamera(); } else this._gridSelect(i); };
       cell.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); cell.onclick(); } };
@@ -353,21 +353,16 @@ export default {
     this._update();
   },
 
-  /* Video oder Bild (MJPEG) im Player eines Livebilds */
-  _liveMedia(el) {
-    if (el.tagName === 'IMG') return el;
-    // Auch im eigenen Shadow-DOM des Elements suchen (Player bzw. Bildentitäts-Karte)
-    const find = (sel) => (el.shadowRoot && deepFind(el.shadowRoot, sel)) || deepFind(el, sel);
-    const s = el.tagName === 'HA-CAMERA-STREAM' ? el : find('ha-camera-stream');
-    return (s && 'videoElement' in s && s.videoElement) || find('video') || find('img');
-  },
-
   /* ---------- Zustand des Livebilds (LIVE nur, wenn das Video wirklich läuft) ----------
      'connecting': noch kein Bild; 'live': das Video läuft weiter; 'stalled': seit STALL_MS kein Fortschritt */
   _liveState(el) {
     if (!el) return 'connecting';
-    const v = this._liveMedia(el);
-    if (!v || v.tagName === 'IMG') return v && v.naturalWidth > 0 ? 'live' : 'connecting';
+    if (el.tagName === 'IMG') return el.naturalWidth > 0 ? 'live' : 'connecting';
+    // Auch im eigenen Shadow-DOM des Elements suchen (Player bzw. Bildentitäts-Karte)
+    const find = (sel) => (el.shadowRoot && deepFind(el.shadowRoot, sel)) || deepFind(el, sel);
+    const s = el.tagName === 'HA-CAMERA-STREAM' ? el : find('ha-camera-stream');
+    const v = (s && 'videoElement' in s && s.videoElement) || find('video');
+    if (!v) { const img = find('img'); return img && img.naturalWidth > 0 ? 'live' : 'connecting'; }
     this._prog = this._prog || new WeakMap();
     const now = Date.now(), ct = v.currentTime;
     let p = this._prog.get(el);
@@ -606,7 +601,7 @@ export default {
     // Entzerrtes Fischauge: gezoomt wird im Blick, nicht die Bildfläche
     const fe = this._feStage(), on = this._zoomed();
     this.$('media').style.transform = fe || !on ? '' : `translate(${z.x}px, ${z.y}px) scale(${z.s})`;
-    stage.classList.toggle('zoomed', !fe && on);
+    stage.classList.toggle('zoomed', fe || on);
     const zp = this.$('zoompill');
     zp.textContent = on ? `${(fe ? this._feView().zoom : z.s).toFixed(1)}×` : '';
     zp.style.display = on ? '' : 'none';

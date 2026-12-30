@@ -3227,10 +3227,9 @@
        Während des Gesprächs ist das Mikrofon stumm; gedrückt halten zum Sprechen, loslassen zum Zuhören.
        Beim Sprechen ist der Ton der Kamera stumm: so kann sich nichts aufschaukeln (Rückkopplung). */
     /* Video des Livebilds: ab Home Assistant 2026.12 über videoElement, sonst im Player suchen */
-    _liveVideo() {
-      if (!this.$) return null;
-      const s = deepFind(this.$("pic"), "ha-camera-stream");
-      return (s && "videoElement" in s ? s.videoElement : null) || deepFind(this.$("pic"), "video");
+    _liveVideo(root = this.$ && this.$("pic")) {
+      const s = deepFind(root, "ha-camera-stream");
+      return (s && "videoElement" in s ? s.videoElement : null) || deepFind(root, "video");
     },
     get _ptt() {
       return this._config.talk_mode !== "open" && !this._appSession && !this._appMic;
@@ -3349,7 +3348,10 @@
   var clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   function fisheyeOptions(c) {
     if (!FE_MOUNTS.includes(c.fisheye)) return null;
-    const num = (k, def, a, b) => clamp(Number.isFinite(+c[`fisheye_${k}`]) ? +c[`fisheye_${k}`] : def, a, b);
+    const num = (k, def, a, b) => {
+      const v = parseFloat(c[`fisheye_${k}`]);
+      return clamp(Number.isNaN(v) ? def : v, a, b);
+    };
     return {
       mount: c.fisheye,
       half: num("fov", 180, 90, 240) / 2 * RAD,
@@ -3394,7 +3396,7 @@ void main() {
   var Dewarper = class {
     constructor() {
       this.canvas = document.createElement("canvas");
-      const gl = this.gl = this.canvas.getContext("webgl", { alpha: false, antialias: false });
+      const gl = this.gl = this.canvas.getContext("webgl");
       if (!gl) throw new Error("WebGL");
       const prog = this.prog = gl.createProgram();
       [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]].forEach(([type, src]) => {
@@ -3438,11 +3440,11 @@ void main() {
       set("1f", "halfAngle", o.half);
       gl.viewport(0, 0, w, h);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      canvas.classList.add("ok");
     }
     /* WebGL-Kontexte sind knapp: sofort freigeben, nicht erst beim Aufräumen des Browsers */
     destroy() {
-      this.gl.getExtension("WEBGL_lose_context")?.loseContext();
+      const x = this.gl.getExtension("WEBGL_lose_context");
+      if (x) x.loseContext();
       this.canvas.remove();
     }
   };
@@ -4314,7 +4316,7 @@ void main() {
       return !this._grid && this._feOn();
     },
     _feSize(cam = this._cam) {
-      const el = this._feSurf?.get(cam)?.canvas || this.$("stage");
+      const s = this._feSurf.get(cam), el = s ? s.canvas : this.$("stage");
       return [el.clientWidth || 16, el.clientHeight || 9];
     },
     _feView(cam = this._cam) {
@@ -4338,41 +4340,32 @@ void main() {
       if (v.zoom > 1.5 * this._cam.fe.home.zoom) this._feSet();
       else this._feSet({ ...lookAt(x, y, ...this._feSize(), v, this._cam.fe), zoom: v.zoom * 2 });
     },
-    _feMove(key, sec) {
-      const v = this._feView(), [axis, dir] = MOVES[key];
-      this._feSet({ [axis]: axis === "zoom" ? v.zoom * 2 ** (dir * sec) : v[axis] + dir * sec * SPEED / v.zoom });
-    },
-    /* Steuerkreuz: gedrückt halten bewegt den Blick, die Tastatur bewegt ihn schrittweise */
-    _feHold(btn, key) {
-      let raf = 0, last = 0;
+    /* Steuerkreuz: Blick bewegen, bis _feGo ohne Taste stoppt oder die Karte zu einer anderen Kamera wechselt */
+    _feGo(key) {
+      cancelAnimationFrame(this._feGoRaf);
+      if (!key) return;
+      const [axis, dir] = MOVES[key];
+      let last = performance.now() - 100;
       const step = (now) => {
-        if (!btn.isConnected || !this._feOn()) return;
-        this._feMove(key, (now - last) / 1e3);
+        if (!this._ptzOpen || !this._feOn()) return;
+        const v = this._feView(), d = dir * (now - last) / 1e3;
+        this._feSet({ [axis]: axis === "zoom" ? v.zoom * 2 ** d : v[axis] + d * SPEED / v.zoom });
         last = now;
-        raf = requestAnimationFrame(step);
+        this._feGoRaf = requestAnimationFrame(step);
       };
-      btn.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        btn.setPointerCapture(e.pointerId);
-        this._feMove(key, 0.1);
-        last = performance.now();
-        raf = requestAnimationFrame(step);
-      });
-      btn.addEventListener("lostpointercapture", () => cancelAnimationFrame(raf));
-      btn.addEventListener("contextmenu", (e) => e.preventDefault());
-      btn.addEventListener("click", (e) => {
-        if (e.detail === 0) this._feMove(key, 0.2);
-      });
+      step(performance.now());
     },
     /* ---------- Zeichnen ---------- */
     /* Laufendes Video, Bildfolge oder Vorschaubild; null, solange nichts davon bereit ist */
-    _feSource(cam, canvas) {
-      const i = this._cams.indexOf(cam);
-      const pic = this._live && this._pics[this._grid ? i : 0];
-      const m = this._playing ? this._vid() : pic && this._liveMedia(pic);
-      if (m && (m.naturalWidth || m.readyState >= 2 && m.videoWidth)) return m;
-      const prev = canvas.parentElement.querySelector(".prev");
-      return !this._playing && prev.complete && prev.naturalWidth && prev.getAttribute("src") === this._snaps[i]?.url ? prev : null;
+    _feSource(cam, host) {
+      const pic = host.querySelector(".pic"), prev = host.querySelector(".prev"), snap = this._snaps[this._cams.indexOf(cam)];
+      const single = this._playing && !this._grid;
+      const v = single ? this._vid() : this._live && this._liveVideo(pic);
+      if (v && v.readyState >= 2 && v.videoWidth) return v;
+      if (single) return null;
+      const mjpeg = this._live && deepFind(pic, "img");
+      if (mjpeg && mjpeg.naturalWidth) return mjpeg;
+      return snap && prev.getAttribute("src") === snap.url && prev.complete && prev.naturalWidth ? prev : null;
     },
     /* Einen Durchgang zeichnen. Solange ein Video läuft, folgt mit jedem Bild der nächste. */
     _feFrame() {
@@ -4380,7 +4373,7 @@ void main() {
       try {
         this._feSync();
         this._feSurf.forEach((s, cam) => {
-          const src = this._feSource(cam, s.canvas);
+          const src = this._feSource(cam, s.canvas.parentElement);
           const key = src && (src.tagName === "VIDEO" ? src.currentTime : src.classList.contains("prev") ? src.src : Math.floor(performance.now() / 66));
           s.render(src, key, this._feView(cam), cam.fe);
         });
@@ -4399,13 +4392,12 @@ void main() {
     },
     /* Zeichenflächen an die Ansicht anpassen: eine in der Einzelansicht, im Raster eine je entzerrter Kachel */
     _feSync() {
-      const want = /* @__PURE__ */ new Map();
+      const want = /* @__PURE__ */ new Map(), surf = this._feSurf;
       if (this._grid) this.$("grid").querySelectorAll(".cell").forEach((cell) => {
         const c = this._cams[+cell.dataset.i];
         if (this._feOn(c)) want.set(c, cell);
       });
       else if (this._feOn()) want.set(this._cam, this.$("media"));
-      const surf = this._feSurf = this._feSurf || /* @__PURE__ */ new Map();
       surf.forEach((s, c) => {
         if (want.get(c) !== s.canvas.parentElement || s.gl.isContextLost()) {
           s.destroy();
@@ -4419,23 +4411,25 @@ void main() {
         host.querySelector(".pic").after(s.canvas);
         surf.set(c, s);
       });
-      this.$("stage").classList.toggle("dewarp", this._feStage());
       this._feBar(this._feStage() && this._playing ? this._vid() : null);
     },
     /* Video der Aufnahme auf seine Bedienleiste verkleinern; das vorherige bekommt seine Darstellung zurück */
     _feBar(video) {
-      if (video === this._feVid?.el) return;
-      if (this._feVid) this._feVid.el.style.cssText = this._feVid.css;
-      this._feVid = video && { el: video, css: video.style.cssText };
-      if (video) video.style.cssText += BAR_CSS;
+      if (video === this._feVid) return;
+      if (this._feVid) this._feVid.style.cssText = this._feVidCss;
+      this._feVid = video;
+      if (video) {
+        this._feVidCss = video.style.cssText;
+        video.style.cssText += BAR_CSS;
+      }
     },
     _feFree() {
+      this._feGo();
       cancelAnimationFrame(this._feRaf);
       this._feRaf = 0;
-      this._feSurf?.forEach((s) => s.destroy());
+      if (this._feSurf) this._feSurf.forEach((s) => s.destroy());
       this._feSurf = /* @__PURE__ */ new Map();
       this._feBar(null);
-      this.$?.("stage").classList.remove("dewarp");
     }
   };
 
@@ -4800,10 +4794,7 @@ void main() {
           this._reconnect(i);
         };
         const pv = cell.querySelector(".prev");
-        pv.addEventListener("load", () => {
-          this._natSize(i, pv.naturalWidth, pv.naturalHeight);
-          this._feKick();
-        });
+        pv.addEventListener("load", () => this._natSize(i, pv.naturalWidth, pv.naturalHeight));
         cell.onclick = () => {
           if (i === this._idx) {
             this._setGrid(false);
@@ -4934,19 +4925,18 @@ void main() {
       this._makePic();
       this._update();
     },
-    /* Video oder Bild (MJPEG) im Player eines Livebilds */
-    _liveMedia(el) {
-      if (el.tagName === "IMG") return el;
-      const find = (sel) => el.shadowRoot && deepFind(el.shadowRoot, sel) || deepFind(el, sel);
-      const s = el.tagName === "HA-CAMERA-STREAM" ? el : find("ha-camera-stream");
-      return s && "videoElement" in s && s.videoElement || find("video") || find("img");
-    },
     /* ---------- Zustand des Livebilds (LIVE nur, wenn das Video wirklich läuft) ----------
        'connecting': noch kein Bild; 'live': das Video läuft weiter; 'stalled': seit STALL_MS kein Fortschritt */
     _liveState(el) {
       if (!el) return "connecting";
-      const v = this._liveMedia(el);
-      if (!v || v.tagName === "IMG") return v && v.naturalWidth > 0 ? "live" : "connecting";
+      if (el.tagName === "IMG") return el.naturalWidth > 0 ? "live" : "connecting";
+      const find = (sel) => el.shadowRoot && deepFind(el.shadowRoot, sel) || deepFind(el, sel);
+      const s = el.tagName === "HA-CAMERA-STREAM" ? el : find("ha-camera-stream");
+      const v = s && "videoElement" in s && s.videoElement || find("video");
+      if (!v) {
+        const img = find("img");
+        return img && img.naturalWidth > 0 ? "live" : "connecting";
+      }
       this._prog = this._prog || /* @__PURE__ */ new WeakMap();
       const now = Date.now(), ct = v.currentTime;
       let p = this._prog.get(el);
@@ -5228,7 +5218,7 @@ void main() {
       z.y = Math.min(0, Math.max(h - h * z.s, z.y));
       const fe = this._feStage(), on = this._zoomed();
       this.$("media").style.transform = fe || !on ? "" : `translate(${z.x}px, ${z.y}px) scale(${z.s})`;
-      stage.classList.toggle("zoomed", !fe && on);
+      stage.classList.toggle("zoomed", fe || on);
       const zp = this.$("zoompill");
       zp.textContent = on ? `${(fe ? this._feView().zoom : z.s).toFixed(1)}×` : "";
       zp.style.display = on ? "" : "none";
@@ -6504,14 +6494,14 @@ void main() {
       if (speed && (s.attributes || {}).supported_features & 2) this._call("reolink", "ptz_move", id, { speed });
       else this._press(id);
     },
-    /* Gedrückt halten bewegt, Loslassen stoppt (mindestens 250 ms, damit ein kurzer Tipp sichtbar etwas bewegt) */
-    _bindHold(btn, key) {
+    /* Gedrückt halten bewegt, Loslassen stoppt (mindestens min ms, damit ein kurzer Tipp sichtbar etwas bewegt) */
+    _bindHold(btn, start, end, min = 250) {
       let since = 0, active = false;
       const stop = () => {
         if (!active) return;
         active = false;
-        const wait = Math.max(0, 250 - (Date.now() - since));
-        setTimeout(() => this._press(this._e("ptz_stop")), wait);
+        const wait = Math.max(0, min - (Date.now() - since));
+        setTimeout(end, wait);
       };
       btn.addEventListener("pointerdown", (e) => {
         e.preventDefault();
@@ -6521,7 +6511,7 @@ void main() {
           btn.setPointerCapture(e.pointerId);
         } catch (_) {
         }
-        this._ptzMove(this._e(key));
+        start();
       });
       ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => btn.addEventListener(t, stop));
       btn.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -6545,7 +6535,11 @@ void main() {
           <div class="pzoom">${has("ptz_zoom_in") ? `<button class="pz" data-k="ptz_zoom_in" title="${esc(this._t("zoom_in"))}"><ha-icon icon="mdi:magnify-plus-outline"></ha-icon></button>` : ""}${has("ptz_zoom_out") ? `<button class="pz" data-k="ptz_zoom_out" title="${esc(this._t("zoom_out"))}"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon></button>` : ""}${numZoom ? `<button class="pz" data-z="1" title="${esc(this._t("zoom_in"))}"><ha-icon icon="mdi:magnify-plus-outline"></ha-icon></button><small class="zv" id="zv"></small><button class="pz" data-z="-1" title="${esc(this._t("zoom_out"))}"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon></button>` : ""}</div>
         </div>
         ${opts.length ? `<div class="pre"><small>${esc(this._t("ptz_presets"))}</small><div class="chips">${opts.map((o) => `<button class="chip" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>` : ""}`;
-        box.querySelectorAll("[data-k]").forEach((b) => fe ? this._feHold(b, b.dataset.k) : this._bindHold(b, b.dataset.k));
+        box.querySelectorAll("[data-k]").forEach((b) => {
+          const k = b.dataset.k;
+          if (fe) this._bindHold(b, () => this._feGo(k), () => this._feGo(), 0);
+          else this._bindHold(b, () => this._ptzMove(this._e(k)), () => this._press(this._e("ptz_stop")));
+        });
         box.querySelectorAll("[data-z]").forEach((b) => {
           b.onclick = () => this._stepZoom(+b.dataset.z);
         });
@@ -6634,7 +6628,6 @@ button:focus-visible, .stage:focus-visible { outline: 2px solid var(--ra); outli
   /* Eckige Kamerabild-Fläche: Variablen wirken bis in die eingebettete Bildkarte (Shadow DOM) */
   --ha-card-border-radius: 0px; --ha-card-border-width: 0px; --ha-card-box-shadow: none; }
 .stage.zoomed { touch-action: none; cursor: grab; }
-.stage.dewarp { touch-action: none; cursor: grab; }
 .stage:fullscreen { aspect-ratio: auto; }
 .stage.pseudofs { position: fixed; inset: 0; z-index: 9999; aspect-ratio: auto; width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; border: 0; background: #000; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
 .stage.gridmode { aspect-ratio: auto; min-height: 120px; }
@@ -6654,9 +6647,8 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .stage.playing ha-hls-player.hls { display: block; } .stage.hls.playing video#video { display: none; }
 .stage.playing video { display: block; } .stage.playing .pic, .stage.playing .media > .prev { display: none; }
 /* Fischauge: entzerrtes Bild über dem Original; bei Aufnahmen bleibt unten Platz für die Bedienleiste des Videos */
-.fe { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; visibility: hidden; }
-.fe.ok { visibility: visible; }
-.stage.dewarp.playing .fe { height: calc(100% - 56px); }
+.fe { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.stage.playing .fe { height: calc(100% - 56px); }
 .grid { display: none; }
 .stage.gridmode .grid { display: grid; grid-template-columns: repeat(var(--cols, 2), 1fr); gap: 2px; }
 .cell { position: relative; aspect-ratio: 16/9; background: #111; overflow: hidden; cursor: pointer; }
@@ -7104,7 +7096,6 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       }, true);
       $("prev").onload = () => {
         $("prev").classList.add("ok");
-        this._feKick();
       };
       $("badge").onclick = () => {
         if (this._live && !this._grid && !this._playing && this._lvState === "stalled") this._reconnect(this._idx);
@@ -7112,6 +7103,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("prev").onerror = () => {
         $("prev").classList.remove("ok");
       };
+      $("stage").addEventListener("load", () => this._feKick(), true);
       const v = $("video");
       v.addEventListener("ended", () => {
         if (this._config.autoplay_next) this._playNext(true);

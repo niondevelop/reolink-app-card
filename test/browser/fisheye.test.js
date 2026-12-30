@@ -95,13 +95,13 @@ test('Ziehen, Mausrad, Doppeltipp und Zurücksetzen', async () => {
   await c.close();
 });
 
-test('Steuerkreuz bewegt den Blick ohne Dienstaufruf, Tastatur geht auch', async () => {
+test('Steuerkreuz bewegt den Blick ohne Dienstaufruf', async () => {
   const c = await open();
   await c.click('[data-id="ptz"]');
   await wait(100);
   const hold = async (k, ms) => {
     const [x, y] = await c.run((d) => { const r = window.__card.shadowRoot.querySelector(`[data-k="${d}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, k);
-    await c.page.mouse.move(x, y); await c.page.mouse.down(); await wait(ms); await c.page.mouse.up();
+    await c.page.mouse.move(x, y); await c.page.mouse.down(); await wait(ms); await c.page.mouse.up(); await wait(50);
   };
   await hold('ptz_right', 400);
   const a = (await c.view()).pan;
@@ -110,7 +110,7 @@ test('Steuerkreuz bewegt den Blick ohne Dienstaufruf, Tastatur geht auch', async
   assert.equal((await c.view()).pan, a, 'nach dem Loslassen steht der Blick');
   await hold('ptz_zoom_in', 200);
   assert.ok((await c.view()).zoom > 1.05);
-  await c.run(() => window.__card.shadowRoot.querySelector('[data-k="ptz_left"]').click());
+  await hold('ptz_left', 50);
   assert.ok((await c.view()).pan < a);
   await c.click('#pstop');
   assert.equal((await c.view()).pan, 0);

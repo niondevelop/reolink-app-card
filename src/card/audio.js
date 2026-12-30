@@ -343,10 +343,9 @@ export default {
      Während des Gesprächs ist das Mikrofon stumm; gedrückt halten zum Sprechen, loslassen zum Zuhören.
      Beim Sprechen ist der Ton der Kamera stumm: so kann sich nichts aufschaukeln (Rückkopplung). */
   /* Video des Livebilds: ab Home Assistant 2026.12 über videoElement, sonst im Player suchen */
-  _liveVideo() {
-    if (!this.$) return null;
-    const s = deepFind(this.$('pic'), 'ha-camera-stream');
-    return (s && 'videoElement' in s ? s.videoElement : null) || deepFind(this.$('pic'), 'video');
+  _liveVideo(root = this.$ && this.$('pic')) {
+    const s = deepFind(root, 'ha-camera-stream');
+    return (s && 'videoElement' in s ? s.videoElement : null) || deepFind(root, 'video');
   },
 
   get _ptt() { return this._config.talk_mode !== 'open' && !this._appSession && !this._appMic; },

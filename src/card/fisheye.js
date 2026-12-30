@@ -2,6 +2,7 @@
    Ein Canvas liegt über dem runden Originalbild; lässt sich das nicht entzerren, bleibt das Original sichtbar.
    Pro Kamera: fe = Optionen, feView = Blick (fehlt in der Startansicht), feRaw = Originalbild zeigen. */
 import { Dewarper, clampView, focalPx, lookAt } from '../fisheye.js';
+import { deepFind } from '../util.js';
 
 const SPEED = 45; // Steuerkreuz: Grad pro Sekunde bei Zoom 1
 const DEG = 180 / Math.PI;
@@ -16,7 +17,7 @@ export default {
   _feStage() { return !this._grid && this._feOn(); },
 
   _feSize(cam = this._cam) {
-    const el = this._feSurf?.get(cam)?.canvas || this.$('stage');
+    const s = this._feSurf.get(cam), el = s ? s.canvas : this.$('stage');
     return [el.clientWidth || 16, el.clientHeight || 9];
   },
 
@@ -43,42 +44,35 @@ export default {
     else this._feSet({ ...lookAt(x, y, ...this._feSize(), v, this._cam.fe), zoom: v.zoom * 2 });
   },
 
-  _feMove(key, sec) {
-    const v = this._feView(), [axis, dir] = MOVES[key];
-    this._feSet({ [axis]: axis === 'zoom' ? v.zoom * 2 ** (dir * sec) : v[axis] + dir * sec * SPEED / v.zoom });
-  },
-
-  /* Steuerkreuz: gedrückt halten bewegt den Blick, die Tastatur bewegt ihn schrittweise */
-  _feHold(btn, key) {
-    let raf = 0, last = 0;
+  /* Steuerkreuz: Blick bewegen, bis _feGo ohne Taste stoppt oder die Karte zu einer anderen Kamera wechselt */
+  _feGo(key) {
+    cancelAnimationFrame(this._feGoRaf);
+    if (!key) return;
+    const [axis, dir] = MOVES[key];
+    // Ein kurzer Tipp bewegt so weit wie 100 ms Halten
+    let last = performance.now() - 100;
     const step = (now) => {
-      // Die Karte kann inzwischen eine andere Kamera zeigen (Sprung bei Erkennung)
-      if (!btn.isConnected || !this._feOn()) return;
-      this._feMove(key, (now - last) / 1000);
+      if (!this._ptzOpen || !this._feOn()) return;
+      const v = this._feView(), d = dir * (now - last) / 1000;
+      this._feSet({ [axis]: axis === 'zoom' ? v.zoom * 2 ** d : v[axis] + d * SPEED / v.zoom });
       last = now;
-      raf = requestAnimationFrame(step);
+      this._feGoRaf = requestAnimationFrame(step);
     };
-    btn.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      btn.setPointerCapture(e.pointerId);
-      this._feMove(key, 0.1);
-      last = performance.now();
-      raf = requestAnimationFrame(step);
-    });
-    btn.addEventListener('lostpointercapture', () => cancelAnimationFrame(raf));
-    btn.addEventListener('contextmenu', (e) => e.preventDefault());
-    btn.addEventListener('click', (e) => { if (e.detail === 0) this._feMove(key, 0.2); });
+    step(performance.now());
   },
 
   /* ---------- Zeichnen ---------- */
   /* Laufendes Video, Bildfolge oder Vorschaubild; null, solange nichts davon bereit ist */
-  _feSource(cam, canvas) {
-    const i = this._cams.indexOf(cam);
-    const pic = this._live && this._pics[this._grid ? i : 0];
-    const m = this._playing ? this._vid() : pic && this._liveMedia(pic);
-    if (m && (m.naturalWidth || (m.readyState >= 2 && m.videoWidth))) return m;
-    const prev = canvas.parentElement.querySelector('.prev');
-    return !this._playing && prev.complete && prev.naturalWidth && prev.getAttribute('src') === this._snaps[i]?.url ? prev : null;
+  _feSource(cam, host) {
+    const pic = host.querySelector('.pic'), prev = host.querySelector('.prev'), snap = this._snaps[this._cams.indexOf(cam)];
+    const single = this._playing && !this._grid;
+    const v = single ? this._vid() : this._live && this._liveVideo(pic);
+    if (v && v.readyState >= 2 && v.videoWidth) return v;
+    if (single) return null;
+    const mjpeg = this._live && deepFind(pic, 'img');
+    if (mjpeg && mjpeg.naturalWidth) return mjpeg;
+    // Das Vorschaubild kann noch das der vorigen Kamera sein
+    return snap && prev.getAttribute('src') === snap.url && prev.complete && prev.naturalWidth ? prev : null;
   },
 
   /* Einen Durchgang zeichnen. Solange ein Video läuft, folgt mit jedem Bild der nächste. */
@@ -87,7 +81,7 @@ export default {
     try {
       this._feSync();
       this._feSurf.forEach((s, cam) => {
-        const src = this._feSource(cam, s.canvas);
+        const src = this._feSource(cam, s.canvas.parentElement);
         // Bildfolgen (MJPEG) melden keine neuen Einzelbilder: 15-mal pro Sekunde übernehmen
         const key = src && (src.tagName === 'VIDEO' ? src.currentTime : src.classList.contains('prev') ? src.src : Math.floor(performance.now() / 66));
         s.render(src, key, this._feView(cam), cam.fe);
@@ -109,10 +103,9 @@ export default {
 
   /* Zeichenflächen an die Ansicht anpassen: eine in der Einzelansicht, im Raster eine je entzerrter Kachel */
   _feSync() {
-    const want = new Map();
+    const want = new Map(), surf = this._feSurf;
     if (this._grid) this.$('grid').querySelectorAll('.cell').forEach((cell) => { const c = this._cams[+cell.dataset.i]; if (this._feOn(c)) want.set(c, cell); });
     else if (this._feOn()) want.set(this._cam, this.$('media'));
-    const surf = this._feSurf = this._feSurf || new Map();
     surf.forEach((s, c) => { if (want.get(c) !== s.canvas.parentElement || s.gl.isContextLost()) { s.destroy(); surf.delete(c); } });
     want.forEach((host, c) => {
       if (surf.has(c)) return;
@@ -121,24 +114,23 @@ export default {
       host.querySelector('.pic').after(s.canvas);
       surf.set(c, s);
     });
-    this.$('stage').classList.toggle('dewarp', this._feStage());
     this._feBar(this._feStage() && this._playing ? this._vid() : null);
   },
 
   /* Video der Aufnahme auf seine Bedienleiste verkleinern; das vorherige bekommt seine Darstellung zurück */
   _feBar(video) {
-    if (video === this._feVid?.el) return;
-    if (this._feVid) this._feVid.el.style.cssText = this._feVid.css;
-    this._feVid = video && { el: video, css: video.style.cssText };
-    if (video) video.style.cssText += BAR_CSS;
+    if (video === this._feVid) return;
+    if (this._feVid) this._feVid.style.cssText = this._feVidCss;
+    this._feVid = video;
+    if (video) { this._feVidCss = video.style.cssText; video.style.cssText += BAR_CSS; }
   },
 
   _feFree() {
+    this._feGo();
     cancelAnimationFrame(this._feRaf);
     this._feRaf = 0;
-    this._feSurf?.forEach((s) => s.destroy());
+    if (this._feSurf) this._feSurf.forEach((s) => s.destroy());
     this._feSurf = new Map();
     this._feBar(null);
-    this.$?.('stage').classList.remove('dewarp');
   },
 };
