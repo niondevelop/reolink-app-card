@@ -40,7 +40,7 @@ const open = async (config = cfg(), extra = {}) => {
     const rgb = await c.run(([a, b, i]) => {
       const k = window.__card, cam = k._cams[i], s = k._feSurf && k._feSurf.get(cam);
       if (!s) return null;
-      s.sig = ''; k._fePaint(cam, s);
+      s.sig = ''; cancelAnimationFrame(k._feRaf); k._feFrame();
       const t = document.createElement('canvas'); t.width = s.canvas.width; t.height = s.canvas.height;
       const g = t.getContext('2d'); g.drawImage(s.canvas, 0, 0);
       return [...g.getImageData(Math.floor(a * t.width), Math.floor(b * t.height), 1, 1).data].slice(0, 3);
@@ -100,19 +100,19 @@ test('Steuerkreuz bewegt den Blick ohne Dienstaufruf, Tastatur geht auch', async
   await c.click('[data-id="ptz"]');
   await wait(100);
   const hold = async (k, ms) => {
-    const [x, y] = await c.run((d) => { const r = window.__card.shadowRoot.querySelector(`[data-fe="${d}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, k);
+    const [x, y] = await c.run((d) => { const r = window.__card.shadowRoot.querySelector(`[data-k="${d}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, k);
     await c.page.mouse.move(x, y); await c.page.mouse.down(); await wait(ms); await c.page.mouse.up();
   };
-  await hold('r', 400);
+  await hold('ptz_right', 400);
   const a = (await c.view()).pan;
   assert.ok(a > 8 && a < 45, `pan ${a}`);
   await wait(150);
   assert.equal((await c.view()).pan, a, 'nach dem Loslassen steht der Blick');
-  await hold('in', 200);
+  await hold('ptz_zoom_in', 200);
   assert.ok((await c.view()).zoom > 1.05);
-  await c.run(() => window.__card.shadowRoot.querySelector('[data-fe="l"]').click());
+  await c.run(() => window.__card.shadowRoot.querySelector('[data-k="ptz_left"]').click());
   assert.ok((await c.view()).pan < a);
-  await c.click('#fe-home');
+  await c.click('#pstop');
   assert.equal((await c.view()).pan, 0);
   assert.deepEqual((await c.rec()).calls, []);
   await c.close();
@@ -120,7 +120,7 @@ test('Steuerkreuz bewegt den Blick ohne Dienstaufruf, Tastatur geht auch', async
 
 test('Originalbild umschalten; Kamera ohne fisheye bleibt wie bisher', async () => {
   const c = await open();
-  const has = () => c.run(() => ({ fe: !!window.__card.shadowRoot.querySelector('.media canvas.fe'), ptz: !!window.__card.shadowRoot.querySelector('[data-id="ptz"]'), btn: window.__card.shadowRoot.getElementById('fe-raw').style.display !== 'none' }));
+  const has = () => wait(50).then(() => c.run(() => ({ fe: !!window.__card.shadowRoot.querySelector('.media canvas.fe'), ptz: !!window.__card.shadowRoot.querySelector('[data-id="ptz"]'), btn: window.__card.shadowRoot.getElementById('fe-raw').style.display !== 'none' })));
   assert.deepEqual(await has(), { fe: true, ptz: true, btn: true });
   await c.click('#fe-raw');
   assert.deepEqual(await has(), { fe: false, ptz: false, btn: true });
@@ -137,25 +137,27 @@ test('Livebild: das Video des Players wird entzerrt, nach dem Stoppen das neue V
   await wait(200);
   await feed(c, 'window.__card._liveVideo()');
   await wait(800);
-  assert.equal(await c.run(() => { const k = window.__card; return k._feSurf.get(k._cam).last === k._liveVideo(); }), true);
+  assert.equal(await c.run(() => { const k = window.__card; return k._feSurf.get(k._cam).src === k._liveVideo(); }), true);
   assert.equal(await c.at(0.5, 0.1), 'Ost');
   await c.run(() => window.__card._stopLive());
   await wait(300);
-  assert.equal(await c.run(() => { const k = window.__card; return k._feSurf.get(k._cam).last === k.$('prev'); }), true);
+  assert.equal(await c.run(() => { const k = window.__card; return k._feSurf.get(k._cam).src === k.$('prev'); }), true);
   assert.deepEqual(c.errors, []);
   await c.close();
 });
 
 test('Aufnahme: entzerrt über dem Video, die Bedienleiste des Videos bleibt frei; danach ohne Reste', async () => {
   const c = await open(cfg(), { mediaCameras: ['Garten'], files: ['08:00:00 0:00:30 Person'] });
-  await c.run(() => { const k = window.__card; k._playing = { time: '08:00', start: 0, dur: 30, types: ['person'] }; k._update(); });
+  await c.run(() => { const k = window.__card; k.$('video').style.opacity = '0.9'; k._playing = { time: '08:00', start: 0, dur: 30, types: ['person'] }; k._update(); });
   await feed(c, "window.__card.$('video')");
   await wait(500);
   assert.equal(await c.at(0.5, 0.1), 'Nord');
   const m = await c.run(() => { const k = window.__card, h = (e) => e.getBoundingClientRect(); return { cv: h(k.shadowRoot.querySelector('.fe')).bottom, v: h(k.$('video')).top, vh: h(k.$('video')).height }; });
   assert.ok(Math.abs(m.cv - m.v) < 1 && m.vh === 56, JSON.stringify(m));
-  await c.run(() => window.__card._stopPlayback());
-  assert.equal(await c.run(() => window.__card.$('video').style.cssText), '');
+  // Originalbild während der Aufnahme: das Video bekommt seine eigene Darstellung zurück
+  await c.click('#fe-raw');
+  await wait(100);
+  assert.equal(await c.run(() => window.__card.$('video').style.cssText), 'opacity: 0.9;');
   assert.deepEqual(c.errors, []);
   await c.close();
 });
@@ -173,8 +175,7 @@ test('Raster: nur die Fischaugen-Kachel wird entzerrt; dieselbe Kamera zweimal m
 test('ohne WebGL: Hinweis und Originalbild, kein Fehler', async () => {
   const c = await openCard(browser, server, { config: cfg(), hass: { states: STATES } });
   await c.run(() => { HTMLCanvasElement.prototype.getContext = () => null; });
-  await c.page.route(/\/x\.jpg/, (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"/>' }));
-  await c.run(() => window.__card._loadSnap(0, true));
+  await c.run((k) => window.__card.setConfig(k), cfg());
   await wait(300);
   assert.match((await c.info()).toast, /entzerren/);
   assert.equal(await c.run(() => !!window.__card.shadowRoot.querySelector('canvas.fe')), false);
@@ -190,5 +191,16 @@ test('Karte aushängen gibt WebGL frei, wieder einhängen zeigt das Bild erneut'
   await c.run(() => window.__p.appendChild(window.__card));
   await wait(200);
   assert.equal(await c.at(0.5, 0.1), 'Nord');
+  await c.close();
+});
+
+test('verlorener WebGL-Kontext: die Zeichenfläche wird neu aufgebaut', async () => {
+  const c = await open();
+  await c.run(() => { const k = window.__card; k._feSurf.get(k._cam).gl.getExtension('WEBGL_lose_context').loseContext(); });
+  await wait(100);
+  await c.run(() => window.__card._update());
+  await wait(200);
+  assert.equal(await c.at(0.5, 0.1), 'Nord');
+  assert.deepEqual(c.errors, []);
   await c.close();
 });

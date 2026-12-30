@@ -107,17 +107,16 @@ Any other `camera.*` entity works the same way, e.g. `entity: camera.terrace_hd_
 | `buttons`    | Own control panel for this camera, see [Control panel](#control-panel) |
 | `zoom`       | Start with this crop of the image, e.g. `1.5` for a fisheye lens (1 to 4). Zooming out shows the whole image |
 | `zoom_x`, `zoom_y` | Centre of the crop in % of the image width and height (default `50`) |
-| `fisheye`    | Flatten the round image of a fisheye camera and look around in it: `ceiling`, `wall` or `desk` (how the camera is mounted). See [Fisheye cameras](#fisheye-cameras) |
+| `fisheye`    | Flatten the image of a fisheye camera mounted on the `ceiling`, `wall` or `desk`, see [Fisheye cameras](#fisheye-cameras) |
 
 ## Fisheye cameras
 
-For cameras that send one round image, such as the Reolink FE-W and FE-P. The card shows a straightened section of it that you can pan, tilt and zoom. This happens in the browser: nothing moves on the camera, and every device has its own view.
+For cameras that send one round image, such as the Reolink FE-W. The card flattens a section of it, which you can pan, tilt and zoom. The camera itself doesn't move, so every device has its own view.
 
 ```yaml
 cameras:
   - entity: camera.living_room_clear
     fisheye: ceiling
-    fisheye_tilt: -45
 ```
 
 | Option | Description |
@@ -129,11 +128,11 @@ cameras:
 | `fisheye_x`, `fisheye_y` | Centre of the round image in % of the image width and height (default `50`) |
 | `fisheye_radius` | Size of the round image in % (default `100`: it touches the shorter sides of the image) |
 
-- **Look around:** drag the image, pinch or use the mouse wheel (with ctrl from the start view), or use the pan & tilt button in the control panel. Double-tap zooms in on a spot, double-tap again returns to the start view. The round button in the image switches to the original image and back.
-- **Several views of one camera:** add the camera several times with different names and start views, e.g. for the grid. Each one that is visible runs its own stream.
-- **Sharpness:** the section is only a part of the round image, so use the quality *Clear* if your browser can play it (H.265 often doesn't).
-- **Straight lines look bent, or the edge is black:** adjust `fisheye_fov`, `fisheye_radius` and the centre.
-- **Scrolling:** on a touch screen, dragging over the image moves the view instead of scrolling the page.
+- **Moving the view:** drag the image, pinch, or use the mouse wheel (from the start view with ctrl) or the pan & tilt pad. Double-tap zooms in on a spot, another double-tap goes back to the start view. On touch screens, dragging over the image no longer scrolls the page.
+- **Original image:** the round button in the image switches between the flattened and the original image.
+- **Several views:** add the camera more than once with different start views. Each visible one runs its own stream.
+- **Blurry:** use the quality *Clear*, if your browser plays it (it is often H.265).
+- **Bent lines or black edges:** adjust `fisheye_fov`, `fisheye_radius` and the centre.
 - Snapshot and picture in picture show the original round image.
 
 ## Entities

@@ -160,13 +160,8 @@ export class ReolinkAppCardEditor extends HTMLElement {
       { type: 'expandable', name: 'fisheye_grp', flatten: true, title: L.fisheye_grp, icon: 'mdi:panorama-fisheye', schema: [
         { name: 'fisheye', selector: { select: { mode: 'dropdown', options: ['off', ...FE_MOUNTS].map((v) => ({ value: v, label: L[`fe_${v}`] })) } } },
         { type: 'grid', name: '', schema: [
-          { name: 'fisheye_pan', selector: { number: { min: -180, max: 180, step: 5, mode: 'box', unit_of_measurement: '°' } } },
-          { name: 'fisheye_tilt', selector: { number: { min: -90, max: 90, step: 5, mode: 'box', unit_of_measurement: '°' } } },
-          { name: 'fisheye_zoom', selector: { number: { min: FE_ZOOM[0], max: FE_ZOOM[1], step: 0.1, mode: 'box' } } },
-          { name: 'fisheye_fov', selector: { number: { min: 90, max: 240, step: 1, mode: 'box', unit_of_measurement: '°' } } },
-          { name: 'fisheye_x', selector: { number: { min: 0, max: 100, step: 0.5, mode: 'box', unit_of_measurement: '%' } } },
-          { name: 'fisheye_y', selector: { number: { min: 0, max: 100, step: 0.5, mode: 'box', unit_of_measurement: '%' } } },
-          { name: 'fisheye_radius', selector: { number: { min: 20, max: 250, step: 1, mode: 'box', unit_of_measurement: '%' } } },
+          ...[['pan', -180, 180, 5, '°'], ['tilt', -90, 90, 5, '°'], ['zoom', ...FE_ZOOM, 0.1], ['fov', 90, 240, 1, '°'], ['x', 0, 100, 0.5, '%'], ['y', 0, 100, 0.5, '%'], ['radius', 20, 250, 1, '%']]
+            .map(([k, min, max, step, unit]) => ({ name: `fisheye_${k}`, selector: { number: { min, max, step, mode: 'box', ...(unit ? { unit_of_measurement: unit } : {}) } } })),
         ] },
       ] },
     ];
@@ -227,7 +222,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
       const cardBadge = () => this._config.playback_badge !== false;
       const cardOrder = () => this._config.playback_order || 'newest_first';
       const cardFit = () => this._config.doorbell_fit || 'contain';
-      const shown = (c) => ({ ...c, fisheye: c.fisheye === true ? 'ceiling' : c.fisheye || 'off', grid: c.grid !== false, aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || '16:9',
+      const shown = (c) => ({ ...c, fisheye: c.fisheye || 'off', grid: c.grid !== false, aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || '16:9',
         playback_badge: c.playback_badge !== undefined ? c.playback_badge !== false : cardBadge(), playback_order: c.playback_order || cardOrder(), doorbell_fit: c.doorbell_fit || cardFit(), detections: c.detections || this._config.detections || [] });
       form.data = shown(two ? withLens(cam) : cam); form.computeLabel = label;
       // Geänderte Karteneinstellungen (Bildformat, Uhrzeit, Erkennungen) gleich in der Anzeige der Kamera übernehmen

@@ -43,25 +43,25 @@ export default {
     box.classList.toggle('open', !!show);
     if (!show) return;
     // Fischauge: das Steuerkreuz bewegt den Blick im entzerrten Bild, nicht die Kamera
-    if (this._feOn()) { this._fePad(box); return; }
-    const preset = this._e('ptz_preset'), ps = this._st(preset);
+    const fe = this._feOn();
+    const preset = this._e('ptz_preset'), ps = fe ? null : this._st(preset);
     const opts = ps && Array.isArray(ps.attributes.options) ? ps.attributes.options : [];
-    const has = (k) => !!this._st(this._e(k));
+    const has = (k) => fe || !!this._st(this._e(k));
     // Ohne Zoom-Tasten: Zoomstufe als Zahl-Entität (TrackMix) mit + und −
     const numZoom = !has('ptz_zoom_in') && !has('ptz_zoom_out') && has('zoom_num');
-    const sig = `${this._idx}|${this._lang}|${opts.join(',')}|${['ptz_up', 'ptz_down', 'ptz_left', 'ptz_right', 'ptz_zoom_in', 'ptz_zoom_out'].map(has).join()}|${numZoom}`;
+    const sig = `${fe}|${this._idx}|${this._lang}|${opts.join(',')}|${['ptz_up', 'ptz_down', 'ptz_left', 'ptz_right', 'ptz_zoom_in', 'ptz_zoom_out'].map(has).join()}|${numZoom}`;
     if (box.dataset.sig !== sig) {
       box.dataset.sig = sig;
       const dir = (k, icon, cls) => (has(k) ? `<button class="pd ${cls}" data-k="${k}" title="${esc(`${this._t('ptz')}: ${this._t(`dir_${cls}`)}`)}"><ha-icon icon="${icon}"></ha-icon></button>` : '');
       box.innerHTML = `<div class="pwrap">
-          <div class="pad">${dir('ptz_up', 'mdi:chevron-up', 'u')}${dir('ptz_left', 'mdi:chevron-left', 'l')}<button class="pd c" id="pstop" title="${esc(this._t('ptz_stop'))}"><ha-icon icon="mdi:stop"></ha-icon></button>${dir('ptz_right', 'mdi:chevron-right', 'r')}${dir('ptz_down', 'mdi:chevron-down', 'd')}</div>
+          <div class="pad">${dir('ptz_up', 'mdi:chevron-up', 'u')}${dir('ptz_left', 'mdi:chevron-left', 'l')}<button class="pd c" id="pstop" title="${esc(this._t(fe ? 'fe_home' : 'ptz_stop'))}"><ha-icon icon="${fe ? 'mdi:image-filter-center-focus' : 'mdi:stop'}"></ha-icon></button>${dir('ptz_right', 'mdi:chevron-right', 'r')}${dir('ptz_down', 'mdi:chevron-down', 'd')}</div>
           <div class="pzoom">${has('ptz_zoom_in') ? `<button class="pz" data-k="ptz_zoom_in" title="${esc(this._t('zoom_in'))}"><ha-icon icon="mdi:magnify-plus-outline"></ha-icon></button>` : ''}${has('ptz_zoom_out') ? `<button class="pz" data-k="ptz_zoom_out" title="${esc(this._t('zoom_out'))}"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon></button>` : ''}${numZoom ? `<button class="pz" data-z="1" title="${esc(this._t('zoom_in'))}"><ha-icon icon="mdi:magnify-plus-outline"></ha-icon></button><small class="zv" id="zv"></small><button class="pz" data-z="-1" title="${esc(this._t('zoom_out'))}"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon></button>` : ''}</div>
         </div>
         ${opts.length ? `<div class="pre"><small>${esc(this._t('ptz_presets'))}</small><div class="chips">${opts.map((o) => `<button class="chip" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>` : ''}`;
-      box.querySelectorAll('[data-k]').forEach((b) => this._bindHold(b, b.dataset.k));
+      box.querySelectorAll('[data-k]').forEach((b) => (fe ? this._feHold(b, b.dataset.k) : this._bindHold(b, b.dataset.k)));
       box.querySelectorAll('[data-z]').forEach((b) => { b.onclick = () => this._stepZoom(+b.dataset.z); });
       const st = box.querySelector('#pstop');
-      if (st) st.onclick = () => this._press(this._e('ptz_stop'));
+      if (st) st.onclick = () => (fe ? this._feSet() : this._press(this._e('ptz_stop')));
       box.querySelectorAll('.chip').forEach((b) => { b.onclick = () => this._call('select', 'select_option', preset, { option: b.dataset.o }); });
     }
     box.querySelectorAll('.chip').forEach((b) => b.classList.toggle('sel', !!ps && ps.state === b.dataset.o));

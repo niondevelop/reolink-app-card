@@ -120,7 +120,7 @@ export default {
     $('dl').onclick = () => this._download();
     $('tlreset').onclick = () => this._tlReset();
     $('unzoom').onclick = () => this._unzoom();
-    $('fe-raw').onclick = () => this._feToggle();
+    $('fe-raw').onclick = () => { this._cam.feRaw = !this._cam.feRaw; this._update(); };
     $('lens').onclick = () => this._toggleLens();
     $('pip').onclick = () => this._pip();
     $('snd').onclick = () => { this._talkSoundOn = false; this._sound = !this._sound; this._sndCheck = this._sound; this._applySound(); this._update(); };
@@ -569,13 +569,13 @@ export default {
     $('lens').style.display = alt ? '' : 'none';
     if (alt) $('lens').title = this._t('lens_switch');
     // Fischauge: zwischen entzerrter Ansicht und rundem Originalbild wechseln
-    const fe = !this._grid && !this._feBroken && !!this._feOpt() && !priv;
+    const fe = !this._grid && !this._feBroken && !!c.fe && !priv;
     $('fe-raw').style.display = fe ? '' : 'none';
     if (fe) {
-      $('fe-raw').title = this._t(this._cam._feRaw ? 'fe_dewarp' : 'fe_original');
-      $('fe-raw').querySelector('ha-icon').setAttribute('icon', this._cam._feRaw ? 'mdi:panorama-variant-outline' : 'mdi:panorama-fisheye');
+      $('fe-raw').title = this._t(c.feRaw ? 'fe_dewarp' : 'fe_original');
+      $('fe-raw').querySelector('ha-icon').setAttribute('icon', c.feRaw ? 'mdi:panorama-variant-outline' : 'mdi:panorama-fisheye');
     }
-    this._feSync();
+    this._feKick();
     this._applyZoom();
     this._applyAr();
 

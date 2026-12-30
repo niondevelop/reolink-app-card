@@ -1,230 +1,144 @@
 /* Fischauge: entzerrte Ansicht mit virtuellem Schwenken, Neigen und Zoomen – Methoden der Klasse ReolinkAppCard.
-   Die Kamera liefert weiter das runde Bild; ein Canvas darüber zeigt den entzerrten Ausschnitt. Klappt das nicht
-   (kein WebGL, Bild von fremdem Server), bleibt das Originalbild sichtbar. */
-import { Dewarper, clampView, fisheyeOptions, focalPx, lookAt } from '../fisheye.js';
-import { deepFind, esc } from '../util.js';
+   Ein Canvas liegt über dem runden Originalbild; lässt sich das nicht entzerren, bleibt das Original sichtbar.
+   Pro Kamera: fe = Optionen, feView = Blick (fehlt in der Startansicht), feRaw = Originalbild zeigen. */
+import { Dewarper, clampView, focalPx, lookAt } from '../fisheye.js';
 
-const SPEED = 45; // Grad pro Sekunde bei Zoom 1 (Tasten)
-const STEP = 10; // Grad pro Schritt (Tastatur)
+const SPEED = 45; // Steuerkreuz: Grad pro Sekunde bei Zoom 1
 const DEG = 180 / Math.PI;
+const MOVES = { ptz_left: ['pan', -1], ptz_right: ['pan', 1], ptz_up: ['tilt', 1], ptz_down: ['tilt', -1], ptz_zoom_in: ['zoom', 1], ptz_zoom_out: ['zoom', -1] };
+// Vom Video einer Aufnahme bleibt nur die Bedienleiste sichtbar
+const BAR_CSS = 'position:absolute;inset:auto 0 0;width:100%;height:56px;object-fit:none;object-position:-99999px 0;background:#000;';
 
 export default {
-  /* ---------- Zustand ---------- */
-  _feOpt(cam = this._cam) {
-    if (!cam) return null;
-    if (cam._feOpt === undefined) cam._feOpt = fisheyeOptions(cam);
-    return cam._feOpt;
-  },
+  _feOn(cam = this._cam) { return !!cam.fe && !cam.feRaw && !this._feBroken && !this._privBlocked(cam); },
 
-  /* Entzerrte Ansicht aktiv? (nicht im Originalbild, im Privatsphäre-Modus oder nach einem Fehler) */
-  _feOn(cam = this._cam) { return !!this._feOpt(cam) && !cam._feRaw && !this._feBroken && !this._privBlocked(cam); },
-
-  /* Zeigt die Einzelansicht gerade das entzerrte Bild? */
+  /* Zeigt die Einzelansicht das entzerrte Bild? */
   _feStage() { return !this._grid && this._feOn(); },
 
   _feSize(cam = this._cam) {
-    const s = this._feSurf && this._feSurf.get(cam);
-    const el = s ? s.canvas : this.$ && this.$('stage');
-    return [(el && el.clientWidth) || 16, (el && el.clientHeight) || 9];
+    const el = this._feSurf?.get(cam)?.canvas || this.$('stage');
+    return [el.clientWidth || 16, el.clientHeight || 9];
   },
 
-  _feView(cam = this._cam) { return clampView(cam._feView || this._feOpt(cam).home, this._feOpt(cam), ...this._feSize(cam)); },
+  _feView(cam = this._cam) { return clampView(cam.feView || cam.fe.home, cam.fe, ...this._feSize(cam)); },
 
-  _feSet(change, cam = this._cam) {
-    const o = this._feOpt(cam);
-    if (!o) return;
-    cam._feView = clampView({ ...this._feView(cam), ...change }, o, ...this._feSize(cam));
+  /* Blick ändern; ohne Angabe zurück zur Startansicht */
+  _feSet(change) {
+    const cam = this._cam;
+    cam.feView = change && clampView({ ...this._feView(), ...change }, cam.fe, ...this._feSize());
     this._applyZoom();
     this._feKick();
   },
 
-  _feHome(cam = this._cam) { delete cam._feView; this._applyZoom(); this._feKick(); },
-
-  _feMoved(cam = this._cam) {
-    const v = this._feView(cam), h = clampView(this._feOpt(cam).home, this._feOpt(cam), ...this._feSize(cam));
-    return ['pan', 'tilt', 'zoom'].some((k) => Math.abs(v[k] - h[k]) > 0.01);
-  },
-
-  _feToggle() {
-    this._cam._feRaw = !this._cam._feRaw;
-    this._resetZoom();
-    this._update();
-  },
-
-  /* ---------- Bedienung im Bild ---------- */
-  /* Ziehen: der Bildinhalt folgt dem Finger; nahe der Senkrechten dreht pan sonst zu schnell */
+  /* Ziehen: der Bildinhalt folgt dem Finger. Nahe der Senkrechten gebremst, sonst dreht sich das Bild zu schnell */
   _feDrag(dx, dy) {
-    const v = this._feView(), f = focalPx(v.zoom, ...this._feSize());
-    this._feSet({ pan: v.pan - (dx / f) * DEG / Math.max(0.35, Math.cos(v.tilt / DEG)), tilt: v.tilt + (dy / f) * DEG });
+    const v = this._feView(), deg = DEG / focalPx(v.zoom, ...this._feSize());
+    this._feSet({ pan: v.pan - dx * deg / Math.max(0.35, Math.cos(v.tilt / DEG)), tilt: v.tilt + dy * deg });
   },
 
-  /* Doppeltipp: Stelle in die Mitte holen und vergrössern, beim zweiten Mal zurück zur Startansicht */
+  /* Doppeltipp: Stelle in die Mitte holen und vergrössern; ist schon vergrössert, zurück zur Startansicht */
   _feTap(x, y) {
-    if (this._feView().zoom > 1.5 * this._feOpt().home.zoom) { this._feHome(); return; }
-    const v = lookAt(x, y, ...this._feSize(), this._feView(), this._feOpt());
-    this._feSet({ ...v, zoom: v.zoom * 2 });
+    const v = this._feView();
+    if (v.zoom > 1.5 * this._cam.fe.home.zoom) this._feSet();
+    else this._feSet({ ...lookAt(x, y, ...this._feSize(), v, this._cam.fe), zoom: v.zoom * 2 });
   },
 
-  /* ---------- Steuerkreuz ---------- */
-  _feMove(dir, sec) {
-    const v = this._feView(), d = (SPEED / v.zoom) * sec;
-    if (dir === 'in' || dir === 'out') this._feSet({ zoom: v.zoom * (dir === 'in' ? 2 : 0.5) ** sec });
-    else if (dir === 'l' || dir === 'r') this._feSet({ pan: v.pan + (dir === 'r' ? d : -d) });
-    else this._feSet({ tilt: v.tilt + (dir === 'u' ? d : -d) });
+  _feMove(key, sec) {
+    const v = this._feView(), [axis, dir] = MOVES[key];
+    this._feSet({ [axis]: axis === 'zoom' ? v.zoom * 2 ** (dir * sec) : v[axis] + dir * sec * SPEED / v.zoom });
   },
 
-  _fePad(box) {
-    const sig = `fe|${this._idx}|${this._lang}`;
-    if (box.dataset.sig === sig) return;
-    box.dataset.sig = sig;
-    const btn = (k, icon, cls, title) => `<button class="${cls}" data-fe="${k}" title="${esc(title)}"><ha-icon icon="${icon}"></ha-icon></button>`;
-    const dir = (k, icon) => btn(k, icon, `pd ${k}`, `${this._t('ptz')}: ${this._t(`dir_${k}`)}`);
-    box.innerHTML = `<div class="pwrap">
-        <div class="pad">${dir('u', 'mdi:chevron-up')}${dir('l', 'mdi:chevron-left')}<button class="pd c" id="fe-home" title="${esc(this._t('fe_home'))}"><ha-icon icon="mdi:image-filter-center-focus"></ha-icon></button>${dir('r', 'mdi:chevron-right')}${dir('d', 'mdi:chevron-down')}</div>
-        <div class="pzoom">${btn('in', 'mdi:magnify-plus-outline', 'pz', this._t('zoom_in'))}${btn('out', 'mdi:magnify-minus-outline', 'pz', this._t('zoom_out'))}</div>
-      </div>`;
-    box.querySelector('#fe-home').onclick = () => this._feHome();
-    box.querySelectorAll('[data-fe]').forEach((b) => {
-      const k = b.dataset.fe;
-      let raf = 0, t = 0;
-      const stop = () => { cancelAnimationFrame(raf); raf = 0; };
-      const step = (now) => {
-        if (!b.isConnected || !this._feOn()) { stop(); return; }
-        this._feMove(k, Math.min(0.1, Math.max(0, now - t) / 1000));
-        t = now;
-        raf = requestAnimationFrame(step);
-      };
-      b.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        try { b.setPointerCapture(e.pointerId); } catch (_) { /* ignorieren */ }
-        stop();
-        // Auch ein kurzer Tipp bewegt sichtbar
-        this._feMove(k, 0.1);
-        t = performance.now();
-        raf = requestAnimationFrame(step);
-      });
-      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((x) => b.addEventListener(x, stop));
-      b.addEventListener('contextmenu', (e) => e.preventDefault());
-      // Tastatur (Enter/Leertaste) löst einen Klick ohne Zeiger aus
-      b.addEventListener('click', (e) => { if (e.detail === 0) this._feMove(k, STEP / SPEED); });
+  /* Steuerkreuz: gedrückt halten bewegt den Blick, die Tastatur bewegt ihn schrittweise */
+  _feHold(btn, key) {
+    let raf = 0, last = 0;
+    const step = (now) => {
+      // Die Karte kann inzwischen eine andere Kamera zeigen (Sprung bei Erkennung)
+      if (!btn.isConnected || !this._feOn()) return;
+      this._feMove(key, (now - last) / 1000);
+      last = now;
+      raf = requestAnimationFrame(step);
+    };
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      btn.setPointerCapture(e.pointerId);
+      this._feMove(key, 0.1);
+      last = performance.now();
+      raf = requestAnimationFrame(step);
     });
+    btn.addEventListener('lostpointercapture', () => cancelAnimationFrame(raf));
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+    btn.addEventListener('click', (e) => { if (e.detail === 0) this._feMove(key, 0.2); });
   },
 
   /* ---------- Zeichnen ---------- */
-  /* Aktuelle Bildquelle: laufendes Video (live oder Aufnahme), Bildfolge oder das Vorschaubild */
-  _feSource(cam, s) {
-    const i = this._cams.indexOf(cam), ready = (v) => v && v.isConnected && v.readyState >= 2 && v.videoWidth > 0;
-    if (!this._grid && this._playing) { const v = this._vid(); return ready(v) ? v : null; }
-    const el = this._live && this._pics[this._grid ? i : 0];
-    if (el) {
-      if (!s.src || s.el !== el || !s.src.isConnected) {
-        const now = performance.now();
-        // Der Player baut sein Video erst nach und nach auf: nur ab und zu suchen
-        if (s.el !== el || now - (s.look || 0) > 200) {
-          s.look = now; s.el = el;
-          const find = (sel) => (el.matches(sel) ? el : (el.shadowRoot && deepFind(el.shadowRoot, sel)) || deepFind(el, sel));
-          const p = find('ha-camera-stream');
-          s.src = (p && 'videoElement' in p && p.videoElement) || find('video') || find('img');
-        }
-      }
-      const x = s.src;
-      if (x && (x.tagName === 'IMG' ? x.naturalWidth > 0 : ready(x))) return x;
-    }
-    // Vorschaubild nur, wenn es zu dieser Kamera gehört
-    const pv = this._grid ? s.canvas.parentElement && s.canvas.parentElement.querySelector('.prev') : this.$('prev');
-    return pv && this._snaps[i] && pv.getAttribute('src') === this._snaps[i].url && pv.complete && pv.naturalWidth ? pv : null;
+  /* Laufendes Video, Bildfolge oder Vorschaubild; null, solange nichts davon bereit ist */
+  _feSource(cam, canvas) {
+    const i = this._cams.indexOf(cam);
+    const pic = this._live && this._pics[this._grid ? i : 0];
+    const m = this._playing ? this._vid() : pic && this._liveMedia(pic);
+    if (m && (m.naturalWidth || (m.readyState >= 2 && m.videoWidth))) return m;
+    const prev = canvas.parentElement.querySelector('.prev');
+    return !this._playing && prev.complete && prev.naturalWidth && prev.getAttribute('src') === this._snaps[i]?.url ? prev : null;
   },
 
-  /* Zeichenflächen an die Ansicht anpassen: eine in der Einzelansicht, im Raster eine je Fischaugen-Kachel */
+  /* Einen Durchgang zeichnen. Solange ein Video läuft, folgt mit jedem Bild der nächste. */
+  _feFrame() {
+    this._feRaf = 0;
+    try {
+      this._feSync();
+      this._feSurf.forEach((s, cam) => {
+        const src = this._feSource(cam, s.canvas);
+        // Bildfolgen (MJPEG) melden keine neuen Einzelbilder: 15-mal pro Sekunde übernehmen
+        const key = src && (src.tagName === 'VIDEO' ? src.currentTime : src.classList.contains('prev') ? src.src : Math.floor(performance.now() / 66));
+        s.render(src, key, this._feView(cam), cam.fe);
+      });
+    } catch (e) {
+      this._feBroken = true;
+      this._feFree();
+      console.warn('[reolink-app-card] Fischauge lässt sich nicht entzerren', e);
+      this._toast({ text: this._t('fe_failed'), color: '#636366', icon: 'mdi:panorama-fisheye', wrap: true });
+      this._update();
+    }
+    if (this._feSurf.size && (this._live || this._playing)) this._feKick();
+  },
+
+  _feKick() {
+    if (this._feRaf || this._feBroken || !this.isConnected || !this._cams.some((c) => c.fe)) return;
+    this._feRaf = requestAnimationFrame(() => this._feFrame());
+  },
+
+  /* Zeichenflächen an die Ansicht anpassen: eine in der Einzelansicht, im Raster eine je entzerrter Kachel */
   _feSync() {
-    if (!this._built || !this._cams.some((c) => this._feOpt(c))) { this._feFree(); return; }
     const want = new Map();
-    if (this._grid) {
-      this.$('grid').querySelectorAll('.cell').forEach((cell) => { const c = this._cams[+cell.dataset.i]; if (this._feOn(c)) want.set(c, cell); });
-    } else if (this._feOn()) want.set(this._cam, this.$('media'));
-    this._feSurf = this._feSurf || new Map();
-    [...this._feSurf].forEach(([c, s]) => { if (want.get(c) !== s.canvas.parentElement || (s.dw && s.dw.lost)) this._feDrop(c); });
+    if (this._grid) this.$('grid').querySelectorAll('.cell').forEach((cell) => { const c = this._cams[+cell.dataset.i]; if (this._feOn(c)) want.set(c, cell); });
+    else if (this._feOn()) want.set(this._cam, this.$('media'));
+    const surf = this._feSurf = this._feSurf || new Map();
+    surf.forEach((s, c) => { if (want.get(c) !== s.canvas.parentElement || s.gl.isContextLost()) { s.destroy(); surf.delete(c); } });
     want.forEach((host, c) => {
-      if (this._feSurf.has(c)) return;
-      const canvas = document.createElement('canvas');
-      canvas.className = 'fe';
-      const after = host.querySelector(':scope > .pic');
-      if (after) after.after(canvas); else host.appendChild(canvas);
-      this._feSurf.set(c, { canvas });
+      if (surf.has(c)) return;
+      const s = new Dewarper();
+      s.canvas.className = 'fe';
+      host.querySelector('.pic').after(s.canvas);
+      surf.set(c, s);
     });
-    const stage = this.$('stage'), on = this._feStage();
-    stage.classList.toggle('dewarp', on);
-    // Aufnahme: vom Video bleibt nur die Bedienleiste unten sichtbar (auch im HLS-Player von Home Assistant)
-    const vid = on && this._playing ? this._vid() : null;
-    if (this._feVid && this._feVid !== vid) { this._feVid.style.cssText = ''; this._feVid = null; }
-    if (vid && vid !== this._feVid) {
-      this._feVid = vid;
-      vid.style.cssText = 'position:absolute;inset:auto 0 0;width:100%;height:56px;max-height:none;object-fit:none;object-position:-99999px 0;background:#000;';
-    }
-    if (want.size) this._feKick();
+    this.$('stage').classList.toggle('dewarp', this._feStage());
+    this._feBar(this._feStage() && this._playing ? this._vid() : null);
   },
 
-  _feDrop(cam) {
-    const s = this._feSurf.get(cam);
-    if (!s) return;
-    if (s.dw) s.dw.destroy();
-    s.canvas.remove();
-    this._feSurf.delete(cam);
+  /* Video der Aufnahme auf seine Bedienleiste verkleinern; das vorherige bekommt seine Darstellung zurück */
+  _feBar(video) {
+    if (video === this._feVid?.el) return;
+    if (this._feVid) this._feVid.el.style.cssText = this._feVid.css;
+    this._feVid = video && { el: video, css: video.style.cssText };
+    if (video) video.style.cssText += BAR_CSS;
   },
 
   _feFree() {
     cancelAnimationFrame(this._feRaf);
     this._feRaf = 0;
-    if (this._feSurf) [...this._feSurf.keys()].forEach((c) => this._feDrop(c));
-    if (this._feVid) { this._feVid.style.cssText = ''; this._feVid = null; }
-  },
-
-  /* Zeichnen anstossen. Solange ein Video läuft, geht es mit jedem Bild weiter, sonst genügt ein Durchgang */
-  _feKick() {
-    if (this._feRaf || !this._feSurf || !this._feSurf.size) return;
-    this._feRaf = requestAnimationFrame(() => {
-      this._feRaf = 0;
-      // Der HLS-Player baut sein Video erst nach dem Start auf
-      if (this._feStage() && this._playing && this._vid() !== this._feVid) this._feSync();
-      let lost = false;
-      [...this._feSurf].forEach(([c, s]) => { this._fePaint(c, s); if (s.dw && s.dw.lost) lost = true; });
-      if (this._feBroken) { this._feFree(); this._resetZoom(); this._update(); return; }
-      if (lost) { this._feSync(); return; }
-      if (this.isConnected && (this._live || this._playing)) this._feKick();
-    });
-  },
-
-  _fePaint(cam, s) {
-    const o = this._feOpt(cam), cv = s.canvas;
-    const src = this._feSource(cam, s);
-    try {
-      let fresh = false;
-      if (src) {
-        // Nur neue Einzelbilder hochladen; Bildfolgen (MJPEG) melden keine, darum höchstens 15-mal pro Sekunde
-        const mjpeg = src.tagName === 'IMG' && !src.classList.contains('prev');
-        const key = src.tagName === 'VIDEO' ? src.currentTime : mjpeg ? Math.floor(performance.now() / 66) : src.src;
-        if (s.last !== src || s.key !== key) {
-          if (!s.dw) s.dw = new Dewarper(cv);
-          fresh = s.dw.upload(src);
-          if (fresh) { s.last = src; s.key = key; }
-        }
-      }
-      if (!s.dw || !s.dw.sw || s.dw.lost) return;
-      const k = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * k), h = Math.round(cv.clientHeight * k);
-      if (!w || !h) return;
-      const v = this._feView(cam), sig = `${v.pan}|${v.tilt}|${v.zoom}|${w}|${h}`;
-      if (!fresh && s.sig === sig) return;
-      if (cv.width !== w) cv.width = w;
-      if (cv.height !== h) cv.height = h;
-      s.dw.draw(v, o);
-      s.sig = sig;
-      cv.classList.add('ok');
-    } catch (e) {
-      // Kontext verloren ist kein Fehler: der nächste Durchgang baut ihn neu auf
-      if (s.dw && s.dw.lost) return;
-      this._feBroken = true;
-      console.warn('[reolink-app-card] Fischauge kann nicht entzerrt werden', e);
-      this._toast({ text: this._t('fe_failed'), color: '#636366', icon: 'mdi:panorama-fisheye', wrap: true });
-    }
+    this._feSurf?.forEach((s) => s.destroy());
+    this._feSurf = new Map();
+    this._feBar(null);
+    this.$?.('stage').classList.remove('dewarp');
   },
 };

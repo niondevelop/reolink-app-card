@@ -1,39 +1,42 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clampView, fisheyeOptions, lookAt, pixelRay, rayToUv, viewBasis } from '../../src/fisheye.js';
+import { clampView, fisheyeOptions, lookAt, viewBasis } from '../../src/fisheye.js';
 
 const near = (a, b, msg) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-6, `${msg || ''} ${a} ≠ ${b}`));
-const centre = (view, c, sw = 1000, sh = 1000) => rayToUv(viewBasis(view, c.fisheye).fwd, fisheyeOptions(c), sw, sh);
 const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+/* Wo die Mitte des Blicks im quadratischen Kamerabild liegt (0–1, y nach unten) */
+const centre = (pan, tilt, mount) => {
+  const [x, y, z] = viewBasis({ pan, tilt }, mount).fwd, r = Math.acos(z) / (Math.PI / 2) / 2 / (Math.hypot(x, y) || 1);
+  return [0.5 + x * r, 0.5 - y * r];
+};
 
-test('Optionen: aus, true = Decke, Startansicht je Montage, ungültige Werte', () => {
+test('Optionen: aus, Startansicht je Montage, ungültige Werte', () => {
   assert.equal(fisheyeOptions({}), null);
   assert.equal(fisheyeOptions({ fisheye: false }), null);
   assert.equal(fisheyeOptions({ fisheye: 'off' }), null);
-  assert.equal(fisheyeOptions({ fisheye: true }).mount, 'ceiling');
   assert.deepEqual(fisheyeOptions({ fisheye: 'wall' }).home, { pan: 0, tilt: 0, zoom: 1 });
   assert.equal(fisheyeOptions({ fisheye: 'desk' }).home.tilt, 45);
   assert.deepEqual(fisheyeOptions({ fisheye: 'ceiling', fisheye_tilt: -500, fisheye_zoom: 'x' }).home, { pan: 0, tilt: -90, zoom: 1 });
 });
 
 test('Wand: Mitte, 45° rechts und 45° hoch liegen auf dem halben Radius', () => {
-  const c = { fisheye: 'wall' };
-  near(centre({ pan: 0, tilt: 0 }, c), [0.5, 0.5]);
-  near(centre({ pan: 45, tilt: 0 }, c), [0.75, 0.5]);
-  near(centre({ pan: 0, tilt: 45 }, c), [0.5, 0.25]);
+  const mount = 'wall';
+  near(centre(0, 0, mount), [0.5, 0.5]);
+  near(centre(45, 0, mount), [0.75, 0.5]);
+  near(centre(0, 45, mount), [0.5, 0.25]);
 });
 
 test('Decke: senkrecht nach unten ist die Mitte, oben im Bild ist vorne, Osten rechts', () => {
-  const c = { fisheye: 'ceiling' };
-  near(centre({ pan: 0, tilt: -90 }, c), [0.5, 0.5]);
-  near(centre({ pan: 0, tilt: 0 }, c), [0.5, 0]);
-  near(centre({ pan: 90, tilt: -45 }, c), [0.75, 0.5]);
+  const mount = 'ceiling';
+  near(centre(0, -90, mount), [0.5, 0.5]);
+  near(centre(0, 0, mount), [0.5, 0]);
+  near(centre(90, -45, mount), [0.75, 0.5]);
 });
 
 test('Tisch: senkrecht nach oben ist die Mitte, rechts/links gespiegelt zur Decke', () => {
-  const c = { fisheye: 'desk' };
-  near(centre({ pan: 0, tilt: 90 }, c), [0.5, 0.5]);
-  near(centre({ pan: 90, tilt: 45 }, c), [0.25, 0.5]);
+  const mount = 'desk';
+  near(centre(0, 90, mount), [0.5, 0.5]);
+  near(centre(90, 45, mount), [0.25, 0.5]);
 });
 
 test('keine Spiegelung: die Achsen bilden in jeder Montage ein Rechtssystem wie das Kamerabild', () => {
@@ -44,12 +47,6 @@ test('keine Spiegelung: die Achsen bilden in jeder Montage ein Rechtssystem wie 
     near(cross, f, m);
     assert.ok(Math.abs(dot(r, u)) < 1e-9 && Math.abs(dot(r, f)) < 1e-9);
   }
-});
-
-test('Bildkreis: 16:9-Quelle, Mitte und Grösse einstellbar, ausserhalb kein Bild', () => {
-  near(centre({ pan: 45, tilt: 0 }, { fisheye: 'wall' }, 1600, 900), [0.5 + 225 / 1600, 0.5]);
-  near(centre({ pan: 45, tilt: 0 }, { fisheye: 'wall', fisheye_x: 40, fisheye_radius: 50 }), [0.525, 0.5]);
-  assert.equal(centre({ pan: 80, tilt: 0 }, { fisheye: 'wall', fisheye_fov: 140 }), null);
 });
 
 test('Grenzen: Decke dreht endlos, Horizont und Bildrand bleiben ausserhalb', () => {
@@ -65,7 +62,8 @@ test('Grenzen: Decke dreht endlos, Horizont und Bildrand bleiben ausserhalb', ()
 test('lookAt holt den angetippten Punkt in die Mitte', () => {
   for (const mount of ['ceiling', 'wall', 'desk']) {
     const o = fisheyeOptions({ fisheye: mount }), view = clampView({ pan: 10, tilt: o.home.tilt, zoom: 3 }, o, 400, 200);
-    const ray = pixelRay(300, 60, 400, 200, view, mount), len = Math.hypot(...ray);
+    // Punkt 100 px rechts und 40 px über der Mitte; Brennweite 600 px
+    const b = viewBasis(view, mount), ray = b.fwd.map((v, i) => v + b.right[i] / 6 + b.up[i] / 15), len = Math.hypot(...ray);
     near(viewBasis(lookAt(300, 60, 400, 200, view, o), mount).fwd, ray.map((v) => v / len), mount);
   }
 });

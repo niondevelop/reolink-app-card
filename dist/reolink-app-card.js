@@ -330,10 +330,10 @@
       next: "Nächster Clip",
       download: "Herunterladen",
       reset_zoom: "Zoom zurücksetzen",
-      fe_original: "Rundes Originalbild zeigen",
+      fe_original: "Originalbild zeigen",
       fe_dewarp: "Entzerrte Ansicht zeigen",
       fe_home: "Zurück zur Startansicht",
-      fe_failed: "Das Fischaugenbild lässt sich auf diesem Gerät nicht entzerren. Es wird das Originalbild gezeigt.",
+      fe_failed: "Dieses Gerät kann das Fischaugenbild nicht entzerren. Das Originalbild wird gezeigt.",
       preview_at: "Bild {time}",
       bat_low: "Akku schwach · {name} {v} %",
       temp_high: "Akku zu warm · {name} {v} {u}",
@@ -677,10 +677,10 @@
       next: "Next clip",
       download: "Download",
       reset_zoom: "Reset zoom",
-      fe_original: "Show the original round image",
+      fe_original: "Show the original image",
       fe_dewarp: "Show the flattened view",
       fe_home: "Back to start view",
-      fe_failed: "The fisheye image can't be flattened on this device. The original image is shown.",
+      fe_failed: "This device can't flatten the fisheye image. Showing the original.",
       preview_at: "Image {time}",
       bat_low: "Battery low · {name} {v} %",
       temp_high: "Battery too hot · {name} {v} {u}",
@@ -3341,6 +3341,112 @@
     }
   };
 
+  // src/fisheye.js
+  var FE_MOUNTS = ["ceiling", "wall", "desk"];
+  var FE_ZOOM = [0.6, 8];
+  var RAD = Math.PI / 180;
+  var TILT = { ceiling: -45, wall: 0, desk: 45 };
+  var clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  function fisheyeOptions(c) {
+    if (!FE_MOUNTS.includes(c.fisheye)) return null;
+    const num = (k, def, a, b) => clamp(Number.isFinite(+c[`fisheye_${k}`]) ? +c[`fisheye_${k}`] : def, a, b);
+    return {
+      mount: c.fisheye,
+      half: num("fov", 180, 90, 240) / 2 * RAD,
+      x: num("x", 50, 0, 100) / 100,
+      y: num("y", 50, 0, 100) / 100,
+      r: num("radius", 100, 20, 250) / 100,
+      home: { pan: num("pan", 0, -180, 180), tilt: num("tilt", TILT[c.fisheye], -90, 90), zoom: num("zoom", 1, ...FE_ZOOM) }
+    };
+  }
+  var focalPx = (zoom, w, h) => Math.max(w, h) / 2 * zoom;
+  function clampView({ pan, tilt, zoom }, { mount, half }, w, h) {
+    zoom = clamp(zoom, ...FE_ZOOM);
+    const f = focalPx(zoom, w, h);
+    const maxPan = Math.max(0, (half - Math.atan(w / 2 / f)) / RAD), maxTilt = (half - Math.atan(h / 2 / f)) / RAD;
+    if (mount === "wall") {
+      const t = clamp(maxTilt, 0, 90);
+      return { pan: clamp(pan, -maxPan, maxPan), tilt: clamp(tilt, -t, t), zoom };
+    }
+    const edge = clamp(maxTilt - 90, -90, 90);
+    return { pan: ((pan + 540) % 360 + 360) % 360 - 180, tilt: mount === "ceiling" ? clamp(tilt, -90, edge) : clamp(tilt, -edge, 90), zoom };
+  }
+  function viewBasis({ pan, tilt }, mount) {
+    const sp = Math.sin(pan * RAD), cp = Math.cos(pan * RAD), st = Math.sin(tilt * RAD), ct = Math.cos(tilt * RAD);
+    const lens = { ceiling: ([e, u, n]) => [e, n, -u], wall: (v) => v, desk: ([e, u, n]) => [-e, n, u] }[mount];
+    return { right: lens([cp, 0, -sp]), up: lens([-sp * st, ct, -cp * st]), fwd: lens([sp * ct, st, cp * ct]) };
+  }
+  function lookAt(x, y, w, h, view, o) {
+    const { right, up, fwd } = viewBasis(view, "wall"), f = focalPx(view.zoom, w, h);
+    const [e, u, n] = fwd.map((v, i) => v + right[i] * (x - w / 2) / f + up[i] * (h / 2 - y) / f);
+    return clampView({ pan: Math.atan2(e, n) / RAD, tilt: Math.atan2(u, Math.hypot(e, n)) / RAD, zoom: view.zoom }, o, w, h);
+  }
+  var VERT = "attribute vec2 p; varying vec2 q; void main() { q = p; gl_Position = vec4(p, 0.0, 1.0); }";
+  var FRAG = `precision highp float;
+varying vec2 q; uniform sampler2D tex; uniform vec3 right, up, fwd; uniform vec2 extent, centre, radius; uniform float halfAngle;
+void main() {
+  vec3 d = fwd + right * q.x * extent.x + up * q.y * extent.y;
+  float len = length(d.xy), angle = atan(len, d.z);
+  vec2 uv = centre + d.xy / max(len, 1e-6) * vec2(1.0, -1.0) * radius * angle / halfAngle;
+  bool inside = angle <= halfAngle && uv == clamp(uv, 0.0, 1.0);
+  gl_FragColor = vec4(inside ? texture2D(tex, uv).rgb : vec3(0.0), 1.0);
+}`;
+  var Dewarper = class {
+    constructor() {
+      this.canvas = document.createElement("canvas");
+      const gl = this.gl = this.canvas.getContext("webgl", { alpha: false, antialias: false });
+      if (!gl) throw new Error("WebGL");
+      const prog = this.prog = gl.createProgram();
+      [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]].forEach(([type, src]) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        gl.attachShader(prog, s);
+      });
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("WebGL");
+      gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      ["WRAP_S", "WRAP_T"].forEach((k) => gl.texParameteri(gl.TEXTURE_2D, gl[`TEXTURE_${k}`], gl.CLAMP_TO_EDGE));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    }
+    /* src: Video, Bild oder null (noch keins: das letzte bleibt stehen); key ändert sich mit jedem neuen Einzelbild */
+    render(src, key, view, o) {
+      const { gl, canvas } = this, dpr = Math.min(2, window.devicePixelRatio);
+      const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+      const fresh = src && (src !== this.src || key !== this.key), sig = [w, h, view.pan, view.tilt, view.zoom].join();
+      if (fresh) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
+        this.src = src;
+        this.key = key;
+        this.size = [src.videoWidth || src.naturalWidth, src.videoHeight || src.naturalHeight];
+      }
+      if (!this.src || !fresh && sig === this.sig) return;
+      this.sig = sig;
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== h) canvas.height = h;
+      const set = (type, name, ...v) => gl[`uniform${type}`](gl.getUniformLocation(this.prog, name), ...v);
+      const f = focalPx(view.zoom, w, h), r = o.r * Math.min(...this.size) / 2;
+      Object.entries(viewBasis(view, o.mount)).forEach(([name, v]) => set("3f", name, ...v));
+      set("2f", "extent", w / 2 / f, h / 2 / f);
+      set("2f", "centre", o.x, o.y);
+      set("2f", "radius", r / this.size[0], r / this.size[1]);
+      set("1f", "halfAngle", o.half);
+      gl.viewport(0, 0, w, h);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      canvas.classList.add("ok");
+    }
+    /* WebGL-Kontexte sind knapp: sofort freigeben, nicht erst beim Aufräumen des Browsers */
+    destroy() {
+      this.gl.getExtension("WEBGL_lose_context")?.loseContext();
+      this.canvas.remove();
+    }
+  };
+
   // src/card/core.js
   var PRIV_WAIT = 3e3;
   var TELE = {
@@ -3385,7 +3491,7 @@
         const entity = c.entity || (/^camera\./.test(String(c.prefix || "")) ? c.prefix : void 0);
         const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split(".").pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, "").replace(CAM_SUFFIX, "");
         const lens = c.lens != null && c.lens !== "" && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, ptz_speed: c.ptz_speed, playback_order: c.playback_order, doorbell_fit: c.doorbell_fit, controls_style: c.controls_style, controls_color: c.controls_color, controls_icon_color: c.controls_icon_color, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, fisheye: c.fisheye, fisheye_fov: c.fisheye_fov, fisheye_x: c.fisheye_x, fisheye_y: c.fisheye_y, fisheye_radius: c.fisheye_radius, fisheye_pan: c.fisheye_pan, fisheye_tilt: c.fisheye_tilt, fisheye_zoom: c.fisheye_zoom, over };
+        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, ptz_speed: c.ptz_speed, playback_order: c.playback_order, doorbell_fit: c.doorbell_fit, controls_style: c.controls_style, controls_color: c.controls_color, controls_icon_color: c.controls_icon_color, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, fe: fisheyeOptions(c), over };
       });
       this._idx = 0;
       this._mode = "live";
@@ -3808,7 +3914,7 @@
       if (this._built) {
         this._observe();
         this._observeThumbnails();
-        this._feSync();
+        this._feKick();
       }
       window.addEventListener("location-changed", this._onLink);
       window.addEventListener("popstate", this._onLink);
@@ -4194,386 +4300,142 @@
     }
   };
 
-  // src/fisheye.js
-  var FE_MOUNTS = ["ceiling", "wall", "desk"];
-  var FE_ZOOM = [0.6, 8];
-  var RAD = Math.PI / 180;
-  var clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  var num = (v, d, a, b) => v === void 0 || v === null || v === "" || Number.isNaN(+v) ? d : clamp(+v, a, b);
-  function fisheyeOptions(c) {
-    if (!c || !c.fisheye) return null;
-    const mount = c.fisheye === true ? "ceiling" : String(c.fisheye).toLowerCase();
-    if (!FE_MOUNTS.includes(mount)) return null;
-    return {
-      mount,
-      half: num(c.fisheye_fov, 180, 90, 240) / 2 * RAD,
-      x: num(c.fisheye_x, 50, 0, 100) / 100,
-      y: num(c.fisheye_y, 50, 0, 100) / 100,
-      r: num(c.fisheye_radius, 100, 20, 250) / 100,
-      home: {
-        pan: num(c.fisheye_pan, 0, -180, 180),
-        tilt: num(c.fisheye_tilt, mount === "wall" ? 0 : mount === "desk" ? 45 : -45, -90, 90),
-        zoom: num(c.fisheye_zoom, 1, FE_ZOOM[0], FE_ZOOM[1])
-      }
-    };
-  }
-  var focalPx = (zoom, w, h) => Math.max(w, h) / 2 * zoom;
-  function clampView(v, o, w = 16, h = 9) {
-    const zoom = clamp(v.zoom, FE_ZOOM[0], FE_ZOOM[1]), f = focalPx(zoom, w, h), half = o.half / RAD;
-    const hx = Math.atan(w / 2 / f) / RAD, hy = Math.atan(h / 2 / f) / RAD;
-    let { pan, tilt } = v;
-    if (o.mount === "wall") {
-      const px = Math.max(0, half - hx), py = clamp(half - hy, 0, 90);
-      pan = clamp(pan, -px, px);
-      tilt = clamp(tilt, -py, py);
-    } else {
-      pan = ((pan + 180) % 360 + 360) % 360 - 180;
-      const edge = clamp(half - 90 - hy, -90, 90);
-      tilt = o.mount === "ceiling" ? clamp(tilt, -90, edge) : clamp(tilt, -edge, 90);
-    }
-    return { pan, tilt, zoom };
-  }
-  function viewBasis({ pan, tilt }, mount) {
-    const p = pan * RAD, t = tilt * RAD, sp = Math.sin(p), cp = Math.cos(p), st = Math.sin(t), ct = Math.cos(t);
-    const lens = mount === "ceiling" ? ([e, u, n]) => [e, n, -u] : mount === "desk" ? ([e, u, n]) => [-e, n, u] : (v) => v;
-    return { right: lens([cp, 0, -sp]), up: lens([-sp * st, ct, -cp * st]), fwd: lens([sp * ct, st, cp * ct]) };
-  }
-  function lookAt(px, py, w, h, view, o) {
-    const b = viewBasis(view, "wall"), f = focalPx(view.zoom, w, h), x = (px - w / 2) / f, y = (h / 2 - py) / f;
-    const [e, u, n] = b.fwd.map((v, i) => v + b.right[i] * x + b.up[i] * y);
-    return clampView({ pan: Math.atan2(e, n) / RAD, tilt: Math.atan2(u, Math.hypot(e, n)) / RAD, zoom: view.zoom }, o, w, h);
-  }
-  var VERT = "attribute vec2 p; varying vec2 q; void main() { q = p; gl_Position = vec4(p, 0.0, 1.0); }";
-  var FRAG = `precision highp float;
-varying vec2 q; uniform sampler2D tex; uniform vec3 R, U, F; uniform vec2 ext, c, rad; uniform float hf;
-void main() {
-  vec3 d = normalize(F + R * q.x * ext.x + U * q.y * ext.y);
-  float xy = length(d.xy), th = atan(xy, d.z);
-  vec2 uv = c + (xy > 1e-6 ? d.xy / xy : vec2(0.0)) * vec2(1.0, -1.0) * rad * (th / hf);
-  bool ok = th <= hf && all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)));
-  gl_FragColor = ok ? vec4(texture2D(tex, uv).rgb, 1.0) : vec4(0.0, 0.0, 0.0, 1.0);
-}`;
-  var Dewarper = class {
-    constructor(canvas) {
-      this.canvas = canvas;
-      this.lost = false;
-      canvas.addEventListener("webglcontextlost", () => {
-        this.lost = true;
-      });
-      const gl = this.gl = canvas.getContext("webgl", { alpha: false, antialias: false });
-      if (!gl) throw new Error("WebGL");
-      const prog = gl.createProgram();
-      [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]].forEach(([type, src]) => {
-        const s = gl.createShader(type);
-        gl.shaderSource(s, src);
-        gl.compileShader(s);
-        gl.attachShader(prog, s);
-      });
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("WebGL");
-      gl.useProgram(prog);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(gl.getAttribLocation(prog, "p"));
-      gl.vertexAttribPointer(gl.getAttribLocation(prog, "p"), 2, gl.FLOAT, false, 0, 0);
-      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
-      this.u = Object.fromEntries(["R", "U", "F", "ext", "c", "rad", "hf"].map((k) => [k, gl.getUniformLocation(prog, k)]));
-      this.max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-      this.sw = 0;
-      this.sh = 0;
-    }
-    /* Neues Einzelbild übernehmen. Wirft einen Fehler, wenn der Browser das Bild nicht auslesen lässt (fremder Server). */
-    upload(src) {
-      const gl = this.gl, w = src.videoWidth || src.naturalWidth, h = src.videoHeight || src.naturalHeight;
-      if (!w || !h) return false;
-      let pic = src;
-      if (Math.max(w, h) > this.max) {
-        const k = this.max / Math.max(w, h);
-        pic = this.tmp = this.tmp || document.createElement("canvas");
-        pic.width = Math.floor(w * k);
-        pic.height = Math.floor(h * k);
-        pic.getContext("2d").drawImage(src, 0, 0, pic.width, pic.height);
-      }
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, pic);
-      this.sw = w;
-      this.sh = h;
-      return true;
-    }
-    draw(view, o) {
-      const gl = this.gl, u = this.u, w = this.canvas.width, h = this.canvas.height;
-      if (!this.sw || !w || !h) return;
-      const b = viewBasis(view, o.mount), f = focalPx(view.zoom, w, h), r = o.r * Math.min(this.sw, this.sh) / 2;
-      gl.viewport(0, 0, w, h);
-      gl.uniform3fv(u.R, b.right);
-      gl.uniform3fv(u.U, b.up);
-      gl.uniform3fv(u.F, b.fwd);
-      gl.uniform2f(u.ext, w / 2 / f, h / 2 / f);
-      gl.uniform2f(u.c, o.x, o.y);
-      gl.uniform2f(u.rad, r / this.sw, r / this.sh);
-      gl.uniform1f(u.hf, o.half);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    }
-    destroy() {
-      const x = this.gl && this.gl.getExtension("WEBGL_lose_context");
-      if (x && !this.lost) x.loseContext();
-      this.lost = true;
-    }
-  };
-
   // src/card/fisheye.js
   var SPEED = 45;
-  var STEP = 10;
   var DEG = 180 / Math.PI;
+  var MOVES = { ptz_left: ["pan", -1], ptz_right: ["pan", 1], ptz_up: ["tilt", 1], ptz_down: ["tilt", -1], ptz_zoom_in: ["zoom", 1], ptz_zoom_out: ["zoom", -1] };
+  var BAR_CSS = "position:absolute;inset:auto 0 0;width:100%;height:56px;object-fit:none;object-position:-99999px 0;background:#000;";
   var fisheye_default = {
-    /* ---------- Zustand ---------- */
-    _feOpt(cam = this._cam) {
-      if (!cam) return null;
-      if (cam._feOpt === void 0) cam._feOpt = fisheyeOptions(cam);
-      return cam._feOpt;
-    },
-    /* Entzerrte Ansicht aktiv? (nicht im Originalbild, im Privatsphäre-Modus oder nach einem Fehler) */
     _feOn(cam = this._cam) {
-      return !!this._feOpt(cam) && !cam._feRaw && !this._feBroken && !this._privBlocked(cam);
+      return !!cam.fe && !cam.feRaw && !this._feBroken && !this._privBlocked(cam);
     },
-    /* Zeigt die Einzelansicht gerade das entzerrte Bild? */
+    /* Zeigt die Einzelansicht das entzerrte Bild? */
     _feStage() {
       return !this._grid && this._feOn();
     },
     _feSize(cam = this._cam) {
-      const s = this._feSurf && this._feSurf.get(cam);
-      const el = s ? s.canvas : this.$ && this.$("stage");
-      return [el && el.clientWidth || 16, el && el.clientHeight || 9];
+      const el = this._feSurf?.get(cam)?.canvas || this.$("stage");
+      return [el.clientWidth || 16, el.clientHeight || 9];
     },
     _feView(cam = this._cam) {
-      return clampView(cam._feView || this._feOpt(cam).home, this._feOpt(cam), ...this._feSize(cam));
+      return clampView(cam.feView || cam.fe.home, cam.fe, ...this._feSize(cam));
     },
-    _feSet(change, cam = this._cam) {
-      const o = this._feOpt(cam);
-      if (!o) return;
-      cam._feView = clampView({ ...this._feView(cam), ...change }, o, ...this._feSize(cam));
+    /* Blick ändern; ohne Angabe zurück zur Startansicht */
+    _feSet(change) {
+      const cam = this._cam;
+      cam.feView = change && clampView({ ...this._feView(), ...change }, cam.fe, ...this._feSize());
       this._applyZoom();
       this._feKick();
     },
-    _feHome(cam = this._cam) {
-      delete cam._feView;
-      this._applyZoom();
-      this._feKick();
-    },
-    _feMoved(cam = this._cam) {
-      const v = this._feView(cam), h = clampView(this._feOpt(cam).home, this._feOpt(cam), ...this._feSize(cam));
-      return ["pan", "tilt", "zoom"].some((k) => Math.abs(v[k] - h[k]) > 0.01);
-    },
-    _feToggle() {
-      this._cam._feRaw = !this._cam._feRaw;
-      this._resetZoom();
-      this._update();
-    },
-    /* ---------- Bedienung im Bild ---------- */
-    /* Ziehen: der Bildinhalt folgt dem Finger; nahe der Senkrechten dreht pan sonst zu schnell */
+    /* Ziehen: der Bildinhalt folgt dem Finger. Nahe der Senkrechten gebremst, sonst dreht sich das Bild zu schnell */
     _feDrag(dx, dy) {
-      const v = this._feView(), f = focalPx(v.zoom, ...this._feSize());
-      this._feSet({ pan: v.pan - dx / f * DEG / Math.max(0.35, Math.cos(v.tilt / DEG)), tilt: v.tilt + dy / f * DEG });
+      const v = this._feView(), deg = DEG / focalPx(v.zoom, ...this._feSize());
+      this._feSet({ pan: v.pan - dx * deg / Math.max(0.35, Math.cos(v.tilt / DEG)), tilt: v.tilt + dy * deg });
     },
-    /* Doppeltipp: Stelle in die Mitte holen und vergrössern, beim zweiten Mal zurück zur Startansicht */
+    /* Doppeltipp: Stelle in die Mitte holen und vergrössern; ist schon vergrössert, zurück zur Startansicht */
     _feTap(x, y) {
-      if (this._feView().zoom > 1.5 * this._feOpt().home.zoom) {
-        this._feHome();
-        return;
-      }
-      const v = lookAt(x, y, ...this._feSize(), this._feView(), this._feOpt());
-      this._feSet({ ...v, zoom: v.zoom * 2 });
+      const v = this._feView();
+      if (v.zoom > 1.5 * this._cam.fe.home.zoom) this._feSet();
+      else this._feSet({ ...lookAt(x, y, ...this._feSize(), v, this._cam.fe), zoom: v.zoom * 2 });
     },
-    /* ---------- Steuerkreuz ---------- */
-    _feMove(dir, sec) {
-      const v = this._feView(), d = SPEED / v.zoom * sec;
-      if (dir === "in" || dir === "out") this._feSet({ zoom: v.zoom * (dir === "in" ? 2 : 0.5) ** sec });
-      else if (dir === "l" || dir === "r") this._feSet({ pan: v.pan + (dir === "r" ? d : -d) });
-      else this._feSet({ tilt: v.tilt + (dir === "u" ? d : -d) });
+    _feMove(key, sec) {
+      const v = this._feView(), [axis, dir] = MOVES[key];
+      this._feSet({ [axis]: axis === "zoom" ? v.zoom * 2 ** (dir * sec) : v[axis] + dir * sec * SPEED / v.zoom });
     },
-    _fePad(box) {
-      const sig = `fe|${this._idx}|${this._lang}`;
-      if (box.dataset.sig === sig) return;
-      box.dataset.sig = sig;
-      const btn = (k, icon, cls, title) => `<button class="${cls}" data-fe="${k}" title="${esc(title)}"><ha-icon icon="${icon}"></ha-icon></button>`;
-      const dir = (k, icon) => btn(k, icon, `pd ${k}`, `${this._t("ptz")}: ${this._t(`dir_${k}`)}`);
-      box.innerHTML = `<div class="pwrap">
-        <div class="pad">${dir("u", "mdi:chevron-up")}${dir("l", "mdi:chevron-left")}<button class="pd c" id="fe-home" title="${esc(this._t("fe_home"))}"><ha-icon icon="mdi:image-filter-center-focus"></ha-icon></button>${dir("r", "mdi:chevron-right")}${dir("d", "mdi:chevron-down")}</div>
-        <div class="pzoom">${btn("in", "mdi:magnify-plus-outline", "pz", this._t("zoom_in"))}${btn("out", "mdi:magnify-minus-outline", "pz", this._t("zoom_out"))}</div>
-      </div>`;
-      box.querySelector("#fe-home").onclick = () => this._feHome();
-      box.querySelectorAll("[data-fe]").forEach((b) => {
-        const k = b.dataset.fe;
-        let raf = 0, t = 0;
-        const stop = () => {
-          cancelAnimationFrame(raf);
-          raf = 0;
-        };
-        const step = (now) => {
-          if (!b.isConnected || !this._feOn()) {
-            stop();
-            return;
-          }
-          this._feMove(k, Math.min(0.1, Math.max(0, now - t) / 1e3));
-          t = now;
-          raf = requestAnimationFrame(step);
-        };
-        b.addEventListener("pointerdown", (e) => {
-          e.preventDefault();
-          try {
-            b.setPointerCapture(e.pointerId);
-          } catch (_) {
-          }
-          stop();
-          this._feMove(k, 0.1);
-          t = performance.now();
-          raf = requestAnimationFrame(step);
-        });
-        ["pointerup", "pointercancel", "lostpointercapture"].forEach((x) => b.addEventListener(x, stop));
-        b.addEventListener("contextmenu", (e) => e.preventDefault());
-        b.addEventListener("click", (e) => {
-          if (e.detail === 0) this._feMove(k, STEP / SPEED);
-        });
+    /* Steuerkreuz: gedrückt halten bewegt den Blick, die Tastatur bewegt ihn schrittweise */
+    _feHold(btn, key) {
+      let raf = 0, last = 0;
+      const step = (now) => {
+        if (!btn.isConnected || !this._feOn()) return;
+        this._feMove(key, (now - last) / 1e3);
+        last = now;
+        raf = requestAnimationFrame(step);
+      };
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        btn.setPointerCapture(e.pointerId);
+        this._feMove(key, 0.1);
+        last = performance.now();
+        raf = requestAnimationFrame(step);
+      });
+      btn.addEventListener("lostpointercapture", () => cancelAnimationFrame(raf));
+      btn.addEventListener("contextmenu", (e) => e.preventDefault());
+      btn.addEventListener("click", (e) => {
+        if (e.detail === 0) this._feMove(key, 0.2);
       });
     },
     /* ---------- Zeichnen ---------- */
-    /* Aktuelle Bildquelle: laufendes Video (live oder Aufnahme), Bildfolge oder das Vorschaubild */
-    _feSource(cam, s) {
-      const i = this._cams.indexOf(cam), ready = (v) => v && v.isConnected && v.readyState >= 2 && v.videoWidth > 0;
-      if (!this._grid && this._playing) {
-        const v = this._vid();
-        return ready(v) ? v : null;
-      }
-      const el = this._live && this._pics[this._grid ? i : 0];
-      if (el) {
-        if (!s.src || s.el !== el || !s.src.isConnected) {
-          const now = performance.now();
-          if (s.el !== el || now - (s.look || 0) > 200) {
-            s.look = now;
-            s.el = el;
-            const find = (sel) => el.matches(sel) ? el : el.shadowRoot && deepFind(el.shadowRoot, sel) || deepFind(el, sel);
-            const p = find("ha-camera-stream");
-            s.src = p && "videoElement" in p && p.videoElement || find("video") || find("img");
-          }
-        }
-        const x = s.src;
-        if (x && (x.tagName === "IMG" ? x.naturalWidth > 0 : ready(x))) return x;
-      }
-      const pv = this._grid ? s.canvas.parentElement && s.canvas.parentElement.querySelector(".prev") : this.$("prev");
-      return pv && this._snaps[i] && pv.getAttribute("src") === this._snaps[i].url && pv.complete && pv.naturalWidth ? pv : null;
+    /* Laufendes Video, Bildfolge oder Vorschaubild; null, solange nichts davon bereit ist */
+    _feSource(cam, canvas) {
+      const i = this._cams.indexOf(cam);
+      const pic = this._live && this._pics[this._grid ? i : 0];
+      const m = this._playing ? this._vid() : pic && this._liveMedia(pic);
+      if (m && (m.naturalWidth || m.readyState >= 2 && m.videoWidth)) return m;
+      const prev = canvas.parentElement.querySelector(".prev");
+      return !this._playing && prev.complete && prev.naturalWidth && prev.getAttribute("src") === this._snaps[i]?.url ? prev : null;
     },
-    /* Zeichenflächen an die Ansicht anpassen: eine in der Einzelansicht, im Raster eine je Fischaugen-Kachel */
-    _feSync() {
-      if (!this._built || !this._cams.some((c) => this._feOpt(c))) {
-        this._feFree();
-        return;
-      }
-      const want = /* @__PURE__ */ new Map();
-      if (this._grid) {
-        this.$("grid").querySelectorAll(".cell").forEach((cell) => {
-          const c = this._cams[+cell.dataset.i];
-          if (this._feOn(c)) want.set(c, cell);
+    /* Einen Durchgang zeichnen. Solange ein Video läuft, folgt mit jedem Bild der nächste. */
+    _feFrame() {
+      this._feRaf = 0;
+      try {
+        this._feSync();
+        this._feSurf.forEach((s, cam) => {
+          const src = this._feSource(cam, s.canvas);
+          const key = src && (src.tagName === "VIDEO" ? src.currentTime : src.classList.contains("prev") ? src.src : Math.floor(performance.now() / 66));
+          s.render(src, key, this._feView(cam), cam.fe);
         });
-      } else if (this._feOn()) want.set(this._cam, this.$("media"));
-      this._feSurf = this._feSurf || /* @__PURE__ */ new Map();
-      [...this._feSurf].forEach(([c, s]) => {
-        if (want.get(c) !== s.canvas.parentElement || s.dw && s.dw.lost) this._feDrop(c);
+      } catch (e) {
+        this._feBroken = true;
+        this._feFree();
+        console.warn("[reolink-app-card] Fischauge lässt sich nicht entzerren", e);
+        this._toast({ text: this._t("fe_failed"), color: "#636366", icon: "mdi:panorama-fisheye", wrap: true });
+        this._update();
+      }
+      if (this._feSurf.size && (this._live || this._playing)) this._feKick();
+    },
+    _feKick() {
+      if (this._feRaf || this._feBroken || !this.isConnected || !this._cams.some((c) => c.fe)) return;
+      this._feRaf = requestAnimationFrame(() => this._feFrame());
+    },
+    /* Zeichenflächen an die Ansicht anpassen: eine in der Einzelansicht, im Raster eine je entzerrter Kachel */
+    _feSync() {
+      const want = /* @__PURE__ */ new Map();
+      if (this._grid) this.$("grid").querySelectorAll(".cell").forEach((cell) => {
+        const c = this._cams[+cell.dataset.i];
+        if (this._feOn(c)) want.set(c, cell);
+      });
+      else if (this._feOn()) want.set(this._cam, this.$("media"));
+      const surf = this._feSurf = this._feSurf || /* @__PURE__ */ new Map();
+      surf.forEach((s, c) => {
+        if (want.get(c) !== s.canvas.parentElement || s.gl.isContextLost()) {
+          s.destroy();
+          surf.delete(c);
+        }
       });
       want.forEach((host, c) => {
-        if (this._feSurf.has(c)) return;
-        const canvas = document.createElement("canvas");
-        canvas.className = "fe";
-        const after = host.querySelector(":scope > .pic");
-        if (after) after.after(canvas);
-        else host.appendChild(canvas);
-        this._feSurf.set(c, { canvas });
+        if (surf.has(c)) return;
+        const s = new Dewarper();
+        s.canvas.className = "fe";
+        host.querySelector(".pic").after(s.canvas);
+        surf.set(c, s);
       });
-      const stage = this.$("stage"), on = this._feStage();
-      stage.classList.toggle("dewarp", on);
-      const vid = on && this._playing ? this._vid() : null;
-      if (this._feVid && this._feVid !== vid) {
-        this._feVid.style.cssText = "";
-        this._feVid = null;
-      }
-      if (vid && vid !== this._feVid) {
-        this._feVid = vid;
-        vid.style.cssText = "position:absolute;inset:auto 0 0;width:100%;height:56px;max-height:none;object-fit:none;object-position:-99999px 0;background:#000;";
-      }
-      if (want.size) this._feKick();
+      this.$("stage").classList.toggle("dewarp", this._feStage());
+      this._feBar(this._feStage() && this._playing ? this._vid() : null);
     },
-    _feDrop(cam) {
-      const s = this._feSurf.get(cam);
-      if (!s) return;
-      if (s.dw) s.dw.destroy();
-      s.canvas.remove();
-      this._feSurf.delete(cam);
+    /* Video der Aufnahme auf seine Bedienleiste verkleinern; das vorherige bekommt seine Darstellung zurück */
+    _feBar(video) {
+      if (video === this._feVid?.el) return;
+      if (this._feVid) this._feVid.el.style.cssText = this._feVid.css;
+      this._feVid = video && { el: video, css: video.style.cssText };
+      if (video) video.style.cssText += BAR_CSS;
     },
     _feFree() {
       cancelAnimationFrame(this._feRaf);
       this._feRaf = 0;
-      if (this._feSurf) [...this._feSurf.keys()].forEach((c) => this._feDrop(c));
-      if (this._feVid) {
-        this._feVid.style.cssText = "";
-        this._feVid = null;
-      }
-    },
-    /* Zeichnen anstossen. Solange ein Video läuft, geht es mit jedem Bild weiter, sonst genügt ein Durchgang */
-    _feKick() {
-      if (this._feRaf || !this._feSurf || !this._feSurf.size) return;
-      this._feRaf = requestAnimationFrame(() => {
-        this._feRaf = 0;
-        if (this._feStage() && this._playing && this._vid() !== this._feVid) this._feSync();
-        let lost = false;
-        [...this._feSurf].forEach(([c, s]) => {
-          this._fePaint(c, s);
-          if (s.dw && s.dw.lost) lost = true;
-        });
-        if (this._feBroken) {
-          this._feFree();
-          this._resetZoom();
-          this._update();
-          return;
-        }
-        if (lost) {
-          this._feSync();
-          return;
-        }
-        if (this.isConnected && (this._live || this._playing)) this._feKick();
-      });
-    },
-    _fePaint(cam, s) {
-      const o = this._feOpt(cam), cv = s.canvas;
-      const src = this._feSource(cam, s);
-      try {
-        let fresh = false;
-        if (src) {
-          const mjpeg = src.tagName === "IMG" && !src.classList.contains("prev");
-          const key = src.tagName === "VIDEO" ? src.currentTime : mjpeg ? Math.floor(performance.now() / 66) : src.src;
-          if (s.last !== src || s.key !== key) {
-            if (!s.dw) s.dw = new Dewarper(cv);
-            fresh = s.dw.upload(src);
-            if (fresh) {
-              s.last = src;
-              s.key = key;
-            }
-          }
-        }
-        if (!s.dw || !s.dw.sw || s.dw.lost) return;
-        const k = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * k), h = Math.round(cv.clientHeight * k);
-        if (!w || !h) return;
-        const v = this._feView(cam), sig = `${v.pan}|${v.tilt}|${v.zoom}|${w}|${h}`;
-        if (!fresh && s.sig === sig) return;
-        if (cv.width !== w) cv.width = w;
-        if (cv.height !== h) cv.height = h;
-        s.dw.draw(v, o);
-        s.sig = sig;
-        cv.classList.add("ok");
-      } catch (e) {
-        if (s.dw && s.dw.lost) return;
-        this._feBroken = true;
-        console.warn("[reolink-app-card] Fischauge kann nicht entzerrt werden", e);
-        this._toast({ text: this._t("fe_failed"), color: "#636366", icon: "mdi:panorama-fisheye", wrap: true });
-      }
+      this._feSurf?.forEach((s) => s.destroy());
+      this._feSurf = /* @__PURE__ */ new Map();
+      this._feBar(null);
+      this.$?.("stage").classList.remove("dewarp");
     }
   };
 
@@ -5072,18 +4934,19 @@ void main() {
       this._makePic();
       this._update();
     },
+    /* Video oder Bild (MJPEG) im Player eines Livebilds */
+    _liveMedia(el) {
+      if (el.tagName === "IMG") return el;
+      const find = (sel) => el.shadowRoot && deepFind(el.shadowRoot, sel) || deepFind(el, sel);
+      const s = el.tagName === "HA-CAMERA-STREAM" ? el : find("ha-camera-stream");
+      return s && "videoElement" in s && s.videoElement || find("video") || find("img");
+    },
     /* ---------- Zustand des Livebilds (LIVE nur, wenn das Video wirklich läuft) ----------
        'connecting': noch kein Bild; 'live': das Video läuft weiter; 'stalled': seit STALL_MS kein Fortschritt */
     _liveState(el) {
       if (!el) return "connecting";
-      if (el.tagName === "IMG") return el.naturalWidth > 0 ? "live" : "connecting";
-      const find = (sel) => el.shadowRoot && deepFind(el.shadowRoot, sel) || deepFind(el, sel);
-      const s = el.tagName === "HA-CAMERA-STREAM" ? el : find("ha-camera-stream");
-      const v = s && "videoElement" in s && s.videoElement || find("video");
-      if (!v) {
-        const img = find("img");
-        return img && img.naturalWidth > 0 ? "live" : "connecting";
-      }
+      const v = this._liveMedia(el);
+      if (!v || v.tagName === "IMG") return v && v.naturalWidth > 0 ? "live" : "connecting";
       this._prog = this._prog || /* @__PURE__ */ new WeakMap();
       const now = Date.now(), ct = v.currentTime;
       let p = this._prog.get(el);
@@ -5289,13 +5152,7 @@ void main() {
           const r = rect();
           pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: scale(), mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top };
           pan = null;
-        } else if (this._feStage()) {
-          pan = { x: e.clientX, y: e.clientY };
-          try {
-            stage.setPointerCapture(e.pointerId);
-          } catch (_) {
-          }
-        } else if (this._zoom.s > 1) {
+        } else if (this._feStage() || this._zoom.s > 1) {
           pan = { x: e.clientX, y: e.clientY, zx: this._zoom.x, zy: this._zoom.y };
           try {
             stage.setPointerCapture(e.pointerId);
@@ -5314,7 +5171,8 @@ void main() {
           zoomAt(pinch.s * (d / pinch.d), pinch.mx, pinch.my);
         } else if (pan && this._feStage()) {
           this._feDrag(e.clientX - pan.x, e.clientY - pan.y);
-          pan = { x: e.clientX, y: e.clientY };
+          pan.x = e.clientX;
+          pan.y = e.clientY;
         } else if (pan) {
           delete this._zoom.cx;
           delete this._zoom.cy;
@@ -5344,23 +5202,18 @@ void main() {
       stage.addEventListener("pointerup", up);
       stage.addEventListener("pointercancel", up);
       stage.addEventListener("wheel", (e) => {
-        if (this._grid || !e.ctrlKey && (this._feStage() ? !this._feMoved() : this._zoom.s === 1)) return;
+        if (this._grid || !e.ctrlKey && !this._zoomed()) return;
         e.preventDefault();
         const r = rect();
         zoomAt(scale() * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX - r.left, e.clientY - r.top);
       }, { passive: false });
     },
+    /* Weicht der Ausschnitt vom ganzen Bild bzw. beim Fischauge von der Startansicht ab? */
+    _zoomed() {
+      return this._feStage() ? !!this._cam.feView : this._zoom.s > 1;
+    },
     _applyZoom() {
       const z = this._zoom, stage = this.$("stage");
-      if (this._feStage()) {
-        const moved = this._feMoved();
-        this.$("media").style.transform = "";
-        stage.classList.remove("zoomed");
-        this.$("zoompill").textContent = moved ? `${this._feView().zoom.toFixed(1)}×` : "";
-        this.$("zoompill").style.display = moved ? "" : "none";
-        this.$("unzoom").style.display = moved ? "" : "none";
-        return;
-      }
       const w = stage.clientWidth, h = stage.clientHeight;
       if (z.cx !== void 0 && w) {
         z.x = w / 2 - w * z.s * z.cx / 100;
@@ -5373,12 +5226,13 @@ void main() {
       }
       z.x = Math.min(0, Math.max(w - w * z.s, z.x));
       z.y = Math.min(0, Math.max(h - h * z.s, z.y));
-      this.$("media").style.transform = z.s === 1 ? "" : `translate(${z.x}px, ${z.y}px) scale(${z.s})`;
-      stage.classList.toggle("zoomed", z.s > 1);
+      const fe = this._feStage(), on = this._zoomed();
+      this.$("media").style.transform = fe || !on ? "" : `translate(${z.x}px, ${z.y}px) scale(${z.s})`;
+      stage.classList.toggle("zoomed", !fe && on);
       const zp = this.$("zoompill");
-      zp.textContent = z.s > 1 ? `${z.s.toFixed(1)}×` : "";
-      zp.style.display = z.s > 1 ? "" : "none";
-      this.$("unzoom").style.display = z.s > 1 ? "" : "none";
+      zp.textContent = on ? `${(fe ? this._feView().zoom : z.s).toFixed(1)}×` : "";
+      zp.style.display = on ? "" : "none";
+      this.$("unzoom").style.display = on ? "" : "none";
     },
     /* Ausgangsbild: voreingestellter Zoom der Kamera (Optionen zoom, zoom_x, zoom_y), sonst das ganze Bild */
     _defaultZoom(cam = this._cam) {
@@ -5394,7 +5248,7 @@ void main() {
     /* Herauszoomen: zurück zum voreingestellten Ausschnitt; ist er schon gezeigt, das ganze Bild */
     _unzoom() {
       if (this._feStage()) {
-        this._feHome();
+        this._feSet();
         return;
       }
       const d = this._defaultZoom(), z = this._zoom;
@@ -6677,29 +6531,26 @@ void main() {
       const show = this._ptzOpen && this._mode === "live" && this._hasPtz();
       box.classList.toggle("open", !!show);
       if (!show) return;
-      if (this._feOn()) {
-        this._fePad(box);
-        return;
-      }
-      const preset = this._e("ptz_preset"), ps = this._st(preset);
+      const fe = this._feOn();
+      const preset = this._e("ptz_preset"), ps = fe ? null : this._st(preset);
       const opts = ps && Array.isArray(ps.attributes.options) ? ps.attributes.options : [];
-      const has = (k) => !!this._st(this._e(k));
+      const has = (k) => fe || !!this._st(this._e(k));
       const numZoom = !has("ptz_zoom_in") && !has("ptz_zoom_out") && has("zoom_num");
-      const sig = `${this._idx}|${this._lang}|${opts.join(",")}|${["ptz_up", "ptz_down", "ptz_left", "ptz_right", "ptz_zoom_in", "ptz_zoom_out"].map(has).join()}|${numZoom}`;
+      const sig = `${fe}|${this._idx}|${this._lang}|${opts.join(",")}|${["ptz_up", "ptz_down", "ptz_left", "ptz_right", "ptz_zoom_in", "ptz_zoom_out"].map(has).join()}|${numZoom}`;
       if (box.dataset.sig !== sig) {
         box.dataset.sig = sig;
         const dir = (k, icon, cls) => has(k) ? `<button class="pd ${cls}" data-k="${k}" title="${esc(`${this._t("ptz")}: ${this._t(`dir_${cls}`)}`)}"><ha-icon icon="${icon}"></ha-icon></button>` : "";
         box.innerHTML = `<div class="pwrap">
-          <div class="pad">${dir("ptz_up", "mdi:chevron-up", "u")}${dir("ptz_left", "mdi:chevron-left", "l")}<button class="pd c" id="pstop" title="${esc(this._t("ptz_stop"))}"><ha-icon icon="mdi:stop"></ha-icon></button>${dir("ptz_right", "mdi:chevron-right", "r")}${dir("ptz_down", "mdi:chevron-down", "d")}</div>
+          <div class="pad">${dir("ptz_up", "mdi:chevron-up", "u")}${dir("ptz_left", "mdi:chevron-left", "l")}<button class="pd c" id="pstop" title="${esc(this._t(fe ? "fe_home" : "ptz_stop"))}"><ha-icon icon="${fe ? "mdi:image-filter-center-focus" : "mdi:stop"}"></ha-icon></button>${dir("ptz_right", "mdi:chevron-right", "r")}${dir("ptz_down", "mdi:chevron-down", "d")}</div>
           <div class="pzoom">${has("ptz_zoom_in") ? `<button class="pz" data-k="ptz_zoom_in" title="${esc(this._t("zoom_in"))}"><ha-icon icon="mdi:magnify-plus-outline"></ha-icon></button>` : ""}${has("ptz_zoom_out") ? `<button class="pz" data-k="ptz_zoom_out" title="${esc(this._t("zoom_out"))}"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon></button>` : ""}${numZoom ? `<button class="pz" data-z="1" title="${esc(this._t("zoom_in"))}"><ha-icon icon="mdi:magnify-plus-outline"></ha-icon></button><small class="zv" id="zv"></small><button class="pz" data-z="-1" title="${esc(this._t("zoom_out"))}"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon></button>` : ""}</div>
         </div>
         ${opts.length ? `<div class="pre"><small>${esc(this._t("ptz_presets"))}</small><div class="chips">${opts.map((o) => `<button class="chip" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>` : ""}`;
-        box.querySelectorAll("[data-k]").forEach((b) => this._bindHold(b, b.dataset.k));
+        box.querySelectorAll("[data-k]").forEach((b) => fe ? this._feHold(b, b.dataset.k) : this._bindHold(b, b.dataset.k));
         box.querySelectorAll("[data-z]").forEach((b) => {
           b.onclick = () => this._stepZoom(+b.dataset.z);
         });
         const st = box.querySelector("#pstop");
-        if (st) st.onclick = () => this._press(this._e("ptz_stop"));
+        if (st) st.onclick = () => fe ? this._feSet() : this._press(this._e("ptz_stop"));
         box.querySelectorAll(".chip").forEach((b) => {
           b.onclick = () => this._call("select", "select_option", preset, { option: b.dataset.o });
         });
@@ -7207,7 +7058,10 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("dl").onclick = () => this._download();
       $("tlreset").onclick = () => this._tlReset();
       $("unzoom").onclick = () => this._unzoom();
-      $("fe-raw").onclick = () => this._feToggle();
+      $("fe-raw").onclick = () => {
+        this._cam.feRaw = !this._cam.feRaw;
+        this._update();
+      };
       $("lens").onclick = () => this._toggleLens();
       $("pip").onclick = () => this._pip();
       $("snd").onclick = () => {
@@ -7757,13 +7611,13 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       const alt = this._lensAlt();
       $("lens").style.display = alt ? "" : "none";
       if (alt) $("lens").title = this._t("lens_switch");
-      const fe = !this._grid && !this._feBroken && !!this._feOpt() && !priv;
+      const fe = !this._grid && !this._feBroken && !!c.fe && !priv;
       $("fe-raw").style.display = fe ? "" : "none";
       if (fe) {
-        $("fe-raw").title = this._t(this._cam._feRaw ? "fe_dewarp" : "fe_original");
-        $("fe-raw").querySelector("ha-icon").setAttribute("icon", this._cam._feRaw ? "mdi:panorama-variant-outline" : "mdi:panorama-fisheye");
+        $("fe-raw").title = this._t(c.feRaw ? "fe_dewarp" : "fe_original");
+        $("fe-raw").querySelector("ha-icon").setAttribute("icon", c.feRaw ? "mdi:panorama-variant-outline" : "mdi:panorama-fisheye");
       }
-      this._feSync();
+      this._feKick();
       this._applyZoom();
       this._applyAr();
       $("m-live").textContent = this._t("live");
@@ -8262,13 +8116,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         { type: "expandable", name: "fisheye_grp", flatten: true, title: L.fisheye_grp, icon: "mdi:panorama-fisheye", schema: [
           { name: "fisheye", selector: { select: { mode: "dropdown", options: ["off", ...FE_MOUNTS].map((v) => ({ value: v, label: L[`fe_${v}`] })) } } },
           { type: "grid", name: "", schema: [
-            { name: "fisheye_pan", selector: { number: { min: -180, max: 180, step: 5, mode: "box", unit_of_measurement: "°" } } },
-            { name: "fisheye_tilt", selector: { number: { min: -90, max: 90, step: 5, mode: "box", unit_of_measurement: "°" } } },
-            { name: "fisheye_zoom", selector: { number: { min: FE_ZOOM[0], max: FE_ZOOM[1], step: 0.1, mode: "box" } } },
-            { name: "fisheye_fov", selector: { number: { min: 90, max: 240, step: 1, mode: "box", unit_of_measurement: "°" } } },
-            { name: "fisheye_x", selector: { number: { min: 0, max: 100, step: 0.5, mode: "box", unit_of_measurement: "%" } } },
-            { name: "fisheye_y", selector: { number: { min: 0, max: 100, step: 0.5, mode: "box", unit_of_measurement: "%" } } },
-            { name: "fisheye_radius", selector: { number: { min: 20, max: 250, step: 1, mode: "box", unit_of_measurement: "%" } } }
+            ...[["pan", -180, 180, 5, "°"], ["tilt", -90, 90, 5, "°"], ["zoom", ...FE_ZOOM, 0.1], ["fov", 90, 240, 1, "°"], ["x", 0, 100, 0.5, "%"], ["y", 0, 100, 0.5, "%"], ["radius", 20, 250, 1, "%"]].map(([k, min, max, step, unit]) => ({ name: `fisheye_${k}`, selector: { number: { min, max, step, mode: "box", ...unit ? { unit_of_measurement: unit } : {} } } }))
           ] }
         ] }
       ];
@@ -8328,7 +8176,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         const cardFit = () => this._config.doorbell_fit || "contain";
         const shown = (c) => ({
           ...c,
-          fisheye: c.fisheye === true ? "ceiling" : c.fisheye || "off",
+          fisheye: c.fisheye || "off",
           grid: c.grid !== false,
           aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || "16:9",
           playback_badge: c.playback_badge !== void 0 ? c.playback_badge !== false : cardBadge(),
