@@ -107,6 +107,33 @@ Any other `camera.*` entity works the same way, e.g. `entity: camera.terrace_hd_
 | `buttons`    | Own control panel for this camera, see [Control panel](#control-panel) |
 | `zoom`       | Start with this crop of the image, e.g. `1.5` for a fisheye lens (1 to 4). Zooming out shows the whole image |
 | `zoom_x`, `zoom_y` | Centre of the crop in % of the image width and height (default `50`) |
+| `fisheye`    | Flatten the image of a fisheye camera mounted on the `ceiling`, `wall` or `desk`, see [Fisheye cameras](#fisheye-cameras) |
+
+## Fisheye cameras
+
+For cameras that send one round image, such as the Reolink FE-W. The card flattens a section of it, which you can pan, tilt and zoom. The camera itself doesn't move, so every device has its own view.
+
+```yaml
+cameras:
+  - entity: camera.living_room_clear
+    fisheye: ceiling
+```
+
+| Option | Description |
+| ------ | ----------- |
+| `fisheye` | Mounting: `ceiling` (looking down), `wall` or `desk` (looking up) |
+| `fisheye_pan`, `fisheye_tilt` | Start view in degrees. Pan: `0` is the top edge of the round image (ceiling, desk) or straight ahead (wall), positive is right. Tilt: `0` is the horizon, `-90` straight down, `90` straight up. Default tilt: `-45` ceiling, `0` wall, `45` desk |
+| `fisheye_zoom` | Start zoom, `0.6` to `8`. `1` (default) shows 90° across the longer side |
+| `fisheye_fov` | Angle of the lens in degrees (default `180`) |
+| `fisheye_x`, `fisheye_y` | Centre of the round image in % of the image width and height (default `50`) |
+| `fisheye_radius` | Size of the round image in % (default `100`: it touches the shorter sides of the image) |
+
+- **Moving the view:** drag the image, pinch, or use the mouse wheel (from the start view with ctrl) or the pan & tilt pad. Double-tap zooms in on a spot, another double-tap goes back to the start view. On touch screens, dragging over the image no longer scrolls the page.
+- **Original image:** the round button in the image switches between the flattened and the original image.
+- **Several views:** add the camera more than once with different start views. Each visible one runs its own stream.
+- **Blurry:** use the quality *Clear*, if your browser plays it (it is often H.265).
+- **Bent lines or black edges:** adjust `fisheye_fov`, `fisheye_radius` and the centre.
+- Snapshot and picture in picture show the original round image.
 
 ## Entities
 

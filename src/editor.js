@@ -1,6 +1,7 @@
 /* Visueller Editor der Karte */
 import { BTN_DEFAULT, BTN_LABEL, EVT_ORDER, ORDER_DEFAULT, Q, Q_BASE } from './constants.js';
 import { detectCameras, hasSecondLens, lensOf, needsEntity, otherCameras, prefixOf } from './entities.js';
+import { FE_MOUNTS, FE_ZOOM } from './fisheye.js';
 import { ED_LABELS, STR, pickLang } from './i18n.js';
 import { esc } from './util.js';
 
@@ -155,6 +156,14 @@ export class ReolinkAppCardEditor extends HTMLElement {
           { name: 'zoom_y', selector: { number: { min: 0, max: 100, step: 1, mode: 'slider', unit_of_measurement: '%' } } },
         ] },
       ] },
+      // Fischauge: entzerrte Ansicht, in der man sich umsehen kann
+      { type: 'expandable', name: 'fisheye_grp', flatten: true, title: L.fisheye_grp, icon: 'mdi:panorama-fisheye', schema: [
+        { name: 'fisheye', selector: { select: { mode: 'dropdown', options: ['off', ...FE_MOUNTS].map((v) => ({ value: v, label: L[`fe_${v}`] })) } } },
+        { type: 'grid', name: '', schema: [
+          ...[['pan', -180, 180, 5, '°'], ['tilt', -90, 90, 5, '°'], ['zoom', ...FE_ZOOM, 0.1], ['fov', 90, 240, 1, '°'], ['x', 0, 100, 0.5, '%'], ['y', 0, 100, 0.5, '%'], ['radius', 20, 250, 1, '%']]
+            .map(([k, min, max, step, unit]) => ({ name: `fisheye_${k}`, selector: { number: { min, max, step, mode: 'box', ...(unit ? { unit_of_measurement: unit } : {}) } } })),
+        ] },
+      ] },
     ];
     const defaults = { mode_entity: '', audio: 'manual', doorbell_timeout: 30, doorbell_sound: true, default_quality: 'fluent', live_timeout: 300, live_timeout_mode: 'fixed', auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: 'single', talk_mode: 'ptt', grid_columns: 'auto', grid_focus: false, grid_focus_position: 'bottom', thumbnails: true, playback_badge: true, detections: [], ptz_speed: undefined, playback_order: 'newest_first', playback_start: 'detection', split_recordings: true, doorbell_fit: 'contain', controls_style: 'dark', controls_color: undefined, controls_icon_color: undefined, layout: 'auto', panel: 'events', playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: 'reolink_hub', language: 'auto' };
     // Kameras mit zwei Objektiven: Auswahl, welches Objektiv die Kamera zeigt (lens; ergibt sich sonst aus entity)
@@ -213,7 +222,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
       const cardBadge = () => this._config.playback_badge !== false;
       const cardOrder = () => this._config.playback_order || 'newest_first';
       const cardFit = () => this._config.doorbell_fit || 'contain';
-      const shown = (c) => ({ ...c, grid: c.grid !== false, aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || '16:9',
+      const shown = (c) => ({ ...c, fisheye: c.fisheye || 'off', grid: c.grid !== false, aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || '16:9',
         playback_badge: c.playback_badge !== undefined ? c.playback_badge !== false : cardBadge(), playback_order: c.playback_order || cardOrder(), doorbell_fit: c.doorbell_fit || cardFit(), detections: c.detections || this._config.detections || [] });
       form.data = shown(two ? withLens(cam) : cam); form.computeLabel = label;
       // Geänderte Karteneinstellungen (Bildformat, Uhrzeit, Erkennungen) gleich in der Anzeige der Kamera übernehmen
@@ -238,6 +247,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
         const sameDet = (a, b) => (a || []).slice().sort().join() === (b || []).slice().sort().join();
         if (!Array.isArray(v.detections) || !v.detections.length || sameDet(v.detections, this._config.detections)) delete v.detections;
         if (!(+v.zoom > 1)) { delete v.zoom; delete v.zoom_x; delete v.zoom_y; }
+        if (v.fisheye === 'off') delete v.fisheye;
         ['zoom_x', 'zoom_y'].forEach((k) => { if (+v[k] === 50) delete v[k]; });
         const list = [...this._config.cameras]; list[i] = v;
         this._changed({ ...this._config, cameras: list });

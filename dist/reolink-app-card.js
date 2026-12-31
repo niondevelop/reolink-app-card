@@ -330,6 +330,10 @@
       next: "Nächster Clip",
       download: "Herunterladen",
       reset_zoom: "Zoom zurücksetzen",
+      fe_original: "Originalbild zeigen",
+      fe_dewarp: "Entzerrte Ansicht zeigen",
+      fe_home: "Zurück zur Startansicht",
+      fe_failed: "Dieses Gerät kann das Fischaugenbild nicht entzerren. Das Originalbild wird gezeigt.",
       preview_at: "Bild {time}",
       bat_low: "Akku schwach · {name} {v} %",
       temp_high: "Akku zu warm · {name} {v} {u}",
@@ -526,6 +530,19 @@
       zoom: "Zoomfaktor (1 = ganzes Bild)",
       zoom_x: "Mitte horizontal",
       zoom_y: "Mitte vertikal",
+      fisheye_grp: "Fischaugen-Kamera",
+      fisheye: "Montage (Bild entzerren)",
+      fe_off: "Aus",
+      fe_ceiling: "Decke",
+      fe_wall: "Wand",
+      fe_desk: "Tisch (nach oben gerichtet)",
+      fisheye_pan: "Start: Schwenken",
+      fisheye_tilt: "Start: Neigen",
+      fisheye_zoom: "Start: Zoom",
+      fisheye_fov: "Winkel des Objektivs",
+      fisheye_x: "Bildkreis: Mitte horizontal",
+      fisheye_y: "Bildkreis: Mitte vertikal",
+      fisheye_radius: "Bildkreis: Grösse",
       other_cam: "andere Kamera (Livebild und Bedienpanel)",
       show_camera_tabs: "Kameraauswahl oben anzeigen",
       show_live_playback: "Umschalter Live / Wiedergabe anzeigen",
@@ -660,6 +677,10 @@
       next: "Next clip",
       download: "Download",
       reset_zoom: "Reset zoom",
+      fe_original: "Show the original image",
+      fe_dewarp: "Show the flattened view",
+      fe_home: "Back to start view",
+      fe_failed: "This device can't flatten the fisheye image. Showing the original.",
       preview_at: "Image {time}",
       bat_low: "Battery low · {name} {v} %",
       temp_high: "Battery too hot · {name} {v} {u}",
@@ -856,6 +877,19 @@
       zoom: "Zoom factor (1 = whole image)",
       zoom_x: "Centre horizontal",
       zoom_y: "Centre vertical",
+      fisheye_grp: "Fisheye camera",
+      fisheye: "Mounting (flatten the image)",
+      fe_off: "Off",
+      fe_ceiling: "Ceiling",
+      fe_wall: "Wall",
+      fe_desk: "Desk (facing up)",
+      fisheye_pan: "Start: pan",
+      fisheye_tilt: "Start: tilt",
+      fisheye_zoom: "Start: zoom",
+      fisheye_fov: "Lens angle",
+      fisheye_x: "Image circle: centre horizontal",
+      fisheye_y: "Image circle: centre vertical",
+      fisheye_radius: "Image circle: size",
       other_cam: "other camera (live view and control panel)",
       show_camera_tabs: "Show camera selection on top",
       show_live_playback: "Show Live / Playback switch",
@@ -990,6 +1024,10 @@
       next: "Clip suivant",
       download: "Télécharger",
       reset_zoom: "Réinitialiser le zoom",
+      fe_original: "Afficher l’image ronde d’origine",
+      fe_dewarp: "Afficher la vue redressée",
+      fe_home: "Revenir à la vue de départ",
+      fe_failed: "L’image fisheye ne peut pas être redressée sur cet appareil. L’image d’origine est affichée.",
       preview_at: "Image {time}",
       bat_low: "Batterie faible · {name} {v} %",
       temp_high: "Batterie trop chaude · {name} {v} {u}",
@@ -1186,6 +1224,19 @@
       zoom: "Facteur de zoom (1 = image entière)",
       zoom_x: "Centre horizontal",
       zoom_y: "Centre vertical",
+      fisheye_grp: "Caméra fisheye",
+      fisheye: "Montage (redresser l’image)",
+      fe_off: "Désactivé",
+      fe_ceiling: "Plafond",
+      fe_wall: "Mur",
+      fe_desk: "Table (vers le haut)",
+      fisheye_pan: "Départ : rotation",
+      fisheye_tilt: "Départ : inclinaison",
+      fisheye_zoom: "Départ : zoom",
+      fisheye_fov: "Angle de l’objectif",
+      fisheye_x: "Cercle d’image : centre horizontal",
+      fisheye_y: "Cercle d’image : centre vertical",
+      fisheye_radius: "Cercle d’image : taille",
       other_cam: "autre caméra (direct et panneau de commande)",
       show_camera_tabs: "Afficher la sélection des caméras en haut",
       show_live_playback: "Afficher le sélecteur Direct / Lecture",
@@ -1320,6 +1371,10 @@
       next: "Sljedeći isječak",
       download: "Preuzmi",
       reset_zoom: "Poništi zumiranje",
+      fe_original: "Prikaži izvornu okruglu sliku",
+      fe_dewarp: "Prikaži ispravljeni prikaz",
+      fe_home: "Natrag na početni prikaz",
+      fe_failed: "Slika ribljeg oka ne može se ispraviti na ovom uređaju. Prikazuje se izvorna slika.",
       preview_at: "Slika {time}",
       bat_low: "Slaba baterija · {name} {v} %",
       temp_high: "Baterija je pretopla · {name} {v} {u}",
@@ -1516,6 +1571,19 @@
       zoom: "Faktor zuma (1 = cijela slika)",
       zoom_x: "Središte vodoravno",
       zoom_y: "Središte okomito",
+      fisheye_grp: "Kamera s ribljim okom",
+      fisheye: "Montaža (ispravi sliku)",
+      fe_off: "Isključeno",
+      fe_ceiling: "Strop",
+      fe_wall: "Zid",
+      fe_desk: "Stol (okrenuto prema gore)",
+      fisheye_pan: "Početak: zakretanje",
+      fisheye_tilt: "Početak: nagib",
+      fisheye_zoom: "Početak: zum",
+      fisheye_fov: "Kut objektiva",
+      fisheye_x: "Krug slike: središte vodoravno",
+      fisheye_y: "Krug slike: središte okomito",
+      fisheye_radius: "Krug slike: veličina",
       other_cam: "druga kamera (prikaz uživo i upravljačka ploča)",
       show_camera_tabs: "Prikaži odabir kamere na vrhu",
       show_live_playback: "Prikaži prekidač Uživo / Reprodukcija",
@@ -1650,6 +1718,10 @@
       next: "Następny klip",
       download: "Pobierz",
       reset_zoom: "Resetuj przybliżenie",
+      fe_original: "Pokaż oryginalny okrągły obraz",
+      fe_dewarp: "Pokaż wyprostowany widok",
+      fe_home: "Wróć do widoku początkowego",
+      fe_failed: "Obrazu z rybiego oka nie można wyprostować na tym urządzeniu. Wyświetlany jest oryginalny obraz.",
       preview_at: "Obraz {time}",
       bat_low: "Niski poziom baterii · {name} {v} %",
       temp_high: "Zbyt wysoka temperatura baterii · {name} {v} {u}",
@@ -1846,6 +1918,19 @@
       zoom: "Współczynnik powiększenia (1 = cały obraz)",
       zoom_x: "Środek w poziomie",
       zoom_y: "Środek w pionie",
+      fisheye_grp: "Kamera typu rybie oko",
+      fisheye: "Montaż (prostowanie obrazu)",
+      fe_off: "Wyłączone",
+      fe_ceiling: "Sufit",
+      fe_wall: "Ściana",
+      fe_desk: "Stół (skierowana w górę)",
+      fisheye_pan: "Start: obrót",
+      fisheye_tilt: "Start: pochylenie",
+      fisheye_zoom: "Start: zoom",
+      fisheye_fov: "Kąt obiektywu",
+      fisheye_x: "Okrąg obrazu: środek w poziomie",
+      fisheye_y: "Okrąg obrazu: środek w pionie",
+      fisheye_radius: "Okrąg obrazu: rozmiar",
       other_cam: "inna kamera (podgląd na żywo i panel sterowania)",
       show_camera_tabs: "Pokaż wybór kamer na górze",
       show_live_playback: "Pokaż przełącznik Na żywo / Odtwarzanie",
@@ -1980,6 +2065,10 @@
       next: "Следующий клип",
       download: "Скачать",
       reset_zoom: "Сбросить масштаб",
+      fe_original: "Показать исходное круглое изображение",
+      fe_dewarp: "Показать выпрямленный вид",
+      fe_home: "Вернуться к начальному виду",
+      fe_failed: "Изображение «рыбий глаз» нельзя выпрямить на этом устройстве. Показано исходное изображение.",
       preview_at: "Кадр {time}",
       bat_low: "Батарея разряжена · {name} {v} %",
       temp_high: "Батарея перегрета · {name} {v} {u}",
@@ -2176,6 +2265,19 @@
       zoom: "Масштаб (1 = всё изображение)",
       zoom_x: "Центр по горизонтали",
       zoom_y: "Центр по вертикали",
+      fisheye_grp: "Камера «рыбий глаз»",
+      fisheye: "Установка (выпрямить изображение)",
+      fe_off: "Выкл.",
+      fe_ceiling: "Потолок",
+      fe_wall: "Стена",
+      fe_desk: "Стол (направлена вверх)",
+      fisheye_pan: "Начало: поворот",
+      fisheye_tilt: "Начало: наклон",
+      fisheye_zoom: "Начало: масштаб",
+      fisheye_fov: "Угол объектива",
+      fisheye_x: "Круг изображения: центр по горизонтали",
+      fisheye_y: "Круг изображения: центр по вертикали",
+      fisheye_radius: "Круг изображения: размер",
       other_cam: "другая камера (эфир и панель управления)",
       show_camera_tabs: "Показывать выбор камеры сверху",
       show_live_playback: "Показывать переключатель «Эфир / Записи»",
@@ -2310,6 +2412,10 @@
       next: "Naslednji posnetek",
       download: "Prenesi",
       reset_zoom: "Ponastavi povečavo",
+      fe_original: "Pokaži izvirno okroglo sliko",
+      fe_dewarp: "Pokaži poravnan pogled",
+      fe_home: "Nazaj na začetni pogled",
+      fe_failed: "Slike ribjega očesa na tej napravi ni mogoče poravnati. Prikazana je izvirna slika.",
       preview_at: "Slika ob {time}",
       bat_low: "Baterija je skoraj prazna · {name} {v} %",
       temp_high: "Baterija je prevroča · {name} {v} {u}",
@@ -2506,6 +2612,19 @@
       zoom: "Faktor povečave (1 = celotna slika)",
       zoom_x: "Središče vodoravno",
       zoom_y: "Središče navpično",
+      fisheye_grp: "Kamera z ribjim očesom",
+      fisheye: "Namestitev (poravnaj sliko)",
+      fe_off: "Izklopljeno",
+      fe_ceiling: "Strop",
+      fe_wall: "Stena",
+      fe_desk: "Miza (obrnjena navzgor)",
+      fisheye_pan: "Začetek: obračanje",
+      fisheye_tilt: "Začetek: nagib",
+      fisheye_zoom: "Začetek: povečava",
+      fisheye_fov: "Kot objektiva",
+      fisheye_x: "Krog slike: središče vodoravno",
+      fisheye_y: "Krog slike: središče navpično",
+      fisheye_radius: "Krog slike: velikost",
       other_cam: "druga kamera (prikaz v živo in upravljalna plošča)",
       show_camera_tabs: "Prikaži izbiro kamere na vrhu",
       show_live_playback: "Prikaži preklop V živo / Posnetki",
@@ -3108,10 +3227,9 @@
        Während des Gesprächs ist das Mikrofon stumm; gedrückt halten zum Sprechen, loslassen zum Zuhören.
        Beim Sprechen ist der Ton der Kamera stumm: so kann sich nichts aufschaukeln (Rückkopplung). */
     /* Video des Livebilds: ab Home Assistant 2026.12 über videoElement, sonst im Player suchen */
-    _liveVideo() {
-      if (!this.$) return null;
-      const s = deepFind(this.$("pic"), "ha-camera-stream");
-      return (s && "videoElement" in s ? s.videoElement : null) || deepFind(this.$("pic"), "video");
+    _liveVideo(root = this.$ && this.$("pic")) {
+      const s = deepFind(root, "ha-camera-stream");
+      return (s && "videoElement" in s ? s.videoElement : null) || deepFind(root, "video");
     },
     get _ptt() {
       return this._config.talk_mode !== "open" && !this._appSession && !this._appMic;
@@ -3222,6 +3340,115 @@
     }
   };
 
+  // src/fisheye.js
+  var FE_MOUNTS = ["ceiling", "wall", "desk"];
+  var FE_ZOOM = [0.6, 8];
+  var RAD = Math.PI / 180;
+  var TILT = { ceiling: -45, wall: 0, desk: 45 };
+  var clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  function fisheyeOptions(c) {
+    if (!FE_MOUNTS.includes(c.fisheye)) return null;
+    const num = (k, def, a, b) => {
+      const v = parseFloat(c[`fisheye_${k}`]);
+      return clamp(Number.isNaN(v) ? def : v, a, b);
+    };
+    return {
+      mount: c.fisheye,
+      half: num("fov", 180, 90, 240) / 2 * RAD,
+      x: num("x", 50, 0, 100) / 100,
+      y: num("y", 50, 0, 100) / 100,
+      r: num("radius", 100, 20, 250) / 100,
+      home: { pan: num("pan", 0, -180, 180), tilt: num("tilt", TILT[c.fisheye], -90, 90), zoom: num("zoom", 1, ...FE_ZOOM) }
+    };
+  }
+  var focalPx = (zoom, w, h) => Math.max(w, h) / 2 * zoom;
+  function clampView({ pan, tilt, zoom }, { mount, half }, w, h) {
+    zoom = clamp(zoom, ...FE_ZOOM);
+    const f = focalPx(zoom, w, h);
+    const maxPan = Math.max(0, (half - Math.atan(w / 2 / f)) / RAD), maxTilt = (half - Math.atan(h / 2 / f)) / RAD;
+    if (mount === "wall") {
+      const t = clamp(maxTilt, 0, 90);
+      return { pan: clamp(pan, -maxPan, maxPan), tilt: clamp(tilt, -t, t), zoom };
+    }
+    const edge = clamp(maxTilt - 90, -90, 90);
+    return { pan: ((pan + 540) % 360 + 360) % 360 - 180, tilt: mount === "ceiling" ? clamp(tilt, -90, edge) : clamp(tilt, -edge, 90), zoom };
+  }
+  function viewBasis({ pan, tilt }, mount) {
+    const sp = Math.sin(pan * RAD), cp = Math.cos(pan * RAD), st = Math.sin(tilt * RAD), ct = Math.cos(tilt * RAD);
+    const lens = { ceiling: ([e, u, n]) => [e, n, -u], wall: (v) => v, desk: ([e, u, n]) => [-e, n, u] }[mount];
+    return { right: lens([cp, 0, -sp]), up: lens([-sp * st, ct, -cp * st]), fwd: lens([sp * ct, st, cp * ct]) };
+  }
+  function lookAt(x, y, w, h, view, o) {
+    const { right, up, fwd } = viewBasis(view, "wall"), f = focalPx(view.zoom, w, h);
+    const [e, u, n] = fwd.map((v, i) => v + right[i] * (x - w / 2) / f + up[i] * (h / 2 - y) / f);
+    return clampView({ pan: Math.atan2(e, n) / RAD, tilt: Math.atan2(u, Math.hypot(e, n)) / RAD, zoom: view.zoom }, o, w, h);
+  }
+  var VERT = "attribute vec2 p; varying vec2 q; void main() { q = p; gl_Position = vec4(p, 0.0, 1.0); }";
+  var FRAG = `precision highp float;
+varying vec2 q; uniform sampler2D tex; uniform vec3 right, up, fwd; uniform vec2 extent, centre, radius; uniform float halfAngle;
+void main() {
+  vec3 d = fwd + right * q.x * extent.x + up * q.y * extent.y;
+  float len = length(d.xy), angle = atan(len, d.z);
+  vec2 uv = centre + d.xy / max(len, 1e-6) * vec2(1.0, -1.0) * radius * angle / halfAngle;
+  bool inside = angle <= halfAngle && uv == clamp(uv, 0.0, 1.0);
+  gl_FragColor = vec4(inside ? texture2D(tex, uv).rgb : vec3(0.0), 1.0);
+}`;
+  var Dewarper = class {
+    constructor() {
+      this.canvas = document.createElement("canvas");
+      const gl = this.gl = this.canvas.getContext("webgl");
+      if (!gl) throw new Error("WebGL");
+      const prog = this.prog = gl.createProgram();
+      [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]].forEach(([type, src]) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        gl.attachShader(prog, s);
+      });
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("WebGL");
+      gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      ["WRAP_S", "WRAP_T"].forEach((k) => gl.texParameteri(gl.TEXTURE_2D, gl[`TEXTURE_${k}`], gl.CLAMP_TO_EDGE));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    }
+    /* src: Video, Bild oder null (noch keins: das letzte bleibt stehen); key ändert sich mit jedem neuen Einzelbild */
+    render(src, key, view, o) {
+      const { gl, canvas } = this, dpr = Math.min(2, window.devicePixelRatio);
+      const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+      const fresh = src && (src !== this.src || key !== this.key), sig = [w, h, view.pan, view.tilt, view.zoom].join();
+      if (fresh) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
+        this.src = src;
+        this.key = key;
+        this.size = [src.videoWidth || src.naturalWidth, src.videoHeight || src.naturalHeight];
+      }
+      if (!this.src || !fresh && sig === this.sig) return;
+      this.sig = sig;
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== h) canvas.height = h;
+      const set = (type, name, ...v) => gl[`uniform${type}`](gl.getUniformLocation(this.prog, name), ...v);
+      const f = focalPx(view.zoom, w, h), r = o.r * Math.min(...this.size) / 2;
+      Object.entries(viewBasis(view, o.mount)).forEach(([name, v]) => set("3f", name, ...v));
+      set("2f", "extent", w / 2 / f, h / 2 / f);
+      set("2f", "centre", o.x, o.y);
+      set("2f", "radius", r / this.size[0], r / this.size[1]);
+      set("1f", "halfAngle", o.half);
+      gl.viewport(0, 0, w, h);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    /* WebGL-Kontexte sind knapp: sofort freigeben, nicht erst beim Aufräumen des Browsers */
+    destroy() {
+      const x = this.gl.getExtension("WEBGL_lose_context");
+      if (x) x.loseContext();
+      this.canvas.remove();
+    }
+  };
+
   // src/card/core.js
   var PRIV_WAIT = 3e3;
   var TELE = {
@@ -3233,6 +3460,8 @@
   var ZONE_ID = /(grenzlinie|crossline|line_crossing|eindringen|intrusion|herumlungern|linger|loitering|vergessen|forgotten|entfernt|taken)/;
   var core_default = {
     setConfig(config) {
+      this._feFree();
+      this._feBroken = false;
       if (!config || !Array.isArray(config.cameras) || !config.cameras.length) throw new Error(STR.de.need_cameras);
       if (config.cameras.some((c) => !c || !(c.prefix || c.entity))) throw new Error(STR[pickLang(config.language)].need_prefix);
       this._config = {
@@ -3264,7 +3493,7 @@
         const entity = c.entity || (/^camera\./.test(String(c.prefix || "")) ? c.prefix : void 0);
         const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split(".").pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, "").replace(CAM_SUFFIX, "");
         const lens = c.lens != null && c.lens !== "" && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, ptz_speed: c.ptz_speed, playback_order: c.playback_order, doorbell_fit: c.doorbell_fit, controls_style: c.controls_style, controls_color: c.controls_color, controls_icon_color: c.controls_icon_color, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
+        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, ptz_speed: c.ptz_speed, playback_order: c.playback_order, doorbell_fit: c.doorbell_fit, controls_style: c.controls_style, controls_color: c.controls_color, controls_icon_color: c.controls_icon_color, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, fe: fisheyeOptions(c), over };
       });
       this._idx = 0;
       this._mode = "live";
@@ -3687,6 +3916,7 @@
       if (this._built) {
         this._observe();
         this._observeThumbnails();
+        this._feKick();
       }
       window.addEventListener("location-changed", this._onLink);
       window.addEventListener("popstate", this._onLink);
@@ -3712,6 +3942,7 @@
       this._visible = false;
       this._stopLive(true);
       this._fsCleanup();
+      this._feFree();
       if (this._dlAbort) {
         this._dlAbort.abort();
         this._dlAbort = null;
@@ -4068,6 +4299,137 @@
         });
       } catch (_) {
       }
+    }
+  };
+
+  // src/card/fisheye.js
+  var SPEED = 45;
+  var DEG = 180 / Math.PI;
+  var MOVES = { ptz_left: ["pan", -1], ptz_right: ["pan", 1], ptz_up: ["tilt", 1], ptz_down: ["tilt", -1], ptz_zoom_in: ["zoom", 1], ptz_zoom_out: ["zoom", -1] };
+  var BAR_CSS = "position:absolute;inset:auto 0 0;width:100%;height:56px;object-fit:none;object-position:-99999px 0;background:#000;";
+  var fisheye_default = {
+    _feOn(cam = this._cam) {
+      return !!cam.fe && !cam.feRaw && !this._feBroken && !this._privBlocked(cam);
+    },
+    /* Zeigt die Einzelansicht das entzerrte Bild? */
+    _feStage() {
+      return !this._grid && this._feOn();
+    },
+    _feSize(cam = this._cam) {
+      const s = this._feSurf.get(cam), el = s ? s.canvas : this.$("stage");
+      return [el.clientWidth || 16, el.clientHeight || 9];
+    },
+    _feView(cam = this._cam) {
+      return clampView(cam.feView || cam.fe.home, cam.fe, ...this._feSize(cam));
+    },
+    /* Blick ändern; ohne Angabe zurück zur Startansicht */
+    _feSet(change) {
+      const cam = this._cam;
+      cam.feView = change && clampView({ ...this._feView(), ...change }, cam.fe, ...this._feSize());
+      this._applyZoom();
+      this._feKick();
+    },
+    /* Ziehen: der Bildinhalt folgt dem Finger. Nahe der Senkrechten gebremst, sonst dreht sich das Bild zu schnell */
+    _feDrag(dx, dy) {
+      const v = this._feView(), deg = DEG / focalPx(v.zoom, ...this._feSize());
+      this._feSet({ pan: v.pan - dx * deg / Math.max(0.35, Math.cos(v.tilt / DEG)), tilt: v.tilt + dy * deg });
+    },
+    /* Doppeltipp: Stelle in die Mitte holen und vergrössern; ist schon vergrössert, zurück zur Startansicht */
+    _feTap(x, y) {
+      const v = this._feView();
+      if (v.zoom > 1.5 * this._cam.fe.home.zoom) this._feSet();
+      else this._feSet({ ...lookAt(x, y, ...this._feSize(), v, this._cam.fe), zoom: v.zoom * 2 });
+    },
+    /* Steuerkreuz: Blick bewegen, bis _feGo ohne Taste stoppt oder die Karte zu einer anderen Kamera wechselt */
+    _feGo(key) {
+      cancelAnimationFrame(this._feGoRaf);
+      if (!key) return;
+      const [axis, dir] = MOVES[key];
+      let last = performance.now() - 100;
+      const step = (now) => {
+        if (!this._ptzOpen || !this._feOn()) return;
+        const v = this._feView(), d = dir * (now - last) / 1e3;
+        this._feSet({ [axis]: axis === "zoom" ? v.zoom * 2 ** d : v[axis] + d * SPEED / v.zoom });
+        last = now;
+        this._feGoRaf = requestAnimationFrame(step);
+      };
+      step(performance.now());
+    },
+    /* ---------- Zeichnen ---------- */
+    /* Laufendes Video, Bildfolge oder Vorschaubild; null, solange nichts davon bereit ist */
+    _feSource(cam, host) {
+      const pic = host.querySelector(".pic"), prev = host.querySelector(".prev"), snap = this._snaps[this._cams.indexOf(cam)];
+      const single = this._playing && !this._grid;
+      const v = single ? this._vid() : this._live && this._liveVideo(pic);
+      if (v && v.readyState >= 2 && v.videoWidth) return v;
+      if (single) return null;
+      const mjpeg = this._live && deepFind(pic, "img");
+      if (mjpeg && mjpeg.naturalWidth) return mjpeg;
+      return snap && prev.getAttribute("src") === snap.url && prev.complete && prev.naturalWidth ? prev : null;
+    },
+    /* Einen Durchgang zeichnen. Solange ein Video läuft, folgt mit jedem Bild der nächste. */
+    _feFrame() {
+      this._feRaf = 0;
+      try {
+        this._feSync();
+        this._feSurf.forEach((s, cam) => {
+          const src = this._feSource(cam, s.canvas.parentElement);
+          const key = src && (src.tagName === "VIDEO" ? src.currentTime : src.classList.contains("prev") ? src.src : Math.floor(performance.now() / 66));
+          s.render(src, key, this._feView(cam), cam.fe);
+        });
+      } catch (e) {
+        this._feBroken = true;
+        this._feFree();
+        console.warn("[reolink-app-card] Fischauge lässt sich nicht entzerren", e);
+        this._toast({ text: this._t("fe_failed"), color: "#636366", icon: "mdi:panorama-fisheye", wrap: true });
+        this._update();
+      }
+      if (this._feSurf.size && (this._live || this._playing)) this._feKick();
+    },
+    _feKick() {
+      if (this._feRaf || this._feBroken || !this.isConnected || !this._cams.some((c) => c.fe)) return;
+      this._feRaf = requestAnimationFrame(() => this._feFrame());
+    },
+    /* Zeichenflächen an die Ansicht anpassen: eine in der Einzelansicht, im Raster eine je entzerrter Kachel */
+    _feSync() {
+      const want = /* @__PURE__ */ new Map(), surf = this._feSurf;
+      if (this._grid) this.$("grid").querySelectorAll(".cell").forEach((cell) => {
+        const c = this._cams[+cell.dataset.i];
+        if (this._feOn(c)) want.set(c, cell);
+      });
+      else if (this._feOn()) want.set(this._cam, this.$("media"));
+      surf.forEach((s, c) => {
+        if (want.get(c) !== s.canvas.parentElement || s.gl.isContextLost()) {
+          s.destroy();
+          surf.delete(c);
+        }
+      });
+      want.forEach((host, c) => {
+        if (surf.has(c)) return;
+        const s = new Dewarper();
+        s.canvas.className = "fe";
+        host.querySelector(".pic").after(s.canvas);
+        surf.set(c, s);
+      });
+      this._feBar(this._feStage() && this._playing ? this._vid() : null);
+    },
+    /* Video der Aufnahme auf seine Bedienleiste verkleinern; das vorherige bekommt seine Darstellung zurück */
+    _feBar(video) {
+      if (video === this._feVid) return;
+      if (this._feVid) this._feVid.style.cssText = this._feVidCss;
+      this._feVid = video;
+      if (video) {
+        this._feVidCss = video.style.cssText;
+        video.style.cssText += BAR_CSS;
+      }
+    },
+    _feFree() {
+      this._feGo();
+      cancelAnimationFrame(this._feRaf);
+      this._feRaf = 0;
+      if (this._feSurf) this._feSurf.forEach((s) => s.destroy());
+      this._feSurf = /* @__PURE__ */ new Map();
+      this._feBar(null);
     }
   };
 
@@ -4672,7 +5034,7 @@
     },
     _fsFallback() {
       const v = this._playing ? this._vid() : this._liveVideo() || findVideo(this.$("pic"));
-      if (v && v.webkitEnterFullscreen && v.readyState > 0) {
+      if (!this._feStage() && v && v.webkitEnterFullscreen && v.readyState > 0) {
         try {
           v.webkitEnterFullscreen();
           return;
@@ -4756,7 +5118,12 @@
       const pts = /* @__PURE__ */ new Map();
       let pinch = null, pan = null, tap = 0, moved = false;
       const rect = () => stage.getBoundingClientRect();
+      const scale = () => this._feStage() ? this._feView().zoom : this._zoom.s;
       const zoomAt = (s, px, py) => {
+        if (this._feStage()) {
+          this._feSet({ zoom: s });
+          return;
+        }
         const z = this._zoom;
         delete z.cx;
         delete z.cy;
@@ -4767,15 +5134,15 @@
         this._applyZoom();
       };
       stage.addEventListener("pointerdown", (e) => {
-        if (this._grid || e.target.closest("button") || this._playing && e.clientY > rect().bottom - 56) return;
+        if (this._grid || e.target.closest("button, #badge.act") || this._playing && e.clientY > rect().bottom - 56) return;
         pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
         moved = false;
         if (pts.size === 2) {
           const [a, b] = [...pts.values()];
           const r = rect();
-          pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: this._zoom.s, mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top };
+          pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: scale(), mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top };
           pan = null;
-        } else if (this._zoom.s > 1) {
+        } else if (this._feStage() || this._zoom.s > 1) {
           pan = { x: e.clientX, y: e.clientY, zx: this._zoom.x, zy: this._zoom.y };
           try {
             stage.setPointerCapture(e.pointerId);
@@ -4792,6 +5159,10 @@
           const [a, b] = [...pts.values()];
           const d = Math.hypot(a.x - b.x, a.y - b.y);
           zoomAt(pinch.s * (d / pinch.d), pinch.mx, pinch.my);
+        } else if (pan && this._feStage()) {
+          this._feDrag(e.clientX - pan.x, e.clientY - pan.y);
+          pan.x = e.clientX;
+          pan.y = e.clientY;
         } else if (pan) {
           delete this._zoom.cx;
           delete this._zoom.cy;
@@ -4810,7 +5181,8 @@
             const now = Date.now();
             if (now - tap < 320) {
               const r = rect();
-              if (this._zoom.s > 1) this._unzoom();
+              if (this._feStage()) this._feTap(e.clientX - r.left, e.clientY - r.top);
+              else if (this._zoom.s > 1) this._unzoom();
               else zoomAt(2.5, e.clientX - r.left, e.clientY - r.top);
               tap = 0;
             } else tap = now;
@@ -4820,11 +5192,15 @@
       stage.addEventListener("pointerup", up);
       stage.addEventListener("pointercancel", up);
       stage.addEventListener("wheel", (e) => {
-        if (this._grid || !e.ctrlKey && this._zoom.s === 1) return;
+        if (this._grid || !e.ctrlKey && !this._zoomed()) return;
         e.preventDefault();
         const r = rect();
-        zoomAt(this._zoom.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX - r.left, e.clientY - r.top);
+        zoomAt(scale() * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX - r.left, e.clientY - r.top);
       }, { passive: false });
+    },
+    /* Weicht der Ausschnitt vom ganzen Bild bzw. beim Fischauge von der Startansicht ab? */
+    _zoomed() {
+      return this._feStage() ? !!this._cam.feView : this._zoom.s > 1;
     },
     _applyZoom() {
       const z = this._zoom, stage = this.$("stage");
@@ -4840,12 +5216,13 @@
       }
       z.x = Math.min(0, Math.max(w - w * z.s, z.x));
       z.y = Math.min(0, Math.max(h - h * z.s, z.y));
-      this.$("media").style.transform = z.s === 1 ? "" : `translate(${z.x}px, ${z.y}px) scale(${z.s})`;
-      stage.classList.toggle("zoomed", z.s > 1);
+      const fe = this._feStage(), on = this._zoomed();
+      this.$("media").style.transform = fe || !on ? "" : `translate(${z.x}px, ${z.y}px) scale(${z.s})`;
+      stage.classList.toggle("zoomed", fe || on);
       const zp = this.$("zoompill");
-      zp.textContent = z.s > 1 ? `${z.s.toFixed(1)}×` : "";
-      zp.style.display = z.s > 1 ? "" : "none";
-      this.$("unzoom").style.display = z.s > 1 ? "" : "none";
+      zp.textContent = on ? `${(fe ? this._feView().zoom : z.s).toFixed(1)}×` : "";
+      zp.style.display = on ? "" : "none";
+      this.$("unzoom").style.display = on ? "" : "none";
     },
     /* Ausgangsbild: voreingestellter Zoom der Kamera (Optionen zoom, zoom_x, zoom_y), sonst das ganze Bild */
     _defaultZoom(cam = this._cam) {
@@ -4860,6 +5237,10 @@
     },
     /* Herauszoomen: zurück zum voreingestellten Ausschnitt; ist er schon gezeigt, das ganze Bild */
     _unzoom() {
+      if (this._feStage()) {
+        this._feSet();
+        return;
+      }
       const d = this._defaultZoom(), z = this._zoom;
       const atDefault = d.s > 1 && z.cx !== void 0 && Math.abs(z.s - d.s) < 0.01;
       this._zoom = atDefault ? { s: 1, x: 0, y: 0 } : d;
@@ -6094,7 +6475,7 @@
   var ptz_default = {
     /* ---------- Schwenken & Neigen (PTZ) ---------- */
     _hasPtz(cam = this._cam) {
-      return ["ptz_left", "ptz_right", "ptz_up", "ptz_down"].some((k) => this._st(this._e(k, cam)));
+      return this._feOn(cam) || ["ptz_left", "ptz_right", "ptz_up", "ptz_down"].some((k) => this._st(this._e(k, cam)));
     },
     _press(id) {
       if (this._st(id)) this._call("button", "press", id);
@@ -6113,14 +6494,14 @@
       if (speed && (s.attributes || {}).supported_features & 2) this._call("reolink", "ptz_move", id, { speed });
       else this._press(id);
     },
-    /* Gedrückt halten bewegt, Loslassen stoppt (mindestens 250 ms, damit ein kurzer Tipp sichtbar etwas bewegt) */
-    _bindHold(btn, key) {
+    /* Gedrückt halten bewegt, Loslassen stoppt (mindestens min ms, damit ein kurzer Tipp sichtbar etwas bewegt) */
+    _bindHold(btn, start, end, min = 250) {
       let since = 0, active = false;
       const stop = () => {
         if (!active) return;
         active = false;
-        const wait = Math.max(0, 250 - (Date.now() - since));
-        setTimeout(() => this._press(this._e("ptz_stop")), wait);
+        const wait = Math.max(0, min - (Date.now() - since));
+        setTimeout(end, wait);
       };
       btn.addEventListener("pointerdown", (e) => {
         e.preventDefault();
@@ -6130,7 +6511,7 @@
           btn.setPointerCapture(e.pointerId);
         } catch (_) {
         }
-        this._ptzMove(this._e(key));
+        start();
       });
       ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => btn.addEventListener(t, stop));
       btn.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -6140,25 +6521,30 @@
       const show = this._ptzOpen && this._mode === "live" && this._hasPtz();
       box.classList.toggle("open", !!show);
       if (!show) return;
-      const preset = this._e("ptz_preset"), ps = this._st(preset);
+      const fe = this._feOn();
+      const preset = this._e("ptz_preset"), ps = fe ? null : this._st(preset);
       const opts = ps && Array.isArray(ps.attributes.options) ? ps.attributes.options : [];
-      const has = (k) => !!this._st(this._e(k));
+      const has = (k) => fe || !!this._st(this._e(k));
       const numZoom = !has("ptz_zoom_in") && !has("ptz_zoom_out") && has("zoom_num");
-      const sig = `${this._idx}|${this._lang}|${opts.join(",")}|${["ptz_up", "ptz_down", "ptz_left", "ptz_right", "ptz_zoom_in", "ptz_zoom_out"].map(has).join()}|${numZoom}`;
+      const sig = `${fe}|${this._idx}|${this._lang}|${opts.join(",")}|${["ptz_up", "ptz_down", "ptz_left", "ptz_right", "ptz_zoom_in", "ptz_zoom_out"].map(has).join()}|${numZoom}`;
       if (box.dataset.sig !== sig) {
         box.dataset.sig = sig;
         const dir = (k, icon, cls) => has(k) ? `<button class="pd ${cls}" data-k="${k}" title="${esc(`${this._t("ptz")}: ${this._t(`dir_${cls}`)}`)}"><ha-icon icon="${icon}"></ha-icon></button>` : "";
         box.innerHTML = `<div class="pwrap">
-          <div class="pad">${dir("ptz_up", "mdi:chevron-up", "u")}${dir("ptz_left", "mdi:chevron-left", "l")}<button class="pd c" id="pstop" title="${esc(this._t("ptz_stop"))}"><ha-icon icon="mdi:stop"></ha-icon></button>${dir("ptz_right", "mdi:chevron-right", "r")}${dir("ptz_down", "mdi:chevron-down", "d")}</div>
+          <div class="pad">${dir("ptz_up", "mdi:chevron-up", "u")}${dir("ptz_left", "mdi:chevron-left", "l")}<button class="pd c" id="pstop" title="${esc(this._t(fe ? "fe_home" : "ptz_stop"))}"><ha-icon icon="${fe ? "mdi:image-filter-center-focus" : "mdi:stop"}"></ha-icon></button>${dir("ptz_right", "mdi:chevron-right", "r")}${dir("ptz_down", "mdi:chevron-down", "d")}</div>
           <div class="pzoom">${has("ptz_zoom_in") ? `<button class="pz" data-k="ptz_zoom_in" title="${esc(this._t("zoom_in"))}"><ha-icon icon="mdi:magnify-plus-outline"></ha-icon></button>` : ""}${has("ptz_zoom_out") ? `<button class="pz" data-k="ptz_zoom_out" title="${esc(this._t("zoom_out"))}"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon></button>` : ""}${numZoom ? `<button class="pz" data-z="1" title="${esc(this._t("zoom_in"))}"><ha-icon icon="mdi:magnify-plus-outline"></ha-icon></button><small class="zv" id="zv"></small><button class="pz" data-z="-1" title="${esc(this._t("zoom_out"))}"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon></button>` : ""}</div>
         </div>
         ${opts.length ? `<div class="pre"><small>${esc(this._t("ptz_presets"))}</small><div class="chips">${opts.map((o) => `<button class="chip" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>` : ""}`;
-        box.querySelectorAll("[data-k]").forEach((b) => this._bindHold(b, b.dataset.k));
+        box.querySelectorAll("[data-k]").forEach((b) => {
+          const k = b.dataset.k;
+          if (fe) this._bindHold(b, () => this._feGo(k), () => this._feGo(), 0);
+          else this._bindHold(b, () => this._ptzMove(this._e(k)), () => this._press(this._e("ptz_stop")));
+        });
         box.querySelectorAll("[data-z]").forEach((b) => {
           b.onclick = () => this._stepZoom(+b.dataset.z);
         });
         const st = box.querySelector("#pstop");
-        if (st) st.onclick = () => this._press(this._e("ptz_stop"));
+        if (st) st.onclick = () => fe ? this._feSet() : this._press(this._e("ptz_stop"));
         box.querySelectorAll(".chip").forEach((b) => {
           b.onclick = () => this._call("select", "select_option", preset, { option: b.dataset.o });
         });
@@ -6260,6 +6646,9 @@ video { position: absolute; inset: 0; width: 100%; height: 100%; background: #00
 ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; display: none; }
 .stage.playing ha-hls-player.hls { display: block; } .stage.hls.playing video#video { display: none; }
 .stage.playing video { display: block; } .stage.playing .pic, .stage.playing .media > .prev { display: none; }
+/* Fischauge: entzerrtes Bild über dem Original; bei Aufnahmen bleibt unten Platz für die Bedienleiste des Videos */
+.fe { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.stage.playing .fe { height: calc(100% - 56px); }
 .grid { display: none; }
 .stage.gridmode .grid { display: grid; grid-template-columns: repeat(var(--cols, 2), 1fr); gap: 2px; }
 .cell { position: relative; aspect-ratio: 16/9; background: #111; overflow: hidden; cursor: pointer; }
@@ -6578,6 +6967,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             <button class="pill btn icon" id="next"><ha-icon icon="mdi:skip-next"></ha-icon></button>
             <button class="pill btn icon" id="dl"><ha-icon icon="mdi:download"></ha-icon></button>
             <button class="pill btn icon" id="lens"><ha-icon icon="mdi:swap-horizontal"></ha-icon></button>
+            <button class="pill btn icon" id="fe-raw"><ha-icon></ha-icon></button>
             <button class="pill btn icon" id="unzoom"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon></button>
             <button class="pill btn icon" id="snd"><ha-icon icon="mdi:volume-off"></ha-icon></button>
             <button class="pill btn icon" id="stop"><ha-icon icon="mdi:stop"></ha-icon></button>
@@ -6660,6 +7050,10 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("dl").onclick = () => this._download();
       $("tlreset").onclick = () => this._tlReset();
       $("unzoom").onclick = () => this._unzoom();
+      $("fe-raw").onclick = () => {
+        this._cam.feRaw = !this._cam.feRaw;
+        this._update();
+      };
       $("lens").onclick = () => this._toggleLens();
       $("pip").onclick = () => this._pip();
       $("snd").onclick = () => {
@@ -6709,6 +7103,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("prev").onerror = () => {
         $("prev").classList.remove("ok");
       };
+      $("stage").addEventListener("load", () => this._feKick(), true);
       const v = $("video");
       v.addEventListener("ended", () => {
         if (this._config.autoplay_next) this._playNext(true);
@@ -6727,6 +7122,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       if (window.ResizeObserver) {
         new ResizeObserver(() => this._applyLayout()).observe(root.querySelector("ha-card"));
         new ResizeObserver(() => this._gridSide()).observe($("grid"));
+        new ResizeObserver(() => this._feKick()).observe($("stage"));
       }
       if (this.isConnected) this._observe();
     },
@@ -7207,6 +7603,13 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       const alt = this._lensAlt();
       $("lens").style.display = alt ? "" : "none";
       if (alt) $("lens").title = this._t("lens_switch");
+      const fe = !this._grid && !this._feBroken && !!c.fe && !priv;
+      $("fe-raw").style.display = fe ? "" : "none";
+      if (fe) {
+        $("fe-raw").title = this._t(c.feRaw ? "fe_dewarp" : "fe_original");
+        $("fe-raw").querySelector("ha-icon").setAttribute("icon", c.feRaw ? "mdi:panorama-variant-outline" : "mdi:panorama-fisheye");
+      }
+      this._feKick();
       this._applyZoom();
       this._applyAr();
       $("m-live").textContent = this._t("live");
@@ -7539,7 +7942,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       return { cameras: cams.length ? cams : [{ name, prefix: "camera" }] };
     }
   };
-  [core_default, live_default, audio_default, doorbell_default, ptz_default, links_default, playback_default, settings_default, render_default].forEach((part) => {
+  [core_default, live_default, audio_default, doorbell_default, ptz_default, fisheye_default, links_default, playback_default, settings_default, render_default].forEach((part) => {
     Object.defineProperties(ReolinkAppCard.prototype, Object.getOwnPropertyDescriptors(part));
   });
 
@@ -7700,6 +8103,13 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             { name: "zoom_x", selector: { number: { min: 0, max: 100, step: 1, mode: "slider", unit_of_measurement: "%" } } },
             { name: "zoom_y", selector: { number: { min: 0, max: 100, step: 1, mode: "slider", unit_of_measurement: "%" } } }
           ] }
+        ] },
+        // Fischauge: entzerrte Ansicht, in der man sich umsehen kann
+        { type: "expandable", name: "fisheye_grp", flatten: true, title: L.fisheye_grp, icon: "mdi:panorama-fisheye", schema: [
+          { name: "fisheye", selector: { select: { mode: "dropdown", options: ["off", ...FE_MOUNTS].map((v) => ({ value: v, label: L[`fe_${v}`] })) } } },
+          { type: "grid", name: "", schema: [
+            ...[["pan", -180, 180, 5, "°"], ["tilt", -90, 90, 5, "°"], ["zoom", ...FE_ZOOM, 0.1], ["fov", 90, 240, 1, "°"], ["x", 0, 100, 0.5, "%"], ["y", 0, 100, 0.5, "%"], ["radius", 20, 250, 1, "%"]].map(([k, min, max, step, unit]) => ({ name: `fisheye_${k}`, selector: { number: { min, max, step, mode: "box", ...unit ? { unit_of_measurement: unit } : {} } } }))
+          ] }
         ] }
       ];
       const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, live_timeout_mode: "fixed", auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, grid_focus_position: "bottom", thumbnails: true, playback_badge: true, detections: [], ptz_speed: void 0, playback_order: "newest_first", playback_start: "detection", split_recordings: true, doorbell_fit: "contain", controls_style: "dark", controls_color: void 0, controls_icon_color: void 0, layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
@@ -7758,6 +8168,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         const cardFit = () => this._config.doorbell_fit || "contain";
         const shown = (c) => ({
           ...c,
+          fisheye: c.fisheye || "off",
           grid: c.grid !== false,
           aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || "16:9",
           playback_badge: c.playback_badge !== void 0 ? c.playback_badge !== false : cardBadge(),
@@ -7807,6 +8218,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             delete v.zoom_x;
             delete v.zoom_y;
           }
+          if (v.fisheye === "off") delete v.fisheye;
           ["zoom_x", "zoom_y"].forEach((k) => {
             if (+v[k] === 50) delete v[k];
           });

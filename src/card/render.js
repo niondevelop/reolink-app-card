@@ -56,6 +56,7 @@ export default {
             <button class="pill btn icon" id="next"><ha-icon icon="mdi:skip-next"></ha-icon></button>
             <button class="pill btn icon" id="dl"><ha-icon icon="mdi:download"></ha-icon></button>
             <button class="pill btn icon" id="lens"><ha-icon icon="mdi:swap-horizontal"></ha-icon></button>
+            <button class="pill btn icon" id="fe-raw"><ha-icon></ha-icon></button>
             <button class="pill btn icon" id="unzoom"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon></button>
             <button class="pill btn icon" id="snd"><ha-icon icon="mdi:volume-off"></ha-icon></button>
             <button class="pill btn icon" id="stop"><ha-icon icon="mdi:stop"></ha-icon></button>
@@ -119,6 +120,7 @@ export default {
     $('dl').onclick = () => this._download();
     $('tlreset').onclick = () => this._tlReset();
     $('unzoom').onclick = () => this._unzoom();
+    $('fe-raw').onclick = () => { this._cam.feRaw = !this._cam.feRaw; this._update(); };
     $('lens').onclick = () => this._toggleLens();
     $('pip').onclick = () => this._pip();
     $('snd').onclick = () => { this._talkSoundOn = false; this._sound = !this._sound; this._sndCheck = this._sound; this._applySound(); this._update(); };
@@ -156,6 +158,8 @@ export default {
     // Abzeichen „Stockt“ antippen: neu verbinden
     $('badge').onclick = () => { if (this._live && !this._grid && !this._playing && this._lvState === 'stalled') this._reconnect(this._idx); };
     $('prev').onerror = () => { $('prev').classList.remove('ok'); };
+    // Fischauge: neues Vorschaubild (auch im Raster) entzerren
+    $('stage').addEventListener('load', () => this._feKick(), true);
     const v = $('video');
     v.addEventListener('ended', () => { if (this._config.autoplay_next) this._playNext(true); });
     v.addEventListener('loadedmetadata', () => { v.playbackRate = this._speed; this._checkVideo(false); });
@@ -167,6 +171,7 @@ export default {
     if (window.ResizeObserver) {
       new ResizeObserver(() => this._applyLayout()).observe(root.querySelector('ha-card'));
       new ResizeObserver(() => this._gridSide()).observe($('grid'));
+      new ResizeObserver(() => this._feKick()).observe($('stage'));
     }
     if (this.isConnected) this._observe();
   },
@@ -565,6 +570,14 @@ export default {
     const alt = this._lensAlt();
     $('lens').style.display = alt ? '' : 'none';
     if (alt) $('lens').title = this._t('lens_switch');
+    // Fischauge: zwischen entzerrter Ansicht und rundem Originalbild wechseln
+    const fe = !this._grid && !this._feBroken && !!c.fe && !priv;
+    $('fe-raw').style.display = fe ? '' : 'none';
+    if (fe) {
+      $('fe-raw').title = this._t(c.feRaw ? 'fe_dewarp' : 'fe_original');
+      $('fe-raw').querySelector('ha-icon').setAttribute('icon', c.feRaw ? 'mdi:panorama-variant-outline' : 'mdi:panorama-fisheye');
+    }
+    this._feKick();
     this._applyZoom();
     this._applyAr();
 

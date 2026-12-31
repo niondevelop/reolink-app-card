@@ -445,7 +445,8 @@ export default {
 
   _fsFallback() {
     const v = this._playing ? this._vid() : this._liveVideo() || findVideo(this.$('pic'));
-    if (v && v.webkitEnterFullscreen && v.readyState > 0) {
+    // Fischauge: der iOS-Player würde das runde Originalbild zeigen
+    if (!this._feStage() && v && v.webkitEnterFullscreen && v.readyState > 0) {
       try { v.webkitEnterFullscreen(); return; } catch (_) { /* weiter mit der Bildfläche */ }
     }
     this._setPseudoFs(true);
@@ -514,7 +515,9 @@ export default {
     const pts = new Map();
     let pinch = null, pan = null, tap = 0, moved = false;
     const rect = () => stage.getBoundingClientRect();
+    const scale = () => (this._feStage() ? this._feView().zoom : this._zoom.s);
     const zoomAt = (s, px, py) => {
+      if (this._feStage()) { this._feSet({ zoom: s }); return; }
       const z = this._zoom;
       delete z.cx; delete z.cy; // ab jetzt von Hand gezoomt
       s = Math.min(5, Math.max(1, s));
@@ -525,15 +528,15 @@ export default {
     };
     stage.addEventListener('pointerdown', (e) => {
       // Buttons und die Video-Bedienleiste unten nicht für Zoom/Verschieben abfangen
-      if (this._grid || e.target.closest('button') || (this._playing && e.clientY > rect().bottom - 56)) return;
+      if (this._grid || e.target.closest('button, #badge.act') || (this._playing && e.clientY > rect().bottom - 56)) return;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       moved = false;
       if (pts.size === 2) {
         const [a, b] = [...pts.values()];
         const r = rect();
-        pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: this._zoom.s, mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top };
+        pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: scale(), mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top };
         pan = null;
-      } else if (this._zoom.s > 1) {
+      } else if (this._feStage() || this._zoom.s > 1) {
         pan = { x: e.clientX, y: e.clientY, zx: this._zoom.x, zy: this._zoom.y };
         try { stage.setPointerCapture(e.pointerId); } catch (_) { /* ignorieren */ }
       }
@@ -547,6 +550,9 @@ export default {
         const [a, b] = [...pts.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
         zoomAt(pinch.s * (d / pinch.d), pinch.mx, pinch.my);
+      } else if (pan && this._feStage()) {
+        this._feDrag(e.clientX - pan.x, e.clientY - pan.y);
+        pan.x = e.clientX; pan.y = e.clientY;
       } else if (pan) {
         delete this._zoom.cx; delete this._zoom.cy;
         this._zoom.x = pan.zx + (e.clientX - pan.x);
@@ -564,7 +570,8 @@ export default {
           const now = Date.now();
           if (now - tap < 320) {
             const r = rect();
-            if (this._zoom.s > 1) this._unzoom(); else zoomAt(2.5, e.clientX - r.left, e.clientY - r.top);
+            if (this._feStage()) this._feTap(e.clientX - r.left, e.clientY - r.top);
+            else if (this._zoom.s > 1) this._unzoom(); else zoomAt(2.5, e.clientX - r.left, e.clientY - r.top);
             tap = 0;
           } else tap = now;
         }
@@ -573,12 +580,15 @@ export default {
     stage.addEventListener('pointerup', up);
     stage.addEventListener('pointercancel', up);
     stage.addEventListener('wheel', (e) => {
-      if (this._grid || (!e.ctrlKey && this._zoom.s === 1)) return;
+      if (this._grid || (!e.ctrlKey && !this._zoomed())) return;
       e.preventDefault();
       const r = rect();
-      zoomAt(this._zoom.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX - r.left, e.clientY - r.top);
+      zoomAt(scale() * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX - r.left, e.clientY - r.top);
     }, { passive: false });
   },
+
+  /* Weicht der Ausschnitt vom ganzen Bild bzw. beim Fischauge von der Startansicht ab? */
+  _zoomed() { return this._feStage() ? !!this._cam.feView : this._zoom.s > 1; },
 
   _applyZoom() {
     const z = this._zoom, stage = this.$('stage');
@@ -588,12 +598,14 @@ export default {
     if (z.s <= 1.001) { z.s = 1; z.x = 0; z.y = 0; }
     z.x = Math.min(0, Math.max(w - w * z.s, z.x));
     z.y = Math.min(0, Math.max(h - h * z.s, z.y));
-    this.$('media').style.transform = z.s === 1 ? '' : `translate(${z.x}px, ${z.y}px) scale(${z.s})`;
-    stage.classList.toggle('zoomed', z.s > 1);
+    // Entzerrtes Fischauge: gezoomt wird im Blick, nicht die Bildfläche
+    const fe = this._feStage(), on = this._zoomed();
+    this.$('media').style.transform = fe || !on ? '' : `translate(${z.x}px, ${z.y}px) scale(${z.s})`;
+    stage.classList.toggle('zoomed', fe || on);
     const zp = this.$('zoompill');
-    zp.textContent = z.s > 1 ? `${z.s.toFixed(1)}×` : '';
-    zp.style.display = z.s > 1 ? '' : 'none';
-    this.$('unzoom').style.display = z.s > 1 ? '' : 'none';
+    zp.textContent = on ? `${(fe ? this._feView().zoom : z.s).toFixed(1)}×` : '';
+    zp.style.display = on ? '' : 'none';
+    this.$('unzoom').style.display = on ? '' : 'none';
   },
 
   /* Ausgangsbild: voreingestellter Zoom der Kamera (Optionen zoom, zoom_x, zoom_y), sonst das ganze Bild */
@@ -608,6 +620,7 @@ export default {
 
   /* Herauszoomen: zurück zum voreingestellten Ausschnitt; ist er schon gezeigt, das ganze Bild */
   _unzoom() {
+    if (this._feStage()) { this._feSet(); return; }
     const d = this._defaultZoom(), z = this._zoom;
     const atDefault = d.s > 1 && z.cx !== undefined && Math.abs(z.s - d.s) < 0.01;
     this._zoom = atDefault ? { s: 1, x: 0, y: 0 } : d;

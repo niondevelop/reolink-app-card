@@ -1,6 +1,7 @@
 /* Grundlagen: Konfiguration, Entitäten, hass, Sichtbarkeit, Kamera- und Moduswechsel, Dialoge – Methoden der Klasse ReolinkAppCard */
 import { DET, EVT, PANEL_STORE, PLAY_Q_STORE, Q, Q_CAM_STORE, Q_STORE } from '../constants.js';
 import { CAM_SUFFIX, DC, ENT, HUB_ENT, LEGACY, TK, baseKey, findHubPrefix, lensOf, prefixOf } from '../entities.js';
+import { fisheyeOptions } from '../fisheye.js';
 import { STR, fmt, pickLang } from '../i18n.js';
 import { esc } from '../util.js';
 
@@ -21,6 +22,7 @@ const ZONE_ID = /(grenzlinie|crossline|line_crossing|eindringen|intrusion|heruml
 
 export default {
   setConfig(config) {
+    this._feFree(); this._feBroken = false;
     if (!config || !Array.isArray(config.cameras) || !config.cameras.length) throw new Error(STR.de.need_cameras);
     if (config.cameras.some((c) => !c || !(c.prefix || c.entity))) throw new Error(STR[pickLang(config.language)].need_prefix);
     this._config = {
@@ -39,7 +41,7 @@ export default {
       const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split('.').pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, '').replace(CAM_SUFFIX, '');
       // Kameras mit zwei Objektiven: welches diese Kachel zeigt (lens: 1 oder Entität „… objektiv 1“ / „… lens 1“)
       const lens = c.lens != null && c.lens !== '' && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-      return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, ptz_speed: c.ptz_speed, playback_order: c.playback_order, doorbell_fit: c.doorbell_fit, controls_style: c.controls_style, controls_color: c.controls_color, controls_icon_color: c.controls_icon_color, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, over };
+      return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, ptz_speed: c.ptz_speed, playback_order: c.playback_order, doorbell_fit: c.doorbell_fit, controls_style: c.controls_style, controls_color: c.controls_color, controls_icon_color: c.controls_icon_color, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, fe: fisheyeOptions(c), over };
     });
     this._idx = 0;
     this._mode = 'live';
@@ -421,6 +423,7 @@ export default {
     if (this._built) {
       this._observe();
       this._observeThumbnails();
+      this._feKick();
     }
     window.addEventListener('location-changed', this._onLink);
     window.addEventListener('popstate', this._onLink);
@@ -444,6 +447,7 @@ export default {
     this._visible = false;
     this._stopLive(true);
     this._fsCleanup();
+    this._feFree();
     // Laufendes Vorladen abbrechen (der fertig geladene Clip bleibt, falls die Karte wieder eingehängt wird)
     if (this._dlAbort) { this._dlAbort.abort(); this._dlAbort = null; if (this.$) this.$('preload').hidden = true; }
   },
