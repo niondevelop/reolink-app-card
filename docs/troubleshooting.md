@@ -36,8 +36,8 @@
 
 What has been tested, and how:
 
-- **Tested on real hardware with one setup only:** Reolink Home Hub with two Argus battery cameras, Android Companion app, Home Assistant 2026.11. Other models, an NVR or several hubs have not been tested.
-- **Cameras from other makers** (Tapo, UniFi Protect, Hikvision, ONVIF, generic cameras) have not been tested on real hardware yet. Their support builds on Home Assistant's own camera player, which the card uses for every camera; see [Camera compatibility](camera-compatibility.md). Reports are welcome.
+- **Tested by the developer:** Reolink Home Hub with Argus and Lumus cameras, Android Companion app. Other Reolink models and an NVR are used by others: see [Cameras in use](camera-compatibility.md#cameras-in-use).
+- **Cameras from other makers:** users reported Kuna, Yi, Ring and Wyze cameras ([Cameras in use](camera-compatibility.md#cameras-in-use)). Tapo, UniFi Protect and Hikvision haven't been reported yet. Their support builds on Home Assistant's own camera player, which the card uses for every camera. Reports are welcome.
 - **Only tested in a simulated Home Assistant, not with real devices:** the second lens of TrackMix and Duo cameras, the doorbell call blueprint, recordings that Home Assistant streams as HLS, the doorbell screen in the card, pan & tilt (PTZ), French or renamed entity IDs, the iPhone app, and the Companion app sending the microphone over plain HTTP.
 - **Fisheye cameras:** tested with a Reolink FE-W only. Lenses that don't spread the angle evenly from the centre to the edge leave straight lines slightly bent.
 - **Battery cameras connected directly (no hub):** the Reolink integration gives some of them (e.g. a battery Video Doorbell) only snapshot entities and no video stream. The card then shows the live view as a sequence of images, without sound and two-way audio. Home Assistant offers no recordings for them, so the playback tab is hidden.

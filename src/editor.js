@@ -103,6 +103,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
         { type: 'grid', name: '', schema: [
           { name: 'auto_live', selector: { boolean: {} } },
           { name: 'auto_switch', selector: { boolean: {} } },
+          { name: 'detection_badge', selector: { boolean: {} } },
           { name: 'alert_other_only', selector: { boolean: {} } },
         ] },
         detField,
@@ -143,10 +144,17 @@ export class ReolinkAppCardEditor extends HTMLElement {
       { name: 'grid', selector: { boolean: {} } },
       { name: 'live_timeout', selector: { number: { min: 0, max: 3600, step: 30, mode: 'box', unit_of_measurement: 's' } } },
       // Bildformat: 16:9 (Standard), aus dem Bild der Kamera oder 4:3
-      { name: 'aspect_ratio', selector: { select: { mode: 'dropdown', options: [{ value: '16:9', label: L.ar_169 }, { value: 'auto', label: L.ar_auto }, { value: '4:3', label: L.ar_43 }] } } },
+      { name: 'aspect_ratio', selector: { select: { mode: 'dropdown', options: [{ value: '16:9', label: L.ar_169 }, { value: 'auto', label: L.ar_auto }, { value: '4:3', label: L.ar_43 }, { value: 'split', label: L.ar_split }] } } },
       { name: 'playback_badge', selector: { boolean: {} } },
+      // Bei Erkennung: zur Kamera springen und Erkennung im Bild zeigen (sonst wie die Karte)
+      { type: 'grid', name: '', schema: [
+        { name: 'auto_switch', selector: { boolean: {} } },
+        { name: 'detection_badge', selector: { boolean: {} } },
+      ] },
       orderField,
       detField,
+      // Schwenken & Neigen: über die Knöpfe der Integration (Standard) oder die Aktion onvif.ptz
+      { name: 'ptz', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: L.ptz_auto }, { value: 'onvif', label: L.ptz_onvif }] } } },
       ptzField,
       // Voreingestellter Bildausschnitt, z. B. bei Fischaugen-Objektiven
       { type: 'expandable', name: 'zoom_grp', flatten: true, title: L.zoom_grp, icon: 'mdi:magnify-plus-outline', schema: [
@@ -165,7 +173,7 @@ export class ReolinkAppCardEditor extends HTMLElement {
         ] },
       ] },
     ];
-    const defaults = { mode_entity: '', audio: 'manual', doorbell_timeout: 30, doorbell_sound: true, default_quality: 'fluent', live_timeout: 300, live_timeout_mode: 'fixed', auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: 'single', talk_mode: 'ptt', grid_columns: 'auto', grid_focus: false, grid_focus_position: 'bottom', thumbnails: true, playback_badge: true, detections: [], ptz_speed: undefined, playback_order: 'newest_first', playback_start: 'detection', split_recordings: true, doorbell_fit: 'contain', controls_style: 'dark', controls_color: undefined, controls_icon_color: undefined, layout: 'auto', panel: 'events', playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: 'reolink_hub', language: 'auto' };
+    const defaults = { mode_entity: '', audio: 'manual', doorbell_timeout: 30, doorbell_sound: true, default_quality: 'fluent', live_timeout: 300, live_timeout_mode: 'fixed', auto_live: true, auto_switch: true, detection_badge: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: 'single', talk_mode: 'ptt', grid_columns: 'auto', grid_focus: false, grid_focus_position: 'bottom', thumbnails: true, playback_badge: true, detections: [], ptz_speed: undefined, playback_order: 'newest_first', playback_start: 'detection', split_recordings: true, doorbell_fit: 'contain', controls_style: 'dark', controls_color: undefined, controls_icon_color: undefined, layout: 'auto', panel: 'events', playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: 'reolink_hub', language: 'auto' };
     // Kameras mit zwei Objektiven: Auswahl, welches Objektiv die Kamera zeigt (lens; ergibt sich sonst aus entity)
     const lensField = { name: 'lens', selector: { select: { mode: 'dropdown', options: [{ value: '0', label: L.lens_0 }, { value: '1', label: L.lens_1 }] } } };
     const effLens = (c) => (c.lens != null && c.lens !== '' ? +c.lens || 0 : lensOf(c.entity));
@@ -216,14 +224,21 @@ export class ReolinkAppCardEditor extends HTMLElement {
       const title = cam.name || `${(hit0 && hit0.name) || cam.prefix || '—'}${two && effLens(cam) ? ` – ${L.lens_1}` : ''}`;
       box.innerHTML = `<div class="ch" data-a="toggle"><span class="chev">›</span><span class="tt"><b>${esc(title)}</b><small>${esc(cam.entity || cam.prefix || '')}</small></span>${i ? `<button data-a="up" title="${L.up}">↑</button>` : ''}<button data-a="rm">${L.remove}</button></div><div class="cb"></div>`;
       const form = document.createElement('ha-form');
-      form.hass = this._hass; form.schema = two ? [camSchema[0], camSchema[1], lensField, ...camSchema.slice(2)] : camSchema;
+      // „Schwenken & Neigen über“ nur bei Kameras der ONVIF-Integration (oder wenn ptz schon gesetzt ist)
+      const camId = cam.entity || (/^camera\./.test(String(cam.prefix || '')) ? cam.prefix : '');
+      const reg = camId && this._hass.entities && this._hass.entities[camId];
+      const onvif = cam.ptz === 'onvif' || !!(reg && reg.platform === 'onvif');
+      const schema = onvif ? camSchema : camSchema.filter((f) => f.name !== 'ptz');
+      form.hass = this._hass; form.schema = two ? [schema[0], schema[1], lensField, ...schema.slice(2)] : schema;
       // „In der Rasteransicht zeigen“ ist standardmässig an (gespeichert wird nur grid: false)
       // Uhrzeit in der Wiedergabe und Erkennungen: ohne eigene Angabe wie bei der Karte
       const cardBadge = () => this._config.playback_badge !== false;
+      const cardSwitch = () => this._config.auto_switch !== false;
+      const cardDet = () => this._config.detection_badge !== false;
       const cardOrder = () => this._config.playback_order || 'newest_first';
       const cardFit = () => this._config.doorbell_fit || 'contain';
-      const shown = (c) => ({ ...c, fisheye: c.fisheye || 'off', grid: c.grid !== false, aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || '16:9',
-        playback_badge: c.playback_badge !== undefined ? c.playback_badge !== false : cardBadge(), playback_order: c.playback_order || cardOrder(), doorbell_fit: c.doorbell_fit || cardFit(), detections: c.detections || this._config.detections || [] });
+      const shown = (c) => ({ ...c, fisheye: c.fisheye || 'off', ptz: c.ptz || 'auto', grid: c.grid !== false, aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || '16:9',
+        playback_badge: c.playback_badge !== undefined ? c.playback_badge !== false : cardBadge(), auto_switch: c.auto_switch !== undefined ? c.auto_switch !== false : cardSwitch(), detection_badge: c.detection_badge !== undefined ? c.detection_badge !== false : cardDet(), playback_order: c.playback_order || cardOrder(), doorbell_fit: c.doorbell_fit || cardFit(), detections: c.detections || this._config.detections || [] });
       form.data = shown(two ? withLens(cam) : cam); form.computeLabel = label;
       // Geänderte Karteneinstellungen (Bildformat, Uhrzeit, Erkennungen) gleich in der Anzeige der Kamera übernehmen
       this._camRefresh.push(() => { const cc = this._config.cameras[i]; if (cc) form.data = shown(two ? withLens(cc) : cc); });
@@ -242,12 +257,15 @@ export class ReolinkAppCardEditor extends HTMLElement {
         if (v.grid !== false) delete v.grid;
         if (v.aspect_ratio === '16:9' && !this._config.aspect_ratio) delete v.aspect_ratio;
         if (v.playback_badge === cardBadge()) delete v.playback_badge;
+        if (v.auto_switch === cardSwitch()) delete v.auto_switch;
+        if (v.detection_badge === cardDet()) delete v.detection_badge;
         if (v.playback_order === cardOrder()) delete v.playback_order;
         if (v.doorbell_fit === cardFit()) delete v.doorbell_fit;
         const sameDet = (a, b) => (a || []).slice().sort().join() === (b || []).slice().sort().join();
         if (!Array.isArray(v.detections) || !v.detections.length || sameDet(v.detections, this._config.detections)) delete v.detections;
         if (!(+v.zoom > 1)) { delete v.zoom; delete v.zoom_x; delete v.zoom_y; }
         if (v.fisheye === 'off') delete v.fisheye;
+        if (v.ptz !== 'onvif') delete v.ptz;
         ['zoom_x', 'zoom_y'].forEach((k) => { if (+v[k] === 50) delete v[k]; });
         const list = [...this._config.cameras]; list[i] = v;
         this._changed({ ...this._config, cameras: list });

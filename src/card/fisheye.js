@@ -2,6 +2,7 @@
    Ein Canvas liegt über dem runden Originalbild; lässt sich das nicht entzerren, bleibt das Original sichtbar.
    Pro Kamera: fe = Optionen, feView = Blick (fehlt in der Startansicht), feRaw = Originalbild zeigen. */
 import { Dewarper, clampView, focalPx, lookAt } from '../fisheye.js';
+import { Splitter } from '../split.js';
 import { deepFind } from '../util.js';
 
 const SPEED = 45; // Steuerkreuz: Grad pro Sekunde bei Zoom 1
@@ -12,6 +13,14 @@ const BAR_CSS = 'position:absolute;inset:auto 0 0;width:100%;height:56px;object-
 
 export default {
   _feOn(cam = this._cam) { return !!cam.fe && !cam.feRaw && !this._feBroken && !this._privBlocked(cam); },
+
+  /* Geteiltes Breitbild (aspect_ratio: split); das Fischauge hat Vorrang */
+  _splitOn(cam = this._cam) {
+    return !!cam && !cam.fe && String(cam.aspect_ratio || this._config.aspect_ratio || '').trim().toLowerCase() === 'split' && !this._privBlocked(cam);
+  },
+
+  /* Zeichnet die Karte das Bild dieser Kamera selbst (entzerrt oder geteilt)? */
+  _feSurfOn(cam = this._cam) { return this._feOn(cam) || this._splitOn(cam); },
 
   /* Zeigt die Einzelansicht das entzerrte Bild? */
   _feStage() { return !this._grid && this._feOn(); },
@@ -84,7 +93,7 @@ export default {
         const src = this._feSource(cam, s.canvas.parentElement);
         // Bildfolgen (MJPEG) melden keine neuen Einzelbilder: 15-mal pro Sekunde übernehmen
         const key = src && (src.tagName === 'VIDEO' ? src.currentTime : src.classList.contains('prev') ? src.src : Math.floor(performance.now() / 66));
-        s.render(src, key, this._feView(cam), cam.fe);
+        s.render(src, key, cam.fe ? this._feView(cam) : null, cam.fe);
       });
     } catch (e) {
       this._feBroken = true;
@@ -97,24 +106,24 @@ export default {
   },
 
   _feKick() {
-    if (this._feRaf || this._feBroken || !this.isConnected || !this._cams.some((c) => c.fe)) return;
+    if (this._feRaf || this._feBroken || !this.isConnected || !this._cams.some((c) => c.fe || this._splitOn(c))) return;
     this._feRaf = requestAnimationFrame(() => this._feFrame());
   },
 
   /* Zeichenflächen an die Ansicht anpassen: eine in der Einzelansicht, im Raster eine je entzerrter Kachel */
   _feSync() {
     const want = new Map(), surf = this._feSurf;
-    if (this._grid) this.$('grid').querySelectorAll('.cell').forEach((cell) => { const c = this._cams[+cell.dataset.i]; if (this._feOn(c)) want.set(c, cell); });
-    else if (this._feOn()) want.set(this._cam, this.$('media'));
+    if (this._grid) this.$('grid').querySelectorAll('.cell').forEach((cell) => { const c = this._cams[+cell.dataset.i]; if (this._feSurfOn(c)) want.set(c, cell); });
+    else if (this._feSurfOn()) want.set(this._cam, this.$('media'));
     surf.forEach((s, c) => { if (want.get(c) !== s.canvas.parentElement || s.gl.isContextLost()) { s.destroy(); surf.delete(c); } });
     want.forEach((host, c) => {
       if (surf.has(c)) return;
-      const s = new Dewarper();
+      const s = this._feOn(c) ? new Dewarper() : new Splitter();
       s.canvas.className = 'fe';
       host.querySelector('.pic').after(s.canvas);
       surf.set(c, s);
     });
-    this._feBar(this._feStage() && this._playing ? this._vid() : null);
+    this._feBar(!this._grid && this._feSurfOn() && this._playing ? this._vid() : null);
   },
 
   /* Video der Aufnahme auf seine Bedienleiste verkleinern; das vorherige bekommt seine Darstellung zurück */

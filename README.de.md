@@ -33,7 +33,7 @@ Ursprünglich von der Reolink-App inspiriert, gemacht für jede Kamera-Entität 
 
 - **Jede Kamera in Home Assistant:** Livebild, Raster, Zoom, Schnappschuss, Bild im Bild, eigene Knöpfe, Aufnahmen aus einem Medienordner; Gegensprechen, wo Home Assistant es unterstützt.
 - **Reolink-Kameras zusätzlich:** Kamera-Einstellungen, SD-Karten-Wiedergabe mit Ereignissen, Erkennungen, Schwenken, Neigen & Zoomen, Sirene, Scheinwerfer, Schnellantworten.
-- **Mit echter Hardware getestet:** bisher nur Reolink. Details und was sich mit `entities:` ergänzen lässt: **[Kompatibilitätsmatrix](docs/camera-compatibility.md)** (Englisch).
+- **Kameras im Einsatz:** viele Reolink-Modelle, dazu von Nutzern gemeldete Kameras von Kuna, Yi, Ring und Wyze. Liste, Details und was sich mit `entities:` ergänzen lässt: **[Kamera-Kompatibilität](docs/camera-compatibility.md)** (Englisch).
 
 <img src="https://raw.githubusercontent.com/niondevelop/reolink-app-card/main/images/demo/overview.gif" width="320" alt="Livebild, Kamerawechsel und Rasteransicht"> <img src="https://raw.githubusercontent.com/niondevelop/reolink-app-card/main/images/multi-brand.webp" width="320" alt="Reolink-, Tapo- und UniFi-Protect-Kameras in einer Karte">
 
@@ -47,6 +47,7 @@ Die Standard-Kamerakarte von Home Assistant zeigt ein Bild. Diese Karte ist eine
 - **Türklingel wie ein Telefonanruf:** Ablehnen, Schnellantwort oder Annehmen – Annehmen startet gleich das Gegensprechen.
 - **Intelligente Erkennung:** sieht eine Kamera eine Person, ein Fahrzeug oder ein Tier, springt die Karte zu ihr.
 - **Alle Kameras auf einmal:** Rasteransicht; auf breiten Bildschirmen eine Seitenleiste mit Ereignissen und Einstellungen.
+- **Fischauge und Breitbild:** Fischaugenbild entzerren und sich darin umsehen, oder ein 32:9-Bild in zwei Hälften übereinander teilen.
 - **Dein eigenes Bedienpanel:** eingebaute Knöpfe in beliebiger Reihenfolge, dazu dein Türöffner oder das Terrassenlicht; Farben aus deinem Design oder eigene.
 - **In einer Minute eingerichtet:** der visuelle Editor findet deine Kameras; YAML ist nicht nötig.
 - **Sieben Sprachen:** Englisch, Deutsch, Französisch, Kroatisch, Polnisch, Russisch und Slowenisch.
@@ -144,7 +145,7 @@ Die ausführliche Dokumentation ist auf Englisch.
 | [Funktionen](docs/features.md) | Alles, was die Karte kann |
 | [Konfiguration](docs/configuration.md) | Alle Optionen für Karte und Kameras, Entitäten, Bedienpanel, Farben |
 | [Beispiele](docs/examples.md) | Nur Reolink, ohne Reolink, gemischt, Türklingel, Medienordner, Wandtablet |
-| [Kamera-Kompatibilität](docs/camera-compatibility.md) | Funktionsmatrix, was getestet ist, Home-Assistant-Versionen |
+| [Kamera-Kompatibilität](docs/camera-compatibility.md) | Funktionsmatrix, Kameras im Einsatz, Home-Assistant-Versionen |
 | [Benachrichtigungen](docs/notifications.md) | Karte aus einer Push-Benachrichtigung öffnen (Live, Aufnahme, Annehmen) |
 | [Blueprints](docs/blueprints.md) | Kameramodus, Benachrichtigung je nach Modus, Klingel-Anruf |
 | [Fehlerbehebung](docs/troubleshooting.md) | Häufige Fragen, Hinweise zur Einrichtung, bekannte Einschränkungen |
@@ -153,7 +154,7 @@ Die ausführliche Dokumentation ist auf Englisch.
 
 ## Bekannte Einschränkungen
 
-- Mit echter Hardware getestet in einer Umgebung: Reolink Home Hub mit Argus-Akkukameras und der Android-Companion-App. **Kameras anderer Hersteller sind noch nicht mit echter Hardware getestet.**
+- Der Entwickler testet mit einem Reolink Home Hub, Argus- und Lumus-Kameras und der Android-Companion-App. Andere Kameras testen Nutzer: siehe [Kameras im Einsatz](docs/camera-compatibility.md#cameras-in-use).
 - Gegensprechen ist eine Vorschau-Funktion (Labs) von Home Assistant und braucht im Browser HTTPS.
 - Aufnahmen in hoher Auflösung sind oft H.265, das Chrome und Firefox nicht immer abspielen.
 - Ein Update von Home Assistant kann Teile des Livebilds stören, bis die Karte angepasst ist.

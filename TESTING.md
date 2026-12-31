@@ -5,6 +5,7 @@ Try a pull request with your real cameras before it is merged or released. Your 
 ## How it works
 
 - For every pull request, GitHub builds the card, runs all tests and then provides the finished file. This happens again for every new commit.
+- **Only with the label `test-file`:** the test file and the comment are only made when the pull request has the label `test-file`. If it's added later, the file is made then.
 - The pull request gets a comment **🧪 Test file for PR #…** with a command to copy. The comment is updated on every commit.
 - The test file always goes to the same place: `/config/www/reolink-test/reolink-app-card.js`.
 - **No second dashboard resource.** The stable and the test version both register `reolink-app-card` and must not load together. When the test version is switched on in a browser, the stable card loads the test file instead of itself.

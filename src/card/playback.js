@@ -822,6 +822,21 @@ export default {
     if (i > 0) this._play(files[i - 1]);
   },
 
+  /* Im Clip springen (Knöpfe 5 s zurück/vor); am Anfang bzw. kurz vor dem Ende stehen bleiben, ohne Wechsel zum nächsten Clip */
+  _skip(d) {
+    const v = this._vid();
+    if (!this._playing || !v) return;
+    const end = Number.isFinite(v.duration) && v.duration > 0 ? Math.max(0, v.duration - 0.25) : Infinity;
+    try { v.currentTime = Math.min(end, Math.max(0, (v.currentTime || 0) + d)); } catch (_) { /* ignorieren */ }
+  },
+
+  /* Zeitlich früherer Clip (unabhängig von playback_order) */
+  _playOlder() {
+    const files = this._visibleFiles;
+    const i = files.findIndex((f) => this._playing && this._fkey(f) === this._fkey(this._playing));
+    if (i >= 0 && files[i + 1]) this._play(files[i + 1]);
+  },
+
   /* Tastenkürzel in der Wiedergabe: Leertaste Pause/Weiter, ←/→ vorheriger/nächster Clip, Umschalt+←/→ 10 Sekunden */
   _playbackKey(e) {
     if (!this._eventsShown() || e.altKey || e.ctrlKey || e.metaKey) return;

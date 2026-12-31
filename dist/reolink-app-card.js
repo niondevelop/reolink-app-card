@@ -328,6 +328,8 @@
       hq_unsupported: "Hohe Auflösung (H.265) kann dieser Browser nicht abspielen – niedrige Auflösung",
       speed: "Geschwindigkeit",
       next: "Nächster Clip",
+      back_5: "5 s zurück",
+      fwd_5: "5 s vor",
       download: "Herunterladen",
       reset_zoom: "Zoom zurücksetzen",
       fe_original: "Originalbild zeigen",
@@ -465,6 +467,7 @@
       ltm_idle: "Ab der letzten Bedienung der Karte (Leerlauf)",
       auto_live: "Live automatisch starten",
       auto_switch: "Bei Erkennung zur Kamera springen",
+      detection_badge: "Erkennungen im Bild zeigen (Person, Fahrzeug …)",
       alert_other_only: "Erkennungs-Hinweis nur für andere Kameras",
       autoplay_next: "Nächsten Clip automatisch abspielen",
       battery_warning: "Akku-Warnung ab (%)",
@@ -485,6 +488,7 @@
       ar_169: "16:9 (Standard)",
       ar_auto: "Automatisch (wie die Kamera)",
       ar_43: "4:3",
+      ar_split: "32:9 geteilt (übereinander)",
       cameras: "Kameras",
       add: "Kamera hinzufügen",
       remove: "Entfernen",
@@ -569,6 +573,9 @@
       detections: "Erkennungen (Hinweis, Sprung zur Kamera, Ereignisliste; leer = alle)",
       playback_badge: "Uhrzeit des Clips im Bild zeigen (Wiedergabe)",
       ptz_speed: "PTZ-Geschwindigkeit 1–64 (leer = Standard der Integration)",
+      ptz: "Schwenken & Neigen über",
+      ptz_auto: "Knöpfe der Integration (Reolink, entities)",
+      ptz_onvif: "ONVIF-Aktion (onvif.ptz)",
       playback_order: "Nächster Clip",
       order_newest: "Älterer Clip (neueste zuerst)",
       order_oldest: "Neuerer Clip (zeitliche Reihenfolge)",
@@ -675,6 +682,8 @@
       hq_unsupported: "This browser can’t play the high resolution (H.265) – using low resolution",
       speed: "Speed",
       next: "Next clip",
+      back_5: "Back 5 s",
+      fwd_5: "Forward 5 s",
       download: "Download",
       reset_zoom: "Reset zoom",
       fe_original: "Show the original image",
@@ -812,6 +821,7 @@
       ltm_idle: "From the last tap on the card (idle)",
       auto_live: "Start live automatically",
       auto_switch: "Jump to camera on detection",
+      detection_badge: "Show detections in the image (person, vehicle …)",
       alert_other_only: "Detection notice only for other cameras",
       autoplay_next: "Autoplay next clip",
       battery_warning: "Battery warning at (%)",
@@ -832,6 +842,7 @@
       ar_169: "16:9 (default)",
       ar_auto: "Automatic (like the camera)",
       ar_43: "4:3",
+      ar_split: "32:9 split (halves stacked)",
       cameras: "Cameras",
       add: "Add camera",
       remove: "Remove",
@@ -916,6 +927,9 @@
       detections: "Detections (alert, jump to camera, event list; empty = all)",
       playback_badge: "Show the clip time in the image (playback)",
       ptz_speed: "PTZ speed 1–64 (empty = integration default)",
+      ptz: "Pan & tilt via",
+      ptz_auto: "Buttons of the integration (Reolink, entities)",
+      ptz_onvif: "ONVIF action (onvif.ptz)",
       playback_order: "Next clip",
       order_newest: "Older clip (newest first)",
       order_oldest: "Newer clip (chronological order)",
@@ -1022,6 +1036,8 @@
       hq_unsupported: "Ce navigateur ne lit pas la haute résolution (H.265) – basse résolution",
       speed: "Vitesse",
       next: "Clip suivant",
+      back_5: "Reculer de 5 s",
+      fwd_5: "Avancer de 5 s",
       download: "Télécharger",
       reset_zoom: "Réinitialiser le zoom",
       fe_original: "Afficher l’image ronde d’origine",
@@ -1159,6 +1175,7 @@
       ltm_idle: "À partir de la dernière action sur la carte (inactivité)",
       auto_live: "Démarrer le direct automatiquement",
       auto_switch: "Basculer vers la caméra lors d’une détection",
+      detection_badge: "Afficher les détections dans l'image (personne, véhicule …)",
       alert_other_only: "Alerte de détection uniquement pour les autres caméras",
       autoplay_next: "Lire automatiquement le clip suivant",
       battery_warning: "Alerte batterie à partir de (%)",
@@ -1179,6 +1196,7 @@
       ar_169: "16:9 (par défaut)",
       ar_auto: "Automatique (comme la caméra)",
       ar_43: "4:3",
+      ar_split: "32:9 divisé (moitiés superposées)",
       cameras: "Caméras",
       add: "Ajouter une caméra",
       remove: "Supprimer",
@@ -1263,6 +1281,9 @@
       detections: "Détections (alerte, passage à la caméra, liste des événements ; vide = toutes)",
       playback_badge: "Afficher l’heure du clip dans l’image (lecture)",
       ptz_speed: "Vitesse PTZ 1–64 (vide = valeur par défaut de l’intégration)",
+      ptz: "Orientation via",
+      ptz_auto: "Boutons de l'intégration (Reolink, entities)",
+      ptz_onvif: "Action ONVIF (onvif.ptz)",
       playback_order: "Clip suivant",
       order_newest: "Clip plus ancien (le plus récent d’abord)",
       order_oldest: "Clip plus récent (ordre chronologique)",
@@ -1369,6 +1390,8 @@
       hq_unsupported: "Ovaj preglednik ne može reproducirati visoku rezoluciju (H.265) – prikazuje se niska rezolucija",
       speed: "Brzina",
       next: "Sljedeći isječak",
+      back_5: "5 s natrag",
+      fwd_5: "5 s naprijed",
       download: "Preuzmi",
       reset_zoom: "Poništi zumiranje",
       fe_original: "Prikaži izvornu okruglu sliku",
@@ -1506,6 +1529,7 @@
       ltm_idle: "Od zadnjeg dodira kartice (neaktivnost)",
       auto_live: "Automatski pokreni prijenos uživo",
       auto_switch: "Prebaci na kameru pri detekciji",
+      detection_badge: "Prikaži detekcije na slici (osoba, vozilo …)",
       alert_other_only: "Obavijest o detekciji samo za druge kamere",
       autoplay_next: "Automatski reproduciraj sljedeći isječak",
       battery_warning: "Upozorenje o bateriji na (%)",
@@ -1526,6 +1550,7 @@
       ar_169: "16:9 (zadano)",
       ar_auto: "Automatski (kao kamera)",
       ar_43: "4:3",
+      ar_split: "32:9 podijeljeno (polovice jedna ispod druge)",
       cameras: "Kamere",
       add: "Dodaj kameru",
       remove: "Ukloni",
@@ -1610,6 +1635,9 @@
       detections: "Detekcije (obavijest, prelazak na kameru, popis događaja; prazno = sve)",
       playback_badge: "Prikaži vrijeme isječka na slici (reprodukcija)",
       ptz_speed: "Brzina PTZ 1–64 (prazno = zadano iz integracije)",
+      ptz: "Okretanje i naginjanje putem",
+      ptz_auto: "Gumbi integracije (Reolink, entities)",
+      ptz_onvif: "ONVIF radnja (onvif.ptz)",
       playback_order: "Sljedeći isječak",
       order_newest: "Stariji isječak (najnoviji prvi)",
       order_oldest: "Noviji isječak (kronološki redoslijed)",
@@ -1716,6 +1744,8 @@
       hq_unsupported: "Ta przeglądarka nie obsługuje wysokiej rozdzielczości (H.265) – użyto niskiej rozdzielczości",
       speed: "Prędkość",
       next: "Następny klip",
+      back_5: "5 s wstecz",
+      fwd_5: "5 s do przodu",
       download: "Pobierz",
       reset_zoom: "Resetuj przybliżenie",
       fe_original: "Pokaż oryginalny okrągły obraz",
@@ -1853,6 +1883,7 @@
       ltm_idle: "Od ostatniej interakcji z kartą (bezczynność)",
       auto_live: "Uruchamiaj podgląd na żywo automatycznie",
       auto_switch: "Przełącz na kamerę po wykryciu zdarzenia",
+      detection_badge: "Pokazuj wykrycia na obrazie (osoba, pojazd …)",
       alert_other_only: "Powiadomienie o detekcji tylko dla innych kamer",
       autoplay_next: "Automatycznie odtwarzaj kolejny klip",
       battery_warning: "Ostrzeżenie o niskim poziomie baterii przy (%)",
@@ -1873,6 +1904,7 @@
       ar_169: "16:9 (domyślny)",
       ar_auto: "Automatyczny (jak w kamerze)",
       ar_43: "4:3",
+      ar_split: "32:9 dzielony (połówki jedna pod drugą)",
       cameras: "Kamery",
       add: "Dodaj kamerę",
       remove: "Usuń",
@@ -1957,6 +1989,9 @@
       detections: "Detekcje (alert, przejście do kamery, lista zdarzeń; puste = wszystkie)",
       playback_badge: "Pokaż czas klipu na obrazie (odtwarzanie)",
       ptz_speed: "Prędkość PTZ 1–64 (puste = domyślna integracji)",
+      ptz: "Obracanie i pochylanie przez",
+      ptz_auto: "Przyciski integracji (Reolink, entities)",
+      ptz_onvif: "Akcja ONVIF (onvif.ptz)",
       playback_order: "Następny klip",
       order_newest: "Starszy klip (najnowsze najpierw)",
       order_oldest: "Nowszy klip (kolejność chronologiczna)",
@@ -2063,6 +2098,8 @@
       hq_unsupported: "Этот браузер не воспроизводит высокое разрешение (H.265) – используется низкое",
       speed: "Скорость",
       next: "Следующий клип",
+      back_5: "Назад на 5 с",
+      fwd_5: "Вперёд на 5 с",
       download: "Скачать",
       reset_zoom: "Сбросить масштаб",
       fe_original: "Показать исходное круглое изображение",
@@ -2200,6 +2237,7 @@
       ltm_idle: "С последнего нажатия на карточку (бездействие)",
       auto_live: "Включать эфир автоматически",
       auto_switch: "Переключаться на камеру при обнаружении",
+      detection_badge: "Показывать обнаружения на изображении (человек, транспорт …)",
       alert_other_only: "Уведомлять об обнаружении только на других камерах",
       autoplay_next: "Автоматически воспроизводить следующий клип",
       battery_warning: "Предупреждать о заряде батареи при (%)",
@@ -2220,6 +2258,7 @@
       ar_169: "16:9 (по умолчанию)",
       ar_auto: "Автоматически (как у камеры)",
       ar_43: "4:3",
+      ar_split: "32:9 разделённый (половины друг под другом)",
       cameras: "Камеры",
       add: "Добавить камеру",
       remove: "Удалить",
@@ -2304,6 +2343,9 @@
       detections: "Обнаружения (уведомление, переключение на камеру, список событий; пусто = все)",
       playback_badge: "Показывать время клипа на изображении (записи)",
       ptz_speed: "Скорость PTZ 1–64 (пусто = по умолчанию из интеграции)",
+      ptz: "Поворот и наклон через",
+      ptz_auto: "Кнопки интеграции (Reolink, entities)",
+      ptz_onvif: "Действие ONVIF (onvif.ptz)",
       playback_order: "Следующий клип",
       order_newest: "Более старый (сначала новые)",
       order_oldest: "Более новый (в хронологическом порядке)",
@@ -2410,6 +2452,8 @@
       hq_unsupported: "Ta brskalnik ne more predvajati visoke ločljivosti (H.265) – uporabljena je nizka",
       speed: "Hitrost",
       next: "Naslednji posnetek",
+      back_5: "5 s nazaj",
+      fwd_5: "5 s naprej",
       download: "Prenesi",
       reset_zoom: "Ponastavi povečavo",
       fe_original: "Pokaži izvirno okroglo sliko",
@@ -2547,6 +2591,7 @@
       ltm_idle: "Od zadnjega dotika kartice (nedejavnost)",
       auto_live: "Samodejno zaženi prikaz v živo",
       auto_switch: "Ob zaznavi preklopi na kamero",
+      detection_badge: "Prikaži zaznave na sliki (oseba, vozilo …)",
       alert_other_only: "Obvestilo o zaznavi samo za druge kamere",
       autoplay_next: "Samodejno predvajaj naslednji posnetek",
       battery_warning: "Opozorilo za baterijo pri (%)",
@@ -2567,6 +2612,7 @@
       ar_169: "16:9 (privzeto)",
       ar_auto: "Samodejno (kot kamera)",
       ar_43: "4:3",
+      ar_split: "32:9 razdeljeno (polovici ena pod drugo)",
       cameras: "Kamere",
       add: "Dodaj kamero",
       remove: "Odstrani",
@@ -2651,6 +2697,9 @@
       detections: "Zaznave (opozorilo, preklop na kamero, seznam dogodkov; prazno = vse)",
       playback_badge: "Prikaži čas posnetka na sliki (pri predvajanju)",
       ptz_speed: "Hitrost PTZ 1–64 (prazno = privzeta vrednost integracije)",
+      ptz: "Vrtenje in nagibanje prek",
+      ptz_auto: "Gumbi integracije (Reolink, entities)",
+      ptz_onvif: "Dejanje ONVIF (onvif.ptz)",
       playback_order: "Naslednji posnetek",
       order_newest: "Starejši posnetek (najnovejši najprej)",
       order_oldest: "Novejši posnetek (časovni vrstni red)",
@@ -3469,6 +3518,7 @@ void main() {
         live_timeout_mode: "fixed",
         auto_live: true,
         auto_switch: true,
+        detection_badge: true,
         autoplay_next: true,
         default_quality: "fluent",
         audio: "manual",
@@ -3493,7 +3543,7 @@ void main() {
         const entity = c.entity || (/^camera\./.test(String(c.prefix || "")) ? c.prefix : void 0);
         const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split(".").pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, "").replace(CAM_SUFFIX, "");
         const lens = c.lens != null && c.lens !== "" && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, ptz_speed: c.ptz_speed, playback_order: c.playback_order, doorbell_fit: c.doorbell_fit, controls_style: c.controls_style, controls_color: c.controls_color, controls_icon_color: c.controls_icon_color, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, fe: fisheyeOptions(c), over };
+        return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, detection_badge: c.detection_badge, auto_switch: c.auto_switch, ptz_speed: c.ptz_speed, ptz: c.ptz === "onvif" ? "onvif" : void 0, playback_order: c.playback_order, doorbell_fit: c.doorbell_fit, controls_style: c.controls_style, controls_color: c.controls_color, controls_icon_color: c.controls_icon_color, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, fe: fisheyeOptions(c), over };
       });
       this._idx = 0;
       this._mode = "live";
@@ -3624,6 +3674,7 @@ void main() {
       const v = String(cam && cam.aspect_ratio || this._config.aspect_ratio || "").trim().toLowerCase();
       let r = null;
       if (v === "auto") r = cam && cam._arNat || null;
+      else if (v === "split") r = 8 / 9;
       else {
         const m = v.match(/^(\d+(?:[.,]\d+)?)\s*[:/x]\s*(\d+(?:[.,]\d+)?)$/);
         if (m) r = parseFloat(m[1].replace(",", ".")) / parseFloat(m[2].replace(",", "."));
@@ -4051,12 +4102,12 @@ void main() {
         const type = zone ? "smart" : fresh[0];
         const what = zone ? zone.label : this._t(`evt_${type}`);
         const visible = this._visible && !document.hidden;
-        const jumps = this._config.auto_switch && this._mode === "live" && !this._playing && !this._grid;
+        const jumps = this._autoSwitch(this._cams[t]) && this._mode === "live" && !this._playing && !this._grid;
         const single = visible && !this._grid && this._mode === "live" && !this._playing && (group.includes(this._idx) || jumps);
         const watching = visible && (this._grid || group.includes(this._idx));
         if (!single && !(this._config.alert_other_only && watching)) this._toast({ text: this._t("detected", { type: what, name: this._cams[t].name }), color: EVT[type].color, icon: EVT[type].icon });
         if (!this._live) group.forEach((j) => this._loadSnap(j, true));
-        if (!this._config.auto_switch || this._mode !== "live" || this._playing) return;
+        if (!this._autoSwitch(this._cams[t]) || this._mode !== "live" || this._playing) return;
         if (t !== this._idx && !this._grid) {
           this._idx = t;
           this._expired = false;
@@ -4066,6 +4117,13 @@ void main() {
           this._startLive();
         }
       });
+    },
+    /* Bei Erkennung zur Kamera springen (auto_switch) bzw. die Erkennung im Bild zeigen (detection_badge): pro Kamera, sonst wie die Karte */
+    _autoSwitch(cam) {
+      return (cam && cam.auto_switch !== void 0 ? cam.auto_switch : this._config.auto_switch) !== false;
+    },
+    _detBadge(cam) {
+      return (cam && cam.detection_badge !== void 0 ? cam.detection_badge : this._config.detection_badge) !== false;
     },
     /* Bestätigung im Design der Karte statt Browser-Fenster; liefert true/false */
     _ask(text, okLabel, danger) {
@@ -4302,6 +4360,38 @@ void main() {
     }
   };
 
+  // src/split.js
+  var Splitter = class {
+    constructor() {
+      this.canvas = document.createElement("canvas");
+      this.ctx = this.canvas.getContext("2d");
+      this.gl = { isContextLost: () => false };
+    }
+    /* src: Video, Bild oder null (das letzte Bild bleibt stehen); key ändert sich mit jedem neuen Einzelbild */
+    render(src, key) {
+      const { canvas, ctx } = this, dpr = Math.min(2, window.devicePixelRatio);
+      const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+      const fresh = src && (src !== this.src || key !== this.key), sig = `${w}x${h}`;
+      if (fresh) {
+        this.src = src;
+        this.key = key;
+      }
+      if (!this.src || !fresh && sig === this.sig) return;
+      this.sig = sig;
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== h) canvas.height = h;
+      const sw = this.src.videoWidth || this.src.naturalWidth, sh = this.src.videoHeight || this.src.naturalHeight;
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, w, h);
+      if (!sw || !sh) return;
+      const half = sw / 2, s = Math.min(w / half, h / 2 / sh), dw = half * s, dh = sh * s, dx = (w - dw) / 2;
+      [0, 1].forEach((i) => ctx.drawImage(this.src, i * half, 0, half, sh, dx, i * h / 2 + (h / 2 - dh) / 2, dw, dh));
+    }
+    destroy() {
+      this.canvas.remove();
+    }
+  };
+
   // src/card/fisheye.js
   var SPEED = 45;
   var DEG = 180 / Math.PI;
@@ -4310,6 +4400,14 @@ void main() {
   var fisheye_default = {
     _feOn(cam = this._cam) {
       return !!cam.fe && !cam.feRaw && !this._feBroken && !this._privBlocked(cam);
+    },
+    /* Geteiltes Breitbild (aspect_ratio: split); das Fischauge hat Vorrang */
+    _splitOn(cam = this._cam) {
+      return !!cam && !cam.fe && String(cam.aspect_ratio || this._config.aspect_ratio || "").trim().toLowerCase() === "split" && !this._privBlocked(cam);
+    },
+    /* Zeichnet die Karte das Bild dieser Kamera selbst (entzerrt oder geteilt)? */
+    _feSurfOn(cam = this._cam) {
+      return this._feOn(cam) || this._splitOn(cam);
     },
     /* Zeigt die Einzelansicht das entzerrte Bild? */
     _feStage() {
@@ -4375,7 +4473,7 @@ void main() {
         this._feSurf.forEach((s, cam) => {
           const src = this._feSource(cam, s.canvas.parentElement);
           const key = src && (src.tagName === "VIDEO" ? src.currentTime : src.classList.contains("prev") ? src.src : Math.floor(performance.now() / 66));
-          s.render(src, key, this._feView(cam), cam.fe);
+          s.render(src, key, cam.fe ? this._feView(cam) : null, cam.fe);
         });
       } catch (e) {
         this._feBroken = true;
@@ -4387,7 +4485,7 @@ void main() {
       if (this._feSurf.size && (this._live || this._playing)) this._feKick();
     },
     _feKick() {
-      if (this._feRaf || this._feBroken || !this.isConnected || !this._cams.some((c) => c.fe)) return;
+      if (this._feRaf || this._feBroken || !this.isConnected || !this._cams.some((c) => c.fe || this._splitOn(c))) return;
       this._feRaf = requestAnimationFrame(() => this._feFrame());
     },
     /* Zeichenflächen an die Ansicht anpassen: eine in der Einzelansicht, im Raster eine je entzerrter Kachel */
@@ -4395,9 +4493,9 @@ void main() {
       const want = /* @__PURE__ */ new Map(), surf = this._feSurf;
       if (this._grid) this.$("grid").querySelectorAll(".cell").forEach((cell) => {
         const c = this._cams[+cell.dataset.i];
-        if (this._feOn(c)) want.set(c, cell);
+        if (this._feSurfOn(c)) want.set(c, cell);
       });
-      else if (this._feOn()) want.set(this._cam, this.$("media"));
+      else if (this._feSurfOn()) want.set(this._cam, this.$("media"));
       surf.forEach((s, c) => {
         if (want.get(c) !== s.canvas.parentElement || s.gl.isContextLost()) {
           s.destroy();
@@ -4406,12 +4504,12 @@ void main() {
       });
       want.forEach((host, c) => {
         if (surf.has(c)) return;
-        const s = new Dewarper();
+        const s = this._feOn(c) ? new Dewarper() : new Splitter();
         s.canvas.className = "fe";
         host.querySelector(".pic").after(s.canvas);
         surf.set(c, s);
       });
-      this._feBar(this._feStage() && this._playing ? this._vid() : null);
+      this._feBar(!this._grid && this._feSurfOn() && this._playing ? this._vid() : null);
     },
     /* Video der Aufnahme auf seine Bedienleiste verkleinern; das vorherige bekommt seine Darstellung zurück */
     _feBar(video) {
@@ -5116,7 +5214,7 @@ void main() {
     _setupZoom() {
       const stage = this.$("stage"), media = this.$("media");
       const pts = /* @__PURE__ */ new Map();
-      let pinch = null, pan = null, tap = 0, moved = false;
+      let pinch = null, pan = null, tap = 0, moved = false, swipe = null;
       const rect = () => stage.getBoundingClientRect();
       const scale = () => this._feStage() ? this._feView().zoom : this._zoom.s;
       const zoomAt = (s, px, py) => {
@@ -5137,6 +5235,7 @@ void main() {
         if (this._grid || e.target.closest("button, #badge.act") || this._playing && e.clientY > rect().bottom - 56) return;
         pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
         moved = false;
+        swipe = pts.size === 1 && this._playing && this._zoom.s === 1 && !this._feStage() && e.pointerType !== "mouse" ? { x: e.clientX, y: e.clientY, t: Date.now() } : null;
         if (pts.size === 2) {
           const [a, b] = [...pts.values()];
           const r = rect();
@@ -5175,8 +5274,20 @@ void main() {
         if (!pts.has(e.pointerId)) return;
         pts.delete(e.pointerId);
         if (pts.size < 2) pinch = null;
+        if (pts.size) swipe = null;
         if (!pts.size) {
           pan = null;
+          if (swipe && e.type === "pointerup") {
+            const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+            if (Math.abs(dx) >= 50 && Math.abs(dx) > 1.5 * Math.abs(dy) && Date.now() - swipe.t < 800 && this._playing) {
+              swipe = null;
+              tap = 0;
+              if (dx < 0) this._playNewer();
+              else this._playOlder();
+              return;
+            }
+          }
+          swipe = null;
           if (!moved) {
             const now = Date.now();
             if (now - tap < 320) {
@@ -6213,6 +6324,22 @@ void main() {
       const i = files.findIndex((f) => this._playing && this._fkey(f) === this._fkey(this._playing));
       if (i > 0) this._play(files[i - 1]);
     },
+    /* Im Clip springen (Knöpfe 5 s zurück/vor); am Anfang bzw. kurz vor dem Ende stehen bleiben, ohne Wechsel zum nächsten Clip */
+    _skip(d) {
+      const v = this._vid();
+      if (!this._playing || !v) return;
+      const end = Number.isFinite(v.duration) && v.duration > 0 ? Math.max(0, v.duration - 0.25) : Infinity;
+      try {
+        v.currentTime = Math.min(end, Math.max(0, (v.currentTime || 0) + d));
+      } catch (_) {
+      }
+    },
+    /* Zeitlich früherer Clip (unabhängig von playback_order) */
+    _playOlder() {
+      const files = this._visibleFiles;
+      const i = files.findIndex((f) => this._playing && this._fkey(f) === this._fkey(this._playing));
+      if (i >= 0 && files[i + 1]) this._play(files[i + 1]);
+    },
     /* Tastenkürzel in der Wiedergabe: Leertaste Pause/Weiter, ←/→ vorheriger/nächster Clip, Umschalt+←/→ 10 Sekunden */
     _playbackKey(e) {
       if (!this._eventsShown() || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -6472,10 +6599,11 @@ void main() {
   };
 
   // src/card/ptz.js
+  var ONVIF = { ptz_left: { pan: "LEFT" }, ptz_right: { pan: "RIGHT" }, ptz_up: { tilt: "UP" }, ptz_down: { tilt: "DOWN" }, ptz_zoom_in: { zoom: "ZOOM_IN" }, ptz_zoom_out: { zoom: "ZOOM_OUT" } };
   var ptz_default = {
     /* ---------- Schwenken & Neigen (PTZ) ---------- */
     _hasPtz(cam = this._cam) {
-      return this._feOn(cam) || ["ptz_left", "ptz_right", "ptz_up", "ptz_down"].some((k) => this._st(this._e(k, cam)));
+      return this._feOn(cam) || this._onvif(cam) || ["ptz_left", "ptz_right", "ptz_up", "ptz_down"].some((k) => this._st(this._e(k, cam)));
     },
     _press(id) {
       if (this._st(id)) this._call("button", "press", id);
@@ -6493,6 +6621,21 @@ void main() {
       const speed = this._ptzSpeed();
       if (speed && (s.attributes || {}).supported_features & 2) this._call("reolink", "ptz_move", id, { speed });
       else this._press(id);
+    },
+    /* ---------- ONVIF: nur mit ptz: onvif; Reolink und alle anderen Kameras bleiben bei ihren Knöpfen ---------- */
+    _onvif(cam = this._cam) {
+      return !!cam && cam.ptz === "onvif";
+    },
+    _onvifTarget(cam = this._cam) {
+      return cam.entity || this._e("cam_sd", cam);
+    },
+    /* Bewegen, bis _onvifStop kommt (höchstens 10 s, falls das Loslassen verloren geht). ptz_speed 1–64 → 0–1 */
+    _onvifMove(key) {
+      const speed = this._ptzSpeed();
+      this._call("onvif", "ptz", this._onvifTarget(), { move_mode: "ContinuousMove", continuous_duration: 10, ...ONVIF[key], ...speed ? { speed: Math.round(speed / 64 * 100) / 100 } : {} });
+    },
+    _onvifStop() {
+      this._call("onvif", "ptz", this._onvifTarget(), { move_mode: "Stop" });
     },
     /* Gedrückt halten bewegt, Loslassen stoppt (mindestens min ms, damit ein kurzer Tipp sichtbar etwas bewegt) */
     _bindHold(btn, start, end, min = 250) {
@@ -6521,12 +6664,12 @@ void main() {
       const show = this._ptzOpen && this._mode === "live" && this._hasPtz();
       box.classList.toggle("open", !!show);
       if (!show) return;
-      const fe = this._feOn();
+      const fe = this._feOn(), ov = !fe && this._onvif();
       const preset = this._e("ptz_preset"), ps = fe ? null : this._st(preset);
       const opts = ps && Array.isArray(ps.attributes.options) ? ps.attributes.options : [];
-      const has = (k) => fe || !!this._st(this._e(k));
+      const has = (k) => fe || ov && !!ONVIF[k] || !!this._st(this._e(k));
       const numZoom = !has("ptz_zoom_in") && !has("ptz_zoom_out") && has("zoom_num");
-      const sig = `${fe}|${this._idx}|${this._lang}|${opts.join(",")}|${["ptz_up", "ptz_down", "ptz_left", "ptz_right", "ptz_zoom_in", "ptz_zoom_out"].map(has).join()}|${numZoom}`;
+      const sig = `${fe}|${ov}|${this._idx}|${this._lang}|${opts.join(",")}|${["ptz_up", "ptz_down", "ptz_left", "ptz_right", "ptz_zoom_in", "ptz_zoom_out"].map(has).join()}|${numZoom}`;
       if (box.dataset.sig !== sig) {
         box.dataset.sig = sig;
         const dir = (k, icon, cls) => has(k) ? `<button class="pd ${cls}" data-k="${k}" title="${esc(`${this._t("ptz")}: ${this._t(`dir_${cls}`)}`)}"><ha-icon icon="${icon}"></ha-icon></button>` : "";
@@ -6538,13 +6681,14 @@ void main() {
         box.querySelectorAll("[data-k]").forEach((b) => {
           const k = b.dataset.k;
           if (fe) this._bindHold(b, () => this._feGo(k), () => this._feGo(), 0);
+          else if (ov) this._bindHold(b, () => this._onvifMove(k), () => this._onvifStop());
           else this._bindHold(b, () => this._ptzMove(this._e(k)), () => this._press(this._e("ptz_stop")));
         });
         box.querySelectorAll("[data-z]").forEach((b) => {
           b.onclick = () => this._stepZoom(+b.dataset.z);
         });
         const st = box.querySelector("#pstop");
-        if (st) st.onclick = () => fe ? this._feSet() : this._press(this._e("ptz_stop"));
+        if (st) st.onclick = () => fe ? this._feSet() : ov ? this._onvifStop() : this._press(this._e("ptz_stop"));
         box.querySelectorAll(".chip").forEach((b) => {
           b.onclick = () => this._call("select", "select_option", preset, { option: b.dataset.o });
         });
@@ -6628,6 +6772,10 @@ button:focus-visible, .stage:focus-visible { outline: 2px solid var(--ra); outli
   /* Eckige Kamerabild-Fläche: Variablen wirken bis in die eingebettete Bildkarte (Shadow DOM) */
   --ha-card-border-radius: 0px; --ha-card-border-width: 0px; --ha-card-box-shadow: none; }
 .stage.zoomed { touch-action: none; cursor: grab; }
+/* Sehr breite Bilder (z. B. 32:9 der Duo): Mindesthöhe, damit Anzeigen und Bedienleiste im Bild Platz haben;
+   beim Klingeln so hoch, dass Anrufbildschirm und Knöpfe ganz zu sehen sind (das Bild bekommt dann Ränder) */
+.stage { min-height: 160px; }
+.stage.ringing { min-height: 250px; }
 .stage:fullscreen { aspect-ratio: auto; }
 .stage.pseudofs { position: fixed; inset: 0; z-index: 9999; aspect-ratio: auto; width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; border: 0; background: #000; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
 .stage.gridmode { aspect-ratio: auto; min-height: 120px; }
@@ -6694,6 +6842,10 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .preload[hidden] { display: none; }
 .preload i { display: block; width: 140px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); overflow: hidden; }
 .preload b { display: block; height: 100%; width: 0; background: #fff; transition: width .2s; }
+/* Wiedergabe: 5 s zurück / vor, rechts im Bild mittig über der Bedienleiste des Videos */
+.skip { position: absolute; right: 8px; top: calc((100% - 56px) / 2); transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 2; }
+.skip .pill.btn.icon { border: 0; border-radius: 50%; width: 38px; height: 38px; padding: 0; justify-content: center; cursor: pointer; }
+.skip .pill.btn.icon ha-icon { --mdc-icon-size: 22px; }
 .bigplay { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 64px; height: 64px; border-radius: 50%; background: rgba(0,0,0,.5); color: #fff; display: grid; place-items: center; backdrop-filter: blur(4px); }
 .bigplay ha-icon { --mdc-icon-size: 38px; }
 /* Privatsphäre-Modus: Hinweis im Bild bzw. in der Rasterkachel */
@@ -6916,7 +7068,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
 `;
 
   // src/version.js
-  var RAC_VERSION = "0.4.8";
+  var RAC_VERSION = "0.4.9";
 
   // src/card/render.js
   var SIREN_HOLD = 5 * 60 * 1e3;
@@ -6946,6 +7098,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           </div>
           <div class="ov det" id="det"></div>
           <div class="toast" id="toast"></div>
+          <div class="skip" id="skip"><button class="pill btn icon" id="back5"><ha-icon icon="mdi:rewind-5"></ha-icon></button><button class="pill btn icon" id="fwd5"><ha-icon icon="mdi:fast-forward-5"></ha-icon></button></div>
           <button class="bigplay" id="bigplay"><ha-icon icon="mdi:play"></ha-icon></button>
           <div class="privov" id="privov" role="status"><ha-icon icon="mdi:eye-off"></ha-icon><span id="priv-t"></span><button id="priv-off"></button></div>
           <div class="ring" id="ring">
@@ -7050,6 +7203,8 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("dl").onclick = () => this._download();
       $("tlreset").onclick = () => this._tlReset();
       $("unzoom").onclick = () => this._unzoom();
+      $("back5").onclick = () => this._skip(-5);
+      $("fwd5").onclick = () => this._skip(5);
       $("fe-raw").onclick = () => {
         this._cam.feRaw = !this._cam.feRaw;
         this._update();
@@ -7558,8 +7713,9 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         const bb = $("stat").querySelector(".bat");
         if (bb) bb.onclick = () => this._moreInfo(this._e("battery"));
       }
-      const active = this._grid ? [] : this._det(c);
-      const zones = this._grid ? [] : this._zones(c);
+      const showDet = !this._grid && this._detBadge(c);
+      const active = showDet ? this._det(c) : [];
+      const zones = showDet ? this._zones(c) : [];
       $("det").innerHTML = zones.map((z) => `<span class="pill det" style="--c:${EVT.smart.color}"><ha-icon icon="${EVT.smart.icon}"></ha-icon>${esc(z.label)}</span>`).join("") + active.map((k) => `<span class="pill det" style="--c:${EVT[k].color}"><ha-icon icon="${EVT[k].icon}"></ha-icon>${this._t(`evt_${k}`)}</span>`).join("");
       root.querySelectorAll(".cell").forEach((cell) => {
         const cam = this._cams[+cell.dataset.i];
@@ -7594,6 +7750,9 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
       $("speed").textContent = `${this._speed}×`;
       $("speed").title = this._t("speed");
       $("next").style.display = playing && this._nextFile() ? "" : "none";
+      $("skip").style.display = playing && !this._grid ? "" : "none";
+      $("back5").title = this._t("back_5");
+      $("fwd5").title = this._t("fwd_5");
       $("next").title = this._t("next");
       $("dl").style.display = playing && this._playUrl && !this._hls ? "" : "none";
       $("dl").title = this._t("download");
@@ -8051,6 +8210,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           { type: "grid", name: "", schema: [
             { name: "auto_live", selector: { boolean: {} } },
             { name: "auto_switch", selector: { boolean: {} } },
+            { name: "detection_badge", selector: { boolean: {} } },
             { name: "alert_other_only", selector: { boolean: {} } }
           ] },
           detField,
@@ -8091,10 +8251,17 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         { name: "grid", selector: { boolean: {} } },
         { name: "live_timeout", selector: { number: { min: 0, max: 3600, step: 30, mode: "box", unit_of_measurement: "s" } } },
         // Bildformat: 16:9 (Standard), aus dem Bild der Kamera oder 4:3
-        { name: "aspect_ratio", selector: { select: { mode: "dropdown", options: [{ value: "16:9", label: L.ar_169 }, { value: "auto", label: L.ar_auto }, { value: "4:3", label: L.ar_43 }] } } },
+        { name: "aspect_ratio", selector: { select: { mode: "dropdown", options: [{ value: "16:9", label: L.ar_169 }, { value: "auto", label: L.ar_auto }, { value: "4:3", label: L.ar_43 }, { value: "split", label: L.ar_split }] } } },
         { name: "playback_badge", selector: { boolean: {} } },
+        // Bei Erkennung: zur Kamera springen und Erkennung im Bild zeigen (sonst wie die Karte)
+        { type: "grid", name: "", schema: [
+          { name: "auto_switch", selector: { boolean: {} } },
+          { name: "detection_badge", selector: { boolean: {} } }
+        ] },
         orderField,
         detField,
+        // Schwenken & Neigen: über die Knöpfe der Integration (Standard) oder die Aktion onvif.ptz
+        { name: "ptz", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: L.ptz_auto }, { value: "onvif", label: L.ptz_onvif }] } } },
         ptzField,
         // Voreingestellter Bildausschnitt, z. B. bei Fischaugen-Objektiven
         { type: "expandable", name: "zoom_grp", flatten: true, title: L.zoom_grp, icon: "mdi:magnify-plus-outline", schema: [
@@ -8112,7 +8279,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           ] }
         ] }
       ];
-      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, live_timeout_mode: "fixed", auto_live: true, auto_switch: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, grid_focus_position: "bottom", thumbnails: true, playback_badge: true, detections: [], ptz_speed: void 0, playback_order: "newest_first", playback_start: "detection", split_recordings: true, doorbell_fit: "contain", controls_style: "dark", controls_color: void 0, controls_icon_color: void 0, layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
+      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, live_timeout_mode: "fixed", auto_live: true, auto_switch: true, detection_badge: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, grid_focus_position: "bottom", thumbnails: true, playback_badge: true, detections: [], ptz_speed: void 0, playback_order: "newest_first", playback_start: "detection", split_recordings: true, doorbell_fit: "contain", controls_style: "dark", controls_color: void 0, controls_icon_color: void 0, layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
       const lensField = { name: "lens", selector: { select: { mode: "dropdown", options: [{ value: "0", label: L.lens_0 }, { value: "1", label: L.lens_1 }] } } };
       const effLens = (c) => c.lens != null && c.lens !== "" ? +c.lens || 0 : lensOf(c.entity);
       const withLens = (c) => ({ ...c, lens: String(effLens(c)) });
@@ -8161,17 +8328,26 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
         const title = cam.name || `${hit0 && hit0.name || cam.prefix || "—"}${two && effLens(cam) ? ` – ${L.lens_1}` : ""}`;
         box.innerHTML = `<div class="ch" data-a="toggle"><span class="chev">›</span><span class="tt"><b>${esc(title)}</b><small>${esc(cam.entity || cam.prefix || "")}</small></span>${i ? `<button data-a="up" title="${L.up}">↑</button>` : ""}<button data-a="rm">${L.remove}</button></div><div class="cb"></div>`;
         const form = document.createElement("ha-form");
+        const camId = cam.entity || (/^camera\./.test(String(cam.prefix || "")) ? cam.prefix : "");
+        const reg = camId && this._hass.entities && this._hass.entities[camId];
+        const onvif = cam.ptz === "onvif" || !!(reg && reg.platform === "onvif");
+        const schema = onvif ? camSchema : camSchema.filter((f) => f.name !== "ptz");
         form.hass = this._hass;
-        form.schema = two ? [camSchema[0], camSchema[1], lensField, ...camSchema.slice(2)] : camSchema;
+        form.schema = two ? [schema[0], schema[1], lensField, ...schema.slice(2)] : schema;
         const cardBadge = () => this._config.playback_badge !== false;
+        const cardSwitch = () => this._config.auto_switch !== false;
+        const cardDet = () => this._config.detection_badge !== false;
         const cardOrder = () => this._config.playback_order || "newest_first";
         const cardFit = () => this._config.doorbell_fit || "contain";
         const shown = (c) => ({
           ...c,
           fisheye: c.fisheye || "off",
+          ptz: c.ptz || "auto",
           grid: c.grid !== false,
           aspect_ratio: c.aspect_ratio || this._config.aspect_ratio || "16:9",
           playback_badge: c.playback_badge !== void 0 ? c.playback_badge !== false : cardBadge(),
+          auto_switch: c.auto_switch !== void 0 ? c.auto_switch !== false : cardSwitch(),
+          detection_badge: c.detection_badge !== void 0 ? c.detection_badge !== false : cardDet(),
           playback_order: c.playback_order || cardOrder(),
           doorbell_fit: c.doorbell_fit || cardFit(),
           detections: c.detections || this._config.detections || []
@@ -8209,6 +8385,8 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           if (v.grid !== false) delete v.grid;
           if (v.aspect_ratio === "16:9" && !this._config.aspect_ratio) delete v.aspect_ratio;
           if (v.playback_badge === cardBadge()) delete v.playback_badge;
+          if (v.auto_switch === cardSwitch()) delete v.auto_switch;
+          if (v.detection_badge === cardDet()) delete v.detection_badge;
           if (v.playback_order === cardOrder()) delete v.playback_order;
           if (v.doorbell_fit === cardFit()) delete v.doorbell_fit;
           const sameDet = (a, b) => (a || []).slice().sort().join() === (b || []).slice().sort().join();
@@ -8219,6 +8397,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
             delete v.zoom_y;
           }
           if (v.fisheye === "off") delete v.fisheye;
+          if (v.ptz !== "onvif") delete v.ptz;
           ["zoom_x", "zoom_y"].forEach((k) => {
             if (+v[k] === 50) delete v[k];
           });

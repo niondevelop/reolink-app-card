@@ -5,6 +5,7 @@ Damit lässt sich ein Pull Request mit echten Kameras ausprobieren, bevor er gem
 ## So funktioniert es
 
 - Bei jedem Pull Request baut GitHub die Karte, führt alle Tests aus und legt danach die fertige Datei bereit. Bei jedem neuen Commit passiert das erneut.
+- **Nur mit dem Label `test-file`:** Die Testdatei und der Kommentar kommen nur, wenn der Pull Request das Label `test-file` hat. Wird es später gesetzt, entsteht die Datei dann.
 - Im Pull Request erscheint ein Kommentar **🧪 Test file for PR #…** (auf Englisch) mit einem Befehl zum Kopieren. Der Kommentar wird bei jedem Commit aktualisiert. Dieselben Angaben stehen auch in GitHub unter **Actions** → Lauf **Validate** → **Summary**.
 - Die Testdatei liegt immer an derselben Stelle: `/config/www/reolink-test/reolink-app-card.js` (im Browser `/local/reolink-test/reolink-app-card.js`).
 - **Keine zweite Ressource.** Stabile Version und Testversion heissen beide `reolink-app-card` und dürfen nicht gleichzeitig geladen werden. Darum bleibt die Ressource aus HACS die einzige. Ist in einem Browser die Testversion eingeschaltet, lädt die stabile Karte stattdessen die Testdatei und registriert sich selbst nicht.

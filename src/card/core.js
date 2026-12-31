@@ -26,7 +26,7 @@ export default {
     if (!config || !Array.isArray(config.cameras) || !config.cameras.length) throw new Error(STR.de.need_cameras);
     if (config.cameras.some((c) => !c || !(c.prefix || c.entity))) throw new Error(STR[pickLang(config.language)].need_prefix);
     this._config = {
-      live_timeout: 300, live_timeout_mode: 'fixed', auto_live: true, auto_switch: true, autoplay_next: true,
+      live_timeout: 300, live_timeout_mode: 'fixed', auto_live: true, auto_switch: true, detection_badge: true, autoplay_next: true,
       default_quality: 'fluent', audio: 'manual', battery_warning: 20, temperature_warning: 45, temperature_low_warning: -10,
       hub_prefix: 'reolink_hub', show_hub: true, layout: 'auto', alert_seconds: 8, alert_other_only: false, language: 'auto', doorbell_timeout: 30, doorbell_sound: true,
       ...config,
@@ -41,7 +41,7 @@ export default {
       const prefix = ((c.prefix && !/^camera\./.test(c.prefix) ? c.prefix : null) || prefixOf(entity) || String(entity).split('.').pop()).replace(/_(schnappschusse_in|snapshots|fliessend)$/, '').replace(CAM_SUFFIX, '');
       // Kameras mit zwei Objektiven: welches diese Kachel zeigt (lens: 1 oder Entität „… objektiv 1“ / „… lens 1“)
       const lens = c.lens != null && c.lens !== '' && !Number.isNaN(+c.lens) ? Math.max(0, Math.floor(+c.lens)) : lensOf(entity);
-      return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, ptz_speed: c.ptz_speed, playback_order: c.playback_order, doorbell_fit: c.doorbell_fit, controls_style: c.controls_style, controls_color: c.controls_color, controls_icon_color: c.controls_icon_color, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, fe: fisheyeOptions(c), over };
+      return { prefix, entity, lens, doorbell: c.doorbell, nameSet: !!c.name, mediaSet: !!c.media_name, name: c.name || prefix, media_name: c.media_name || c.name || prefix, talk_url: c.talk_url, talk_app: c.talk_app, grid: c.grid, media_folder: c.media_folder, talk_prepare: c.talk_prepare, live_timeout: c.live_timeout, aspect_ratio: c.aspect_ratio, detections: c.detections, playback_badge: c.playback_badge, detection_badge: c.detection_badge, auto_switch: c.auto_switch, ptz_speed: c.ptz_speed, ptz: c.ptz === 'onvif' ? 'onvif' : undefined, playback_order: c.playback_order, doorbell_fit: c.doorbell_fit, controls_style: c.controls_style, controls_color: c.controls_color, controls_icon_color: c.controls_icon_color, playback: c.playback, buttons: c.buttons, zoom: c.zoom, zoom_x: c.zoom_x, zoom_y: c.zoom_y, fe: fisheyeOptions(c), over };
     });
     this._idx = 0;
     this._mode = 'live';
@@ -144,6 +144,8 @@ export default {
     const v = String((cam && cam.aspect_ratio) || this._config.aspect_ratio || '').trim().toLowerCase();
     let r = null;
     if (v === 'auto') r = (cam && cam._arNat) || null;
+    // Geteiltes Breitbild: zwei Hälften übereinander, je 16:9
+    else if (v === 'split') r = 8 / 9;
     else {
       const m = v.match(/^(\d+(?:[.,]\d+)?)\s*[:/x]\s*(\d+(?:[.,]\d+)?)$/);
       if (m) r = parseFloat(m[1].replace(',', '.')) / parseFloat(m[2].replace(',', '.'));
@@ -556,17 +558,21 @@ export default {
       // Kamera ist (oder wird gleich durch den Sprung) in der Einzelansicht zu sehen: die Erkennungs-Pill im Bild
       // zeigt es schon, also kein zusätzlicher Hinweis. Mit alert_other_only auch nicht im Raster.
       const visible = this._visible && !document.hidden;
-      const jumps = this._config.auto_switch && this._mode === 'live' && !this._playing && !this._grid;
+      const jumps = this._autoSwitch(this._cams[t]) && this._mode === 'live' && !this._playing && !this._grid;
       const single = visible && !this._grid && this._mode === 'live' && !this._playing && (group.includes(this._idx) || jumps);
       const watching = visible && (this._grid || group.includes(this._idx));
       if (!single && !(this._config.alert_other_only && watching)) this._toast({ text: this._t('detected', { type: what, name: this._cams[t].name }), color: EVT[type].color, icon: EVT[type].icon });
       if (!this._live) group.forEach((j) => this._loadSnap(j, true));
-      if (!this._config.auto_switch || this._mode !== 'live' || this._playing) return;
+      if (!this._autoSwitch(this._cams[t]) || this._mode !== 'live' || this._playing) return;
       // Im Raster nur die rote Markierung, die Auswahl (und damit das Ziel der Tasten) bleibt
       if (t !== this._idx && !this._grid) { this._idx = t; this._expired = false; this._rebuildCamera(); }
       else if (!this._live && this._visible && !document.hidden) { this._expired = false; this._startLive(); }
     });
   },
+
+  /* Bei Erkennung zur Kamera springen (auto_switch) bzw. die Erkennung im Bild zeigen (detection_badge): pro Kamera, sonst wie die Karte */
+  _autoSwitch(cam) { return (cam && cam.auto_switch !== undefined ? cam.auto_switch : this._config.auto_switch) !== false; },
+  _detBadge(cam) { return (cam && cam.detection_badge !== undefined ? cam.detection_badge : this._config.detection_badge) !== false; },
 
   /* Bestätigung im Design der Karte statt Browser-Fenster; liefert true/false */
   _ask(text, okLabel, danger) {

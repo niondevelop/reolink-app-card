@@ -35,7 +35,8 @@ Any other `camera.*` entity works the same way, e.g. `entity: camera.terrace_hd_
 | `live_timeout_mode`       | `fixed`       | When the live limit starts counting: `fixed` = from the start of the live view; `idle` = from the last tap, click, key, scroll or zoom in the card, so the live view only pauses when nobody uses it. In `idle` mode, two-way audio keeps the live view open for the live limit instead of 60 s |
 | `talk_mode`               | `ptt`         | Two-way audio: `ptt` (press and hold to talk, the camera sound is muted meanwhile) or `open` (microphone open for the whole call) |
 | `auto_live`               | `true`        | Start the live view automatically when the card becomes visible |
-| `auto_switch`             | `true`        | Jump to the camera that detected something |
+| `auto_switch`             | `true`        | Jump to the camera that detected something. Can also be set per camera |
+| `detection_badge`         | `true`        | Show the detection (person, vehicle …) at the top of the image while the camera sees it. `false` hides it; events, timeline and recordings stay. Can also be set per camera |
 | `alert_seconds`           | `8`           | How long the detection notice stays visible |
 | `alert_other_only`        | `false`       | Also no detection notice in the grid view (all cameras are on screen there). In the single view the card never shows a notice for the camera on screen, its detection chips already show it |
 | `playback_preload`        | automatic     | Download recordings completely before playing. Default: only on iPhone/iPad, because iOS can't play the Reolink integration's playback URL otherwise (it doesn't support range requests). `true`/`false` forces it |
@@ -62,7 +63,7 @@ Any other `camera.*` entity works the same way, e.g. `entity: camera.terrace_hd_
 | `thumbnails`              | `true`        | Recording thumbnails in the event list (Home Assistant 2026.12 and later); the coloured event icon then sits small in the bottom right corner. `false` shows icons only |
 | `grid_focus`              | `false`       | Grid: the selected camera on top at full width, the others small below |
 | `grid_focus_position`     | `bottom`      | With `grid_focus`: the small cameras `bottom` (below), `right` or `left` of the large one. Beside it they form a column as tall as the large picture (from five small cameras several columns); on narrow cards they stay below |
-| `aspect_ratio`            | `16:9`        | Image format of the card: `16:9`, `auto` (taken from the camera image, e.g. 4:3 cameras without black bars) or a fixed format like `4:3`. Can also be set per camera; in the grid it applies to the large tile with `grid_focus` |
+| `aspect_ratio`            | `16:9`        | Image format of the card: `16:9`, `auto` (taken from the camera image, e.g. 4:3 cameras without black bars) or a fixed format like `4:3`, or `split`: a very wide image (e.g. 32:9 of a Duo) cut in two, the left half on top and the right half below, each 16:9 (snapshot and picture in picture show the whole image). Can also be set per camera; in the grid it applies to the large tile with `grid_focus`. Very wide formats (e.g. 32:9) keep a minimum height of 160 px (250 px while the doorbell rings) so the overlays and call buttons fit; the picture then gets black bars |
 | `grid_columns`            | auto          | Columns in the grid view (`1`–`4`). Automatic: 2, or 3 with more than four cameras |
 | `show_mode`               | `true`        | Show the mode row (your own `mode_entity` or the Reolink scene mode). The SD card usage stays |
 | `talk_prepare`            | `false`       | Prepare two-way audio: the live view opens with a silent talk channel, so talking starts at once instead of after a new connection. The channel is only open while the live view runs; the microphone is not used until you talk. Can also be set per camera |
@@ -89,10 +90,13 @@ Any other `camera.*` entity works the same way, e.g. `entity: camera.terrace_hd_
 | `name`       | Display name |
 | `media_name` | Name of the camera in the Reolink media source (Media → Reolink). Needed for playback if it differs from the device name |
 | `live_timeout` | Live limit of this camera in seconds (`0` = no limit), e.g. short for battery cameras |
-| `aspect_ratio` | Image format of this camera: `16:9`, `auto` or e.g. `4:3` |
+| `aspect_ratio` | Image format of this camera: `16:9`, `auto`, e.g. `4:3`, or `split` (see above) |
 | `detections` | Detections of this camera the card reacts to, e.g. `[person]` (see above) |
 | `ptz_speed` | Pan/tilt speed of this camera, `1` to `64` (see above) |
+| `ptz`        | `onvif`: the pan & tilt pad moves the camera with the Home Assistant action `onvif.ptz` (hold to move, release to stop; zoom buttons too). For cameras added with the ONVIF integration; the editor shows this field only for them. Without it (default) the card uses the buttons of the integration – Reolink cameras are not affected. `ptz_speed` 1–64 becomes the ONVIF speed 0–1 |
 | `playback_badge` | `false`: no clip time in the image during playback for this camera |
+| `auto_switch` | `false`: the card doesn't jump to this camera on a detection (a notice appears instead); `true` jumps even if the card setting is off |
+| `detection_badge` | `false`: no detection at the top of the image for this camera |
 | `playback_order` | `oldest_first`: play the clips of this camera in chronological order (see above) |
 | `grid`       | `false`: the camera is left out of the grid view and starts no stream there (e.g. battery or solar cameras); it stays in the camera list |
 | `talk_app`   | `true`: the handset always opens the Reolink app for this camera (link from `talk_url`, otherwise automatic on Android). Useful when Home Assistant reports two-way audio but no sound reaches the camera (see notes). Can also be set for the whole card |
