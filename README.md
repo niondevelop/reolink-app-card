@@ -168,6 +168,18 @@ All details: [Known limitations](docs/troubleshooting.md#known-limitations)
 - Help testing new versions before they are released: [TESTING.md](TESTING.md)
 - Contribute code: [CONTRIBUTING.md](CONTRIBUTING.md)
 
+## Thanks
+
+Thanks to everyone who helped build the card:
+
+- [@ohadmen](https://github.com/ohadmen) – fisheye view with virtual pan, tilt and zoom
+- [@Barma-lej](https://github.com/Barma-lej) – Russian translation and ideas for custom buttons and the grid
+- [@Krzysztonek](https://github.com/Krzysztonek) – Polish translation
+- [@sinkovcm-jpg](https://github.com/sinkovcm-jpg) – Slovenian translation
+- [@tomoo777](https://github.com/tomoo777) – Croatian translation
+
+And to everyone who reports bugs, ideas and their cameras in the forum and on GitHub.
+
 ## Support
 
 If you like the card, you can buy me a coffee. Thank you!

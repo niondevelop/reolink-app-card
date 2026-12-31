@@ -170,6 +170,18 @@ Alle Details: [Known limitations](docs/troubleshooting.md#known-limitations)
 - Neue Versionen vor der Veröffentlichung testen: [TESTING.de.md](TESTING.de.md)
 - Am Code mitarbeiten: [CONTRIBUTING.md](CONTRIBUTING.md)
 
+## Danke
+
+Danke an alle, die an der Karte mitgebaut haben:
+
+- [@ohadmen](https://github.com/ohadmen) – Fischauge-Ansicht mit virtuellem Schwenken, Neigen und Zoomen
+- [@Barma-lej](https://github.com/Barma-lej) – russische Übersetzung und Ideen für eigene Knöpfe und das Raster
+- [@Krzysztonek](https://github.com/Krzysztonek) – polnische Übersetzung
+- [@sinkovcm-jpg](https://github.com/sinkovcm-jpg) – slowenische Übersetzung
+- [@tomoo777](https://github.com/tomoo777) – kroatische Übersetzung
+
+Und an alle, die im Forum und auf GitHub Fehler, Ideen und ihre Kameras melden.
+
 ## Unterstützung
 
 Wenn dir die Karte gefällt, kannst du mir einen Kaffee spendieren. Danke!
