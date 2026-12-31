@@ -172,7 +172,9 @@ All details: [Known limitations](docs/troubleshooting.md#known-limitations)
 
 Thanks to everyone who helped build the card:
 
+- [@BeGiBue](https://github.com/BeGiBue) – second lens as its own camera, camera selection in the grid, fullscreen on the iPhone, zones and lines of smart detection, grouped settings, playback fixes
 - [@ohadmen](https://github.com/ohadmen) – fisheye view with virtual pan, tilt and zoom
+- [@szbotms](https://github.com/szbotms) – recording thumbnails in the event list, start in the grid view
 - [@Barma-lej](https://github.com/Barma-lej) – Russian translation and ideas for custom buttons and the grid
 - [@Krzysztonek](https://github.com/Krzysztonek) – Polish translation
 - [@sinkovcm-jpg](https://github.com/sinkovcm-jpg) – Slovenian translation

@@ -174,7 +174,9 @@ Alle Details: [Known limitations](docs/troubleshooting.md#known-limitations)
 
 Danke an alle, die an der Karte mitgebaut haben:
 
+- [@BeGiBue](https://github.com/BeGiBue) – zweites Objektiv als eigene Kamera, Kameraauswahl im Raster, Vollbild auf dem iPhone, Zonen und Linien der smarten Erkennung, Einstellungsgruppen, Korrekturen der Wiedergabe
 - [@ohadmen](https://github.com/ohadmen) – Fischauge-Ansicht mit virtuellem Schwenken, Neigen und Zoomen
+- [@szbotms](https://github.com/szbotms) – Vorschaubilder der Aufnahmen in der Ereignisliste, Start in der Rasteransicht
 - [@Barma-lej](https://github.com/Barma-lej) – russische Übersetzung und Ideen für eigene Knöpfe und das Raster
 - [@Krzysztonek](https://github.com/Krzysztonek) – polnische Übersetzung
 - [@sinkovcm-jpg](https://github.com/sinkovcm-jpg) – slowenische Übersetzung
