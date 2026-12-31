@@ -1,9 +1,12 @@
 /* Schwenken & Neigen (PTZ) – Methoden der Klasse ReolinkAppCard */
 import { esc } from '../util.js';
 
+// ONVIF (ptz: onvif): Tasten des Steuerkreuzes → Felder der Aktion onvif.ptz
+const ONVIF = { ptz_left: { pan: 'LEFT' }, ptz_right: { pan: 'RIGHT' }, ptz_up: { tilt: 'UP' }, ptz_down: { tilt: 'DOWN' }, ptz_zoom_in: { zoom: 'ZOOM_IN' }, ptz_zoom_out: { zoom: 'ZOOM_OUT' } };
+
 export default {
   /* ---------- Schwenken & Neigen (PTZ) ---------- */
-  _hasPtz(cam = this._cam) { return this._feOn(cam) || ['ptz_left', 'ptz_right', 'ptz_up', 'ptz_down'].some((k) => this._st(this._e(k, cam))); },
+  _hasPtz(cam = this._cam) { return this._feOn(cam) || this._onvif(cam) || ['ptz_left', 'ptz_right', 'ptz_up', 'ptz_down'].some((k) => this._st(this._e(k, cam))); },
 
   _press(id) { if (this._st(id)) this._call('button', 'press', id); },
 
@@ -22,6 +25,18 @@ export default {
     if (speed && ((s.attributes || {}).supported_features & 2)) this._call('reolink', 'ptz_move', id, { speed });
     else this._press(id);
   },
+
+  /* ---------- ONVIF: nur mit ptz: onvif; Reolink und alle anderen Kameras bleiben bei ihren Knöpfen ---------- */
+  _onvif(cam = this._cam) { return !!cam && cam.ptz === 'onvif'; },
+  _onvifTarget(cam = this._cam) { return cam.entity || this._e('cam_sd', cam); },
+
+  /* Bewegen, bis _onvifStop kommt (höchstens 10 s, falls das Loslassen verloren geht). ptz_speed 1–64 → 0–1 */
+  _onvifMove(key) {
+    const speed = this._ptzSpeed();
+    this._call('onvif', 'ptz', this._onvifTarget(), { move_mode: 'ContinuousMove', continuous_duration: 10, ...ONVIF[key], ...(speed ? { speed: Math.round(speed / 64 * 100) / 100 } : {}) });
+  },
+
+  _onvifStop() { this._call('onvif', 'ptz', this._onvifTarget(), { move_mode: 'Stop' }); },
 
   /* Gedrückt halten bewegt, Loslassen stoppt (mindestens min ms, damit ein kurzer Tipp sichtbar etwas bewegt) */
   _bindHold(btn, start, end, min = 250) {
@@ -43,13 +58,13 @@ export default {
     box.classList.toggle('open', !!show);
     if (!show) return;
     // Fischauge: das Steuerkreuz bewegt den Blick im entzerrten Bild, nicht die Kamera
-    const fe = this._feOn();
+    const fe = this._feOn(), ov = !fe && this._onvif();
     const preset = this._e('ptz_preset'), ps = fe ? null : this._st(preset);
     const opts = ps && Array.isArray(ps.attributes.options) ? ps.attributes.options : [];
-    const has = (k) => fe || !!this._st(this._e(k));
+    const has = (k) => fe || (ov && !!ONVIF[k]) || !!this._st(this._e(k));
     // Ohne Zoom-Tasten: Zoomstufe als Zahl-Entität (TrackMix) mit + und −
     const numZoom = !has('ptz_zoom_in') && !has('ptz_zoom_out') && has('zoom_num');
-    const sig = `${fe}|${this._idx}|${this._lang}|${opts.join(',')}|${['ptz_up', 'ptz_down', 'ptz_left', 'ptz_right', 'ptz_zoom_in', 'ptz_zoom_out'].map(has).join()}|${numZoom}`;
+    const sig = `${fe}|${ov}|${this._idx}|${this._lang}|${opts.join(',')}|${['ptz_up', 'ptz_down', 'ptz_left', 'ptz_right', 'ptz_zoom_in', 'ptz_zoom_out'].map(has).join()}|${numZoom}`;
     if (box.dataset.sig !== sig) {
       box.dataset.sig = sig;
       const dir = (k, icon, cls) => (has(k) ? `<button class="pd ${cls}" data-k="${k}" title="${esc(`${this._t('ptz')}: ${this._t(`dir_${cls}`)}`)}"><ha-icon icon="${icon}"></ha-icon></button>` : '');
@@ -61,11 +76,12 @@ export default {
       box.querySelectorAll('[data-k]').forEach((b) => {
         const k = b.dataset.k;
         if (fe) this._bindHold(b, () => this._feGo(k), () => this._feGo(), 0);
+        else if (ov) this._bindHold(b, () => this._onvifMove(k), () => this._onvifStop());
         else this._bindHold(b, () => this._ptzMove(this._e(k)), () => this._press(this._e('ptz_stop')));
       });
       box.querySelectorAll('[data-z]').forEach((b) => { b.onclick = () => this._stepZoom(+b.dataset.z); });
       const st = box.querySelector('#pstop');
-      if (st) st.onclick = () => (fe ? this._feSet() : this._press(this._e('ptz_stop')));
+      if (st) st.onclick = () => (fe ? this._feSet() : ov ? this._onvifStop() : this._press(this._e('ptz_stop')));
       box.querySelectorAll('.chip').forEach((b) => { b.onclick = () => this._call('select', 'select_option', preset, { option: b.dataset.o }); });
     }
     box.querySelectorAll('.chip').forEach((b) => b.classList.toggle('sel', !!ps && ps.state === b.dataset.o));

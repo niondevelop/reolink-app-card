@@ -64,6 +64,10 @@ button:focus-visible, .stage:focus-visible { outline: 2px solid var(--ra); outli
   /* Eckige Kamerabild-Fläche: Variablen wirken bis in die eingebettete Bildkarte (Shadow DOM) */
   --ha-card-border-radius: 0px; --ha-card-border-width: 0px; --ha-card-box-shadow: none; }
 .stage.zoomed { touch-action: none; cursor: grab; }
+/* Sehr breite Bilder (z. B. 32:9 der Duo): Mindesthöhe, damit Anzeigen und Bedienleiste im Bild Platz haben;
+   beim Klingeln so hoch, dass Anrufbildschirm und Knöpfe ganz zu sehen sind (das Bild bekommt dann Ränder) */
+.stage { min-height: 160px; }
+.stage.ringing { min-height: 250px; }
 .stage:fullscreen { aspect-ratio: auto; }
 .stage.pseudofs { position: fixed; inset: 0; z-index: 9999; aspect-ratio: auto; width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; border: 0; background: #000; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
 .stage.gridmode { aspect-ratio: auto; min-height: 120px; }
@@ -130,6 +134,10 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .preload[hidden] { display: none; }
 .preload i { display: block; width: 140px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); overflow: hidden; }
 .preload b { display: block; height: 100%; width: 0; background: #fff; transition: width .2s; }
+/* Wiedergabe: 5 s zurück / vor, rechts im Bild mittig über der Bedienleiste des Videos */
+.skip { position: absolute; right: 8px; top: calc((100% - 56px) / 2); transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 2; }
+.skip .pill.btn.icon { border: 0; border-radius: 50%; width: 38px; height: 38px; padding: 0; justify-content: center; cursor: pointer; }
+.skip .pill.btn.icon ha-icon { --mdc-icon-size: 22px; }
 .bigplay { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 64px; height: 64px; border-radius: 50%; background: rgba(0,0,0,.5); color: #fff; display: grid; place-items: center; backdrop-filter: blur(4px); }
 .bigplay ha-icon { --mdc-icon-size: 38px; }
 /* Privatsphäre-Modus: Hinweis im Bild bzw. in der Rasterkachel */

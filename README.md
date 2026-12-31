@@ -33,7 +33,7 @@ Originally inspired by the Reolink app, designed for any Home Assistant camera e
 
 - **Every camera in Home Assistant:** live view, grid, zoom, snapshot, picture in picture, own buttons, recordings from a media folder; two-way audio where Home Assistant supports it.
 - **Reolink cameras additionally:** camera settings, SD card playback with events, detections, pan, tilt & zoom, siren, spotlight, quick replies.
-- **Tested on real hardware:** so far Reolink only. Details and what can be added with `entities:`: **[compatibility matrix](docs/camera-compatibility.md)**.
+- **Cameras in use:** many Reolink models, plus Kuna, Yi, Ring and Wyze cameras reported by users. List, details and what can be added with `entities:`: **[camera compatibility](docs/camera-compatibility.md)**.
 
 <img src="https://raw.githubusercontent.com/niondevelop/reolink-app-card/main/images/demo/overview.gif" width="320" alt="Live view, switching cameras and grid view"> <img src="https://raw.githubusercontent.com/niondevelop/reolink-app-card/main/images/multi-brand.webp" width="320" alt="Reolink, Tapo and UniFi Protect cameras in one card">
 
@@ -47,6 +47,7 @@ The standard camera card of Home Assistant shows one picture. This card is a com
 - **Doorbell like a phone call:** Decline, Quick reply or Answer – answering starts two-way audio right away.
 - **Smart detection:** when a camera sees a person, vehicle or animal, the card jumps to it.
 - **All cameras at once:** grid view; on wide screens a sidebar with events and settings.
+- **Fisheye and wide cameras:** flatten a fisheye image and look around in it, or split a 32:9 image into two stacked halves.
 - **Your own control panel:** built-in buttons in any order, plus your door opener or patio light; colours from your theme or your own.
 - **Set up in a minute:** the visual editor finds your cameras; no YAML needed.
 - **Seven languages:** English, German, French, Croatian, Polish, Russian and Slovenian.
@@ -142,7 +143,7 @@ Not needed with `talk_app: true` (the handset opens the Reolink app) or `talk_ur
 | [Features](docs/features.md) | Everything the card can do |
 | [Configuration](docs/configuration.md) | All card and camera options, entities, control panel, colours |
 | [Examples](docs/examples.md) | Reolink only, without Reolink, mixed, doorbell, media folder, wall tablet |
-| [Camera compatibility](docs/camera-compatibility.md) | Feature matrix, what has been tested, Home Assistant versions |
+| [Camera compatibility](docs/camera-compatibility.md) | Feature matrix, cameras in use, Home Assistant versions |
 | [Notifications](docs/notifications.md) | Open the card from a push notification (live, recording, answer) |
 | [Blueprints](docs/blueprints.md) | Camera mode, notifications by mode, doorbell call |
 | [Troubleshooting](docs/troubleshooting.md) | Common questions, setup notes, known limitations |
@@ -151,7 +152,7 @@ Not needed with `talk_app: true` (the handset opens the Reolink app) or `talk_ur
 
 ## Known limitations
 
-- Tested on real hardware with one setup: Reolink Home Hub with Argus battery cameras and the Android Companion app. **Cameras from other makers have not been tested on real hardware yet.**
+- The developer tests with a Reolink Home Hub, Argus and Lumus cameras and the Android Companion app. Other cameras are tested by users: see [cameras in use](docs/camera-compatibility.md#cameras-in-use).
 - Two-way audio is a preview (Labs) feature of Home Assistant and needs HTTPS in a browser.
 - High resolution recordings are often H.265, which Chrome and Firefox can't always play.
 - A Home Assistant update can break parts of the live view until the card is updated.
@@ -166,6 +167,20 @@ All details: [Known limitations](docs/troubleshooting.md#known-limitations)
 - An idea? [Feature request](https://github.com/niondevelop/reolink-app-card/issues/new?template=feature_request.yml)
 - Help testing new versions before they are released: [TESTING.md](TESTING.md)
 - Contribute code: [CONTRIBUTING.md](CONTRIBUTING.md)
+
+## Thanks
+
+Thanks to everyone who helped build the card:
+
+- [@BeGiBue](https://github.com/BeGiBue) – second lens as its own camera, camera selection in the grid, fullscreen on the iPhone, zones and lines of smart detection, grouped settings, playback fixes
+- [@ohadmen](https://github.com/ohadmen) – fisheye view with virtual pan, tilt and zoom
+- [@szbotms](https://github.com/szbotms) – recording thumbnails in the event list, start in the grid view
+- [@Barma-lej](https://github.com/Barma-lej) – Russian translation and ideas for custom buttons and the grid
+- [@Krzysztonek](https://github.com/Krzysztonek) – Polish translation
+- [@sinkovcm-jpg](https://github.com/sinkovcm-jpg) – Slovenian translation
+- [@tomoo777](https://github.com/tomoo777) – Croatian translation
+
+And to everyone who reports bugs, ideas and their cameras in the forum and on GitHub.
 
 ## Support
 

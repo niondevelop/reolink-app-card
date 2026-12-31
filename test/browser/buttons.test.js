@@ -440,6 +440,52 @@ test('Editor: Fischauge pro Kamera; „Aus“ wird nicht gespeichert', async () 
   await c.close();
 });
 
+test('Editor: „Schwenken & Neigen über“ nur bei Kameras der ONVIF-Integration; „Knöpfe der Integration“ wird nicht gespeichert', async () => {
+  const hass = { ...HASS, states: { ...STATES, 'camera.wohnzimmer_main': img },
+    entities: { ...ENTITIES, 'camera.wohnzimmer_main': { entity_id: 'camera.wohnzimmer_main', platform: 'onvif' } } };
+  const cams = [{ prefix: 'haustur' }, { entity: 'camera.wohnzimmer_main' }];
+  const c = await openCard(browser, server, { config: { cameras: cams, auto_live: false }, hass });
+  await editor(c, { cameras: cams });
+  const r = await c.run(async () => {
+    const ed = window.__ed, out = {};
+    const forms = () => ed.shadowRoot.querySelectorAll('#cams ha-form');
+    const has = (f) => f.schema.some((x) => x.name === 'ptz');
+    out.reolink = has(forms()[0]);
+    out.onvif = has(forms()[1]);
+    const set = (x) => forms()[1].dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...forms()[1].data, ...x } } }));
+    out.shown = forms()[1].data.ptz;
+    set({ name: 'X' });
+    out.untouched = 'ptz' in window.__edCfg.cameras[1];
+    set({ ptz: 'onvif' });
+    out.on = window.__edCfg.cameras[1].ptz;
+    set({ ptz: 'auto' });
+    out.off = 'ptz' in window.__edCfg.cameras[1];
+    return out;
+  });
+  assert.deepEqual(r, { reolink: false, onvif: true, shown: 'auto', untouched: false, on: 'onvif', off: false });
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});
+
+test('Editor: auto_switch und detection_badge pro Kamera; Wert der Karte wird nicht gespeichert', async () => {
+  const c = await openCard(browser, server, { config: { cameras: [{ prefix: 'haustur' }], auto_live: false }, hass: HASS });
+  await editor(c, { cameras: [{ prefix: 'haustur' }], detection_badge: false });
+  const r = await c.run(async () => {
+    const ed = window.__ed, out = {};
+    const cam = () => ed.shadowRoot.querySelector('#cams ha-form');
+    const set = (x) => cam().dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...cam().data, ...x } } }));
+    out.shown = [cam().data.auto_switch, cam().data.detection_badge];
+    set({ name: 'X' });
+    out.untouched = ['auto_switch', 'detection_badge'].filter((k) => k in window.__edCfg.cameras[0]);
+    set({ auto_switch: false, detection_badge: true });
+    out.set = [window.__edCfg.cameras[0].auto_switch, window.__edCfg.cameras[0].detection_badge];
+    return out;
+  });
+  assert.deepEqual(r, { shown: [true, false], untouched: [], set: [false, true] });
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});
+
 test('Editor: playback_order für die Karte und pro Kamera; Standard und Wert der Karte werden nicht gespeichert', async () => {
   const c = await openCard(browser, server, { config: { cameras: [{ prefix: 'haustur' }], auto_live: false }, hass: HASS });
   await editor(c, { cameras: [{ prefix: 'haustur' }] });

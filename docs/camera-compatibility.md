@@ -7,7 +7,7 @@ The card works with **any camera entity in Home Assistant**. It plays the live v
 Cameras added with the official **Reolink integration** get extra features on top: settings, siren, spotlight, detections, quick replies, pan & tilt and playback of the SD card recordings. The card finds these entities on its own. For other cameras you can map single entities with `entities:` (see [Entities](configuration.md#entities)).
 
 - [Feature matrix](#feature-matrix)
-- [What has been tested](#what-has-been-tested)
+- [Cameras in use](#cameras-in-use)
 - [Home Assistant versions](#home-assistant-versions)
 - [Report your camera](#report-your-camera)
 
@@ -34,7 +34,7 @@ Cameras added with the official **Reolink integration** get extra features on to
 | Playback of SD card recordings | ✅ | ❌ | Media source of the Reolink integration |
 | Playback from a media folder | ✅ | ✅ | `media_folder`: clips with date and time in the file or folder name |
 | Event list and timeline | ✅ | 🔶 | Reolink: from the recordings. Other cameras: only with `media_folder`, without detection types |
-| Pan & tilt (PTZ) | ✅ | 🔶 | Reolink PTZ cameras automatically; others by mapping their PTZ buttons (`ptz_left`, `ptz_right` …) with `entities:`. `ptz_speed` is Reolink only |
+| Pan & tilt (PTZ) | ✅ | 🔶 | Reolink PTZ cameras automatically; ONVIF cameras with `ptz: onvif`; others by mapping their PTZ buttons (`ptz_left`, `ptz_right` …) with `entities:`. `ptz_speed` works with Reolink and `ptz: onvif` |
 | Camera settings | ✅ | ❌ | Detection, image, floodlight, audio and recording settings of the Reolink integration |
 | Detection events | ✅ | 🔶 | Notice, red mark and jump to the camera. Other cameras: map binary sensors, e.g. `det_person: binary_sensor.terrace_person` |
 | Siren, spotlight, manual recording | ✅ | 🔶 | Other cameras: map `siren`, `light`, `manual_rec` with `entities:`, or add custom buttons |
@@ -44,15 +44,47 @@ Cameras added with the official **Reolink integration** get extra features on to
 | Second lens (TrackMix, Duo) | ✅ | ❌ | |
 | Notification links (`rac=live`, `rac=event`, `rac=talk`) | ✅ | 🔶 | `rac=event` needs recordings (Reolink or `media_folder`) |
 
-## What has been tested
+## Cameras in use
 
-| Setup | Status |
-| ----- | ------ |
-| Reolink Home Hub with Argus battery cameras, Android Companion app, Home Assistant 2026.11 | Tested on real hardware |
-| Other Reolink models, NVR, cameras connected directly, TrackMix / Duo, doorbell, PTZ, iPhone app | Tested in a simulated Home Assistant only |
-| Tapo, UniFi Protect, Hikvision, ONVIF, generic cameras | **Not yet tested on real hardware.** The card treats them like any `camera.*` entity; the simulated tests cover the live view, custom buttons, `media_folder` playback and the camera choice in the editor |
+Cameras that people use with the card and reported in the forum or on GitHub. "What works" lists what was reported; other features may work too. A dash means the connection wasn't mentioned.
 
-Every change runs about 250 automated tests (unit and browser tests in a simulated Home Assistant); the CI also builds a test file that can be tried in your own Home Assistant ([TESTING.md](../TESTING.md)). See [Known limitations](troubleshooting.md#known-limitations) for details.
+### Reolink
+
+| Model | Connection | What works / notes |
+| ----- | ---------- | ------------------ |
+| Home Hub | – | Live view, recordings, scene mode, SD card usage, detections |
+| Home Hub Pro | – | Recordings; continuous recording is split into single events |
+| Argus B350 | Home Hub | Battery, live view, recordings, detections, controls |
+| Argus PT Ultra | Home Hub | Live view, grid view |
+| Argus (other models) | Home Hub | Found automatically: battery, SD card, controls, playback |
+| Lumus E450 | Home Hub / direct | Live view, recordings. Two-way audio works reliably only when the camera is added directly, not through the hub |
+| Lumus, Solar, Wide, Pan & Tilt PoE Outdoor | – | Grid view, battery temperature |
+| E1 Zoom | direct | Live view, grid view, privacy mode |
+| E1 Pro | – | Siren |
+| E1 Outdoor Pro | – | Controls in fullscreen |
+| RLC-510WA | direct | Live view, grid view |
+| RLC-823S1 (PTZ) | – | Pan & tilt, privacy mask |
+| TrackMix PoE | Home Hub | Live view, second lens |
+| TrackFlex | – | Live view, second lens |
+| Duo 3 WiFi | direct | Live view; the 32:9 image can be split into two halves (`aspect_ratio: split`) |
+| OMVI 3i PoE | direct / Home Hub | Live view, recordings (also on iPad and iPhone) |
+| FE-W (fisheye) | – | Flattened fisheye view (`fisheye: ceiling`) |
+| Video Doorbell WiFi (D340W) | – | Doorbell call screen, settings, two-way audio over the low quality stream |
+| Video Doorbell PoE (D340P) | – | Playback |
+| NVR (model not named) | NVR / direct | Recordings. Two-way audio only when the camera is added directly, not through the NVR |
+
+### Other makers
+
+| Maker and model | Integration | What works / notes |
+| --------------- | ----------- | ------------------ |
+| Kuna KNA-CP04-BK-01 | [Kuna](https://github.com/kevin-david/kuna) (custom integration) | Live view, grid view, sound, snapshot, recordings from a media folder, light as a custom button, motion with `entities:` |
+| Yi Flood Light L850Y-US | [yi-hack](https://github.com/roleoroleo/yi-hack_ha_integration) (custom firmware and integration) | Live view, grid view, sound, recordings from a media folder, person detection with `entities:` |
+| Ring Battery Doorbell Gen 1 | Ring (official) | Live view, grid view, sound, doorbell call screen, recordings from a media folder. Ring's own recordings need a Ring subscription |
+| Wyze Cam Pan Lite (WYZECPANL) | [docker-wyze-bridge](https://github.com/IDisposable/docker-wyze-bridge) (ONVIF and MQTT) | Live view, grid view, sound, snapshot, pan & tilt with `ptz: onvif` or by mapping its buttons with `entities:` |
+
+None of the cameras from other makers reported two-way audio so far.
+
+Every change runs about 300 automated tests (unit and browser tests in a simulated Home Assistant); the CI also builds a test file that can be tried in your own Home Assistant ([TESTING.md](../TESTING.md)). See [Known limitations](troubleshooting.md#known-limitations) for details.
 
 ## Home Assistant versions
 

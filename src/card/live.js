@@ -513,7 +513,7 @@ export default {
   _setupZoom() {
     const stage = this.$('stage'), media = this.$('media');
     const pts = new Map();
-    let pinch = null, pan = null, tap = 0, moved = false;
+    let pinch = null, pan = null, tap = 0, moved = false, swipe = null;
     const rect = () => stage.getBoundingClientRect();
     const scale = () => (this._feStage() ? this._feView().zoom : this._zoom.s);
     const zoomAt = (s, px, py) => {
@@ -531,6 +531,8 @@ export default {
       if (this._grid || e.target.closest('button, #badge.act') || (this._playing && e.clientY > rect().bottom - 56)) return;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       moved = false;
+      // Wischen in der Wiedergabe: ein Finger, nicht gezoomt; beim Fischauge verschiebt Ziehen den Blick
+      swipe = pts.size === 1 && this._playing && this._zoom.s === 1 && !this._feStage() && e.pointerType !== 'mouse' ? { x: e.clientX, y: e.clientY, t: Date.now() } : null;
       if (pts.size === 2) {
         const [a, b] = [...pts.values()];
         const r = rect();
@@ -564,8 +566,19 @@ export default {
       if (!pts.has(e.pointerId)) return;
       pts.delete(e.pointerId);
       if (pts.size < 2) pinch = null;
+      if (pts.size) swipe = null; // zweiter Finger: Zoomen, kein Wischen
       if (!pts.size) {
         pan = null;
+        // Waagrecht gewischt (deutlich, nicht zu langsam): nach links die neuere, nach rechts die ältere Aufnahme
+        if (swipe && e.type === 'pointerup') {
+          const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+          if (Math.abs(dx) >= 50 && Math.abs(dx) > 1.5 * Math.abs(dy) && Date.now() - swipe.t < 800 && this._playing) {
+            swipe = null; tap = 0;
+            if (dx < 0) this._playNewer(); else this._playOlder();
+            return;
+          }
+        }
+        swipe = null;
         if (!moved) {
           const now = Date.now();
           if (now - tap < 320) {

@@ -1,6 +1,6 @@
 {
   "name": "reolink-app-card",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "private": true,
   "description": "A modern, app-like camera card for Home Assistant: live view, recordings, event timeline, two-way audio, doorbell calls and camera controls. Works with Reolink (extended features), Tapo, UniFi Protect, Hikvision, ONVIF and any Home Assistant camera.",
   "license": "MIT",

@@ -3,6 +3,8 @@ name: Validate
 on:
   push:
   pull_request:
+    # labeled: Testdatei auch erstellen, wenn das Label test-file erst später gesetzt wird
+    types: [opened, synchronize, reopened, labeled]
   schedule:
     - cron: "0 4 * * 1"
   workflow_dispatch:
@@ -47,11 +49,11 @@ jobs:
       - name: Browser tests
         run: npm run test:browser
 
-  # Nur bei Pull Requests: fertige Testdatei zum Ausprobieren in Home Assistant (siehe TESTING.de.md).
+  # Nur bei Pull Requests mit dem Label test-file: fertige Testdatei zum Ausprobieren in Home Assistant (siehe TESTING.de.md).
   # Läuft erst, wenn Build und Tests grün sind. Veröffentlicht und merged nichts.
   test-file:
     name: Test file for Home Assistant
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'test-file')
     needs: build-test
     runs-on: ubuntu-latest
     permissions:

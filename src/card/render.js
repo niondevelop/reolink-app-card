@@ -35,6 +35,7 @@ export default {
           </div>
           <div class="ov det" id="det"></div>
           <div class="toast" id="toast"></div>
+          <div class="skip" id="skip"><button class="pill btn icon" id="back5"><ha-icon icon="mdi:rewind-5"></ha-icon></button><button class="pill btn icon" id="fwd5"><ha-icon icon="mdi:fast-forward-5"></ha-icon></button></div>
           <button class="bigplay" id="bigplay"><ha-icon icon="mdi:play"></ha-icon></button>
           <div class="privov" id="privov" role="status"><ha-icon icon="mdi:eye-off"></ha-icon><span id="priv-t"></span><button id="priv-off"></button></div>
           <div class="ring" id="ring">
@@ -120,6 +121,8 @@ export default {
     $('dl').onclick = () => this._download();
     $('tlreset').onclick = () => this._tlReset();
     $('unzoom').onclick = () => this._unzoom();
+    $('back5').onclick = () => this._skip(-5);
+    $('fwd5').onclick = () => this._skip(5);
     $('fe-raw').onclick = () => { this._cam.feRaw = !this._cam.feRaw; this._update(); };
     $('lens').onclick = () => this._toggleLens();
     $('pip').onclick = () => this._pip();
@@ -519,8 +522,10 @@ export default {
       if (bb) bb.onclick = () => this._moreInfo(this._e('battery'));
     }
 
-    const active = this._grid ? [] : this._det(c);
-    const zones = this._grid ? [] : this._zones(c);
+    // detection_badge: false (Karte oder pro Kamera) blendet die Erkennungen im Bild aus
+    const showDet = !this._grid && this._detBadge(c);
+    const active = showDet ? this._det(c) : [];
+    const zones = showDet ? this._zones(c) : [];
     $('det').innerHTML = zones.map((z) => `<span class="pill det" style="--c:${EVT.smart.color}"><ha-icon icon="${EVT.smart.icon}"></ha-icon>${esc(z.label)}</span>`).join('')
       + active.map((k) => `<span class="pill det" style="--c:${EVT[k].color}"><ha-icon icon="${EVT[k].icon}"></ha-icon>${this._t(`evt_${k}`)}</span>`).join('');
 
@@ -560,6 +565,10 @@ export default {
     $('speed').textContent = `${this._speed}×`;
     $('speed').title = this._t('speed');
     $('next').style.display = playing && this._nextFile() ? '' : 'none';
+    // 5 Sekunden zurück / vor: rechts im Bild, nur in der Wiedergabe
+    $('skip').style.display = playing && !this._grid ? '' : 'none';
+    $('back5').title = this._t('back_5');
+    $('fwd5').title = this._t('fwd_5');
     $('next').title = this._t('next');
     $('dl').style.display = playing && this._playUrl && !this._hls ? '' : 'none';
     $('dl').title = this._t('download');

@@ -5,7 +5,7 @@
    - makeHass(): hass-Objekt mit Zuständen, Register, callService/callWS und Medienquelle
    Steuerung über window.__T (Optionen) und Aufzeichnung über window.__R (Aufrufe, Ereignisse). */
 window.__T = window.__T || {};
-window.__R = { calls: [], ws: [], events: [], msgs: [], resolved: [], hls: [], toggles: 0, connects: 0, lastMuted: null };
+window.__R = { calls: [], svc: [], ws: [], events: [], msgs: [], resolved: [], hls: [], toggles: 0, connects: 0, lastMuted: null };
 const fire = (el, type, detail) => el.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
 
 customElements.define('ha-icon', class extends HTMLElement {});
@@ -136,7 +136,7 @@ window.makeHass = (opts = {}) => {
     auth: opts.appMic ? { external: { config: { webrtc: { hasCameraMicrophoneStream: true } },
       sendMessage: async (m) => { window.__R.msgs.push(m); await new Promise((r) => setTimeout(r, 100)); return { session_id: 'S1' }; },
       fireMessage: (m) => window.__R.msgs.push(m) } } : {},
-    callService: async (domain, service, data) => { window.__R.calls.push(`${domain}.${service} ${data.entity_id}${data.option ? ' ' + data.option : ''}${data.value !== undefined ? ' ' + data.value : ''}${data.speed !== undefined ? ' speed=' + data.speed : ''}`); },
+    callService: async (domain, service, data) => { window.__R.svc.push({ domain, service, data }); window.__R.calls.push(`${domain}.${service} ${data.entity_id}${data.option ? ' ' + data.option : ''}${data.value !== undefined ? ' ' + data.value : ''}${data.speed !== undefined ? ' speed=' + data.speed : ''}`); },
     callWS: async (m) => {
       window.__R.ws.push(m.type);
       if (m.type === 'camera/capabilities') return { frontend_stream_types: window.__T.noWebRtc ? ['hls'] : ['hls', 'web_rtc'], two_way_audio: Array.isArray(opts.twoWay) ? opts.twoWay.includes(m.entity_id) : opts.twoWay !== false };
