@@ -332,6 +332,7 @@
     "fit_cover": "Wypełnij obszar (krawędzie przycięte, jak w aplikacji Reolink)",
     "playback_start": "Klipy zaczynają się",
     "split_recordings": "Dziel długie nagrania na zdarzenia (nagrywanie ciągłe)",
+    "smart_from_history": "Uzupełniaj strefy i linie z historii (np. dla drugiego obiektywu)",
     "start_detection": "Od wykrycia (jak w aplikacji Reolink)",
     "start_beginning": "Od początku klipu",
     "controls_style": "Kolory panelu sterowania",

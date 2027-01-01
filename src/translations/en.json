@@ -332,6 +332,7 @@
     "fit_cover": "Fill the area (edges cropped, like the Reolink app)",
     "playback_start": "Clips start at",
     "split_recordings": "Split long recordings into events (continuous recording)",
+    "smart_from_history": "Add zones and lines from the history (e.g. for the second lens)",
     "start_detection": "At the detection (like the Reolink app)",
     "start_beginning": "At the beginning of the clip",
     "controls_style": "Control panel colours",

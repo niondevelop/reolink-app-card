@@ -584,6 +584,7 @@
       fit_cover: "Fläche füllen (Ränder abgeschnitten, wie in der Reolink-App)",
       playback_start: "Clips starten",
       split_recordings: "Lange Aufnahmen in Ereignisse aufteilen (Daueraufnahme)",
+      smart_from_history: "Zonen und Linien aus dem Verlauf ergänzen (z. B. für das zweite Objektiv)",
       start_detection: "An der Erkennung (wie in der Reolink-App)",
       start_beginning: "Am Anfang des Clips",
       controls_style: "Farben des Bedienpanels",
@@ -938,6 +939,7 @@
       fit_cover: "Fill the area (edges cropped, like the Reolink app)",
       playback_start: "Clips start at",
       split_recordings: "Split long recordings into events (continuous recording)",
+      smart_from_history: "Add zones and lines from the history (e.g. for the second lens)",
       start_detection: "At the detection (like the Reolink app)",
       start_beginning: "At the beginning of the clip",
       controls_style: "Control panel colours",
@@ -1292,6 +1294,7 @@
       fit_cover: "Remplir la surface (bords coupés, comme l’app Reolink)",
       playback_start: "Début des clips",
       split_recordings: "Découper les longs enregistrements en événements (enregistrement continu)",
+      smart_from_history: "Compléter les zones et lignes à partir de l’historique (p. ex. pour le second objectif)",
       start_detection: "À la détection (comme l’app Reolink)",
       start_beginning: "Au début du clip",
       controls_style: "Couleurs du panneau de commande",
@@ -1646,6 +1649,7 @@
       fit_cover: "Ispuni površinu (rubovi izrezani, kao u aplikaciji Reolink)",
       playback_start: "Isječci počinju",
       split_recordings: "Podijeli duge snimke na događaje (kontinuirano snimanje)",
+      smart_from_history: "Dopuni zone i linije iz povijesti (npr. za drugi objektiv)",
       start_detection: "Kod detekcije (kao u aplikaciji Reolink)",
       start_beginning: "Na početku isječka",
       controls_style: "Boje upravljačke ploče",
@@ -2000,6 +2004,7 @@
       fit_cover: "Wypełnij obszar (krawędzie przycięte, jak w aplikacji Reolink)",
       playback_start: "Klipy zaczynają się",
       split_recordings: "Dziel długie nagrania na zdarzenia (nagrywanie ciągłe)",
+      smart_from_history: "Uzupełniaj strefy i linie z historii (np. dla drugiego obiektywu)",
       start_detection: "Od wykrycia (jak w aplikacji Reolink)",
       start_beginning: "Od początku klipu",
       controls_style: "Kolory panelu sterowania",
@@ -2354,6 +2359,7 @@
       fit_cover: "Заполнить область (края обрезаются, как в приложении Reolink)",
       playback_start: "Начинать клипы",
       split_recordings: "Делить длинные записи на события (непрерывная запись)",
+      smart_from_history: "Дополнять зоны и линии из истории (например, для второго объектива)",
       start_detection: "С момента обнаружения (как в приложении Reolink)",
       start_beginning: "С начала клипа",
       controls_style: "Цвета панели управления",
@@ -2708,6 +2714,7 @@
       fit_cover: "Zapolni površino (robovi obrezani, kot v aplikaciji Reolink)",
       playback_start: "Posnetki se začnejo",
       split_recordings: "Razdeli dolge posnetke na dogodke (neprekinjeno snemanje)",
+      smart_from_history: "Dopolni cone in črte iz zgodovine (npr. za drugi objektiv)",
       start_detection: "Pri zaznavi (kot v aplikaciji Reolink)",
       start_beginning: "Na začetku posnetka",
       controls_style: "Barve nadzorne plošče",
@@ -5783,7 +5790,8 @@ void main() {
         this._files = day.local.map((f) => ({ ...f, segs: null })).sort((a, b) => b.start - a.start);
         this._renderDays();
         this._update();
-        this._splitFiles(token);
+        this._splitFiles(token).then(() => this._smartFiles(token)).catch(() => {
+        });
         return;
       }
       this._files = "loading";
@@ -5798,7 +5806,8 @@ void main() {
         this._files = { error: e.message || String(e) };
       }
       this._update();
-      this._splitFiles(token);
+      this._splitFiles(token).then(() => this._smartFiles(token)).catch(() => {
+      });
     },
     /* Kennung eines Eintrags: Clip oder ein Ereignis darin (aufgeteilte Daueraufnahme) */
     _fkey(f) {
@@ -5899,6 +5908,74 @@ void main() {
           };
         }).reverse();
       });
+      this._splitV = (this._splitV || 0) + 1;
+      this._update();
+    },
+    /* ---------- Zonen und Linien aus dem Sensor-Verlauf ergänzen (Option smart_from_history, Standard an) ----------
+       Im Titel eines Clips nennt die Integration nur, was die Kamera an genau dieser Aufnahme vermerkt hat. Bei Kameras mit
+       zwei Objektiven (z. B. OMVI, TrackMix, Duo) liegen Linien und Zonen im Bild des ersten (weiten) Objektivs, und die
+       Integration legt ihre Sensoren nur dafür an; die Aufnahmen des zweiten Objektivs tragen dann kein Smart-Ereignis,
+       obwohl die Sensoren des Geräts zur selben Zeit angeschlagen haben. Gilt deshalb nur, wenn die Wiedergabe das zweite
+       (bzw. ein weiteres) Objektiv zeigt. Der Verlauf dieser Sensoren ergänzt „smart“ bei jedem Clip (bzw. Ereignis einer
+       aufgeteilten Daueraufnahme) mit einer Erkennung, in dessen Zeitraum eine Zone oder Linie aktiv war. Schon vermerkte
+       Arten bleiben alle erhalten, es kommt nur „smart“ dazu; Clips ganz ohne Erkennung (z. B. Daueraufnahme) bleiben,
+       wie sie sind. */
+    async _smartFiles(token) {
+      if (this._config.smart_from_history === false || !Array.isArray(this._files) || !this._hass || !this._hass.callWS) return;
+      const cam = this._cam;
+      const lens = cam && cam._lensNow !== void 0 ? cam._lensNow : cam && cam.lens;
+      if (!(lens >= 1)) return;
+      const day = this._days && this._days[this._dayIdx];
+      if (!day || !day.date) return;
+      const files = this._files;
+      const want = (x) => !x.types.includes("smart") && !x.types.includes("other");
+      const entries = files.flatMap((f) => f.segs || [f]).filter(want);
+      if (!entries.length) return;
+      const ids = this._zoneSensors(cam).map((z) => z.id);
+      if (!ids.length) return;
+      const d = day.date, t0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      const tEnd = Math.min(Date.now(), t0 + TL_DAY * 1e3 + 36e5);
+      let r;
+      try {
+        r = await this._hass.callWS({
+          type: "history/history_during_period",
+          start_time: new Date(t0).toISOString(),
+          end_time: new Date(tEnd).toISOString(),
+          entity_ids: ids,
+          include_start_time_state: true,
+          significant_changes_only: false,
+          minimal_response: true,
+          no_attributes: true
+        });
+      } catch (_) {
+        return;
+      }
+      if (token !== this._filesToken || this._files !== files || this._cam !== cam) return;
+      const on = [];
+      ids.forEach((id) => {
+        let from = null;
+        (r && r[id] || []).forEach((h) => {
+          const ts = (Math.max(t0, (h.lu ?? h.lc ?? 0) * 1e3) - t0) / 1e3;
+          if (h.s === "on") {
+            if (from === null) from = ts;
+          } else if (from !== null) {
+            on.push({ s: from, e: ts });
+            from = null;
+          }
+        });
+        if (from !== null) on.push({ s: from, e: (tEnd - t0) / 1e3 });
+      });
+      if (!on.length) return;
+      let changed = false;
+      entries.forEach((x) => {
+        const len = x.dur || x.span || 60;
+        if (!on.some((p) => p.e > x.start && p.s <= x.start + len)) return;
+        const set = /* @__PURE__ */ new Set([...x.types, "smart"]);
+        x.types = EVT_ORDER.filter((t) => set.has(t));
+        x.type = x.types[0];
+        changed = true;
+      });
+      if (!changed) return;
       this._splitV = (this._splitV || 0) + 1;
       this._update();
     },
@@ -6473,7 +6550,7 @@ void main() {
     /* Filter-Chips: Person, Fahrzeug, Tier, Bewegung immer; seltenere Typen (Klingeln, Paket …) nur, wenn sie am Tag vorkommen */
     _renderFilters() {
       const box = this.$("filters");
-      const seen = new Set(Array.isArray(this._files) ? this._files.flatMap((f) => f.types) : []);
+      const seen = new Set(Array.isArray(this._files) ? this._files.flatMap((f) => [f, ...f.segs || []]).flatMap((f) => f.types) : []);
       const ok = this._detAllowed();
       if (ok && this._filter !== "all" && !ok.has(this._filter)) this._filter = "all";
       const keys = ["all", ...EVT_ORDER.filter((k) => k !== "other" && (!ok || ok.has(k)) && (DET.includes(k) || seen.has(k) || this._filter === k))];
@@ -8224,7 +8301,8 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           ] },
           orderField,
           { name: "playback_start", selector: { select: { mode: "dropdown", options: [{ value: "detection", label: L.start_detection }, { value: "beginning", label: L.start_beginning }] } } },
-          { name: "split_recordings", selector: { boolean: {} } }
+          { name: "split_recordings", selector: { boolean: {} } },
+          { name: "smart_from_history", selector: { boolean: {} } }
         ]),
         group("grp_doorbell", "mdi:doorbell-video", [
           { type: "grid", name: "", schema: [
@@ -8279,7 +8357,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           ] }
         ] }
       ];
-      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, live_timeout_mode: "fixed", auto_live: true, auto_switch: true, detection_badge: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, grid_focus_position: "bottom", thumbnails: true, playback_badge: true, detections: [], ptz_speed: void 0, playback_order: "newest_first", playback_start: "detection", split_recordings: true, doorbell_fit: "contain", controls_style: "dark", controls_color: void 0, controls_icon_color: void 0, layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
+      const defaults = { mode_entity: "", audio: "manual", doorbell_timeout: 30, doorbell_sound: true, default_quality: "fluent", live_timeout: 300, live_timeout_mode: "fixed", auto_live: true, auto_switch: true, detection_badge: true, alert_other_only: false, autoplay_next: true, show_scene: true, show_sd: true, show_camera_tabs: true, show_live_playback: true, show_controls: true, show_settings: true, show_mode: true, start_view: "single", talk_mode: "ptt", grid_columns: "auto", grid_focus: false, grid_focus_position: "bottom", thumbnails: true, playback_badge: true, detections: [], ptz_speed: void 0, playback_order: "newest_first", playback_start: "detection", split_recordings: true, smart_from_history: true, doorbell_fit: "contain", controls_style: "dark", controls_color: void 0, controls_icon_color: void 0, layout: "auto", panel: "events", playback: true, battery_warning: 20, temperature_warning: 45, hub_prefix: "reolink_hub", language: "auto" };
       const lensField = { name: "lens", selector: { select: { mode: "dropdown", options: [{ value: "0", label: L.lens_0 }, { value: "1", label: L.lens_1 }] } } };
       const effLens = (c) => c.lens != null && c.lens !== "" ? +c.lens || 0 : lensOf(c.entity);
       const withLens = (c) => ({ ...c, lens: String(effLens(c)) });

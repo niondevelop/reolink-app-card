@@ -332,6 +332,7 @@
     "fit_cover": "Fläche füllen (Ränder abgeschnitten, wie in der Reolink-App)",
     "playback_start": "Clips starten",
     "split_recordings": "Lange Aufnahmen in Ereignisse aufteilen (Daueraufnahme)",
+    "smart_from_history": "Zonen und Linien aus dem Verlauf ergänzen (z. B. für das zweite Objektiv)",
     "start_detection": "An der Erkennung (wie in der Reolink-App)",
     "start_beginning": "Am Anfang des Clips",
     "controls_style": "Farben des Bedienpanels",

@@ -332,6 +332,7 @@
     "fit_cover": "Ispuni površinu (rubovi izrezani, kao u aplikaciji Reolink)",
     "playback_start": "Isječci počinju",
     "split_recordings": "Podijeli duge snimke na događaje (kontinuirano snimanje)",
+    "smart_from_history": "Dopuni zone i linije iz povijesti (npr. za drugi objektiv)",
     "start_detection": "Kod detekcije (kao u aplikaciji Reolink)",
     "start_beginning": "Na početku isječka",
     "controls_style": "Boje upravljačke ploče",
