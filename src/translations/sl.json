@@ -332,6 +332,7 @@
     "fit_cover": "Zapolni površino (robovi obrezani, kot v aplikaciji Reolink)",
     "playback_start": "Posnetki se začnejo",
     "split_recordings": "Razdeli dolge posnetke na dogodke (neprekinjeno snemanje)",
+    "smart_from_history": "Dopolni cone in črte iz zgodovine (npr. za drugi objektiv)",
     "start_detection": "Pri zaznavi (kot v aplikaciji Reolink)",
     "start_beginning": "Na začetku posnetka",
     "controls_style": "Barve nadzorne plošče",
