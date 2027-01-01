@@ -6796,7 +6796,7 @@ ha-hls-player.hls { position: absolute; inset: 0; width: 100%; height: 100%; bac
 .stage.playing video { display: block; } .stage.playing .pic, .stage.playing .media > .prev { display: none; }
 /* Fischauge: entzerrtes Bild über dem Original; bei Aufnahmen bleibt unten Platz für die Bedienleiste des Videos */
 .fe { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.stage.playing .fe { height: calc(100% - 56px); }
+.stage.playing .fe { height: calc(100% - 56px); z-index: 1; } /* über dem HLS-Player, der erst danach eingefügt wird */
 .grid { display: none; }
 .stage.gridmode .grid { display: grid; grid-template-columns: repeat(var(--cols, 2), 1fr); gap: 2px; }
 .cell { position: relative; aspect-ratio: 16/9; background: #111; overflow: hidden; cursor: pointer; }

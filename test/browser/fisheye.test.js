@@ -204,3 +204,22 @@ test('verlorener WebGL-Kontext: die Zeichenfläche wird neu aufgebaut', async ()
   assert.deepEqual(c.errors, []);
   await c.close();
 });
+
+test('Aufnahme als HLS: das entzerrte Bild liegt über dem Player von Home Assistant, seine Bedienleiste bleibt frei', async () => {
+  const c = await open(cfg(), { mediaCameras: ['Garten'], files: ['08:00:00 0:00:40 Person'], hls: true });
+  await c.click('#m-play');
+  await wait(400);
+  await c.run(() => window.__card.shadowRoot.querySelector('#list .item').click());
+  await wait(400);
+  await feed(c, 'window.__card._vid()');
+  await wait(400);
+  assert.equal(await c.at(0.5, 0.1), 'Nord');
+  // Das Canvas nimmt sonst keine Zeiger an und wäre für elementFromPoint unsichtbar
+  const top = await c.run(() => {
+    const k = window.__card, r = k.$('stage').getBoundingClientRect(), at = (y) => k.shadowRoot.elementFromPoint(r.x + r.width * 0.3, y).localName;
+    k.shadowRoot.querySelector('.fe').style.pointerEvents = 'auto';
+    return [at(r.y + r.height * 0.4), at(r.bottom - 10)];
+  });
+  assert.deepEqual(top, ['canvas', 'ha-hls-player']);
+  await c.close();
+});
