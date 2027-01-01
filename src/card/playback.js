@@ -330,7 +330,7 @@ export default {
     // Ordner (media_folder): die Clips des Tages sind schon gelesen
     if (day.local) {
       this._files = day.local.map((f) => ({ ...f, segs: null })).sort((a, b) => b.start - a.start);
-      this._renderDays(); this._update(); this._splitFiles(token).then(() => this._smartFiles(token)); return;
+      this._renderDays(); this._update(); this._splitFiles(token).then(() => this._smartFiles(token)).catch(() => { /* Ohne Verlauf bleiben die Clips, wie sie sind */ }); return;
     }
     this._files = 'loading'; this._renderDays(); this._update();
     try {
@@ -343,7 +343,7 @@ export default {
       this._files = { error: e.message || String(e) };
     }
     this._update();
-    this._splitFiles(token).then(() => this._smartFiles(token));
+    this._splitFiles(token).then(() => this._smartFiles(token)).catch(() => { /* Ohne Verlauf bleiben die Clips, wie sie sind */ });
   },
 
   /* Kennung eines Eintrags: Clip oder ein Ereignis darin (aufgeteilte Daueraufnahme) */
@@ -421,18 +421,25 @@ export default {
 
   /* ---------- Zonen und Linien aus dem Sensor-Verlauf ergänzen (Option smart_from_history, Standard an) ----------
      Im Titel eines Clips nennt die Integration nur, was die Kamera an genau dieser Aufnahme vermerkt hat. Bei Kameras mit
-     zwei Objektiven (z. B. OMVI, TrackMix, Duo) liegen Linien und Zonen nur im Bild eines Objektivs, meist des weiten; die
-     Aufnahmen des anderen tragen dann kein Smart-Ereignis, obwohl die Sensoren des Geräts zur selben Zeit angeschlagen
-     haben. Der Verlauf dieser Sensoren ergänzt „smart“ bei jedem Clip (bzw. Ereignis einer aufgeteilten Daueraufnahme),
-     in dessen Zeitraum eine Zone oder Linie aktiv war. Schon vermerkte Arten bleiben, es kommt nur „smart“ dazu. */
+     zwei Objektiven (z. B. OMVI, TrackMix, Duo) liegen Linien und Zonen im Bild des ersten (weiten) Objektivs, und die
+     Integration legt ihre Sensoren nur dafür an; die Aufnahmen des zweiten Objektivs tragen dann kein Smart-Ereignis,
+     obwohl die Sensoren des Geräts zur selben Zeit angeschlagen haben. Gilt deshalb nur, wenn die Wiedergabe das zweite
+     (bzw. ein weiteres) Objektiv zeigt. Der Verlauf dieser Sensoren ergänzt „smart“ bei jedem Clip (bzw. Ereignis einer
+     aufgeteilten Daueraufnahme) mit einer Erkennung, in dessen Zeitraum eine Zone oder Linie aktiv war. Schon vermerkte
+     Arten bleiben alle erhalten, es kommt nur „smart“ dazu; Clips ganz ohne Erkennung (z. B. Daueraufnahme) bleiben,
+     wie sie sind. */
   async _smartFiles(token) {
     if (this._config.smart_from_history === false || !Array.isArray(this._files) || !this._hass || !this._hass.callWS) return;
+    const cam = this._cam;
+    const lens = cam && cam._lensNow !== undefined ? cam._lensNow : cam && cam.lens;
+    if (!(lens >= 1)) return;
     const day = this._days && this._days[this._dayIdx];
     if (!day || !day.date) return;
     const files = this._files;
-    const entries = files.flatMap((f) => f.segs || [f]);
-    if (!entries.some((x) => !x.types.includes('smart'))) return;
-    const ids = this._zoneSensors(this._cam).map((z) => z.id);
+    const want = (x) => !x.types.includes('smart') && !x.types.includes('other');
+    const entries = files.flatMap((f) => f.segs || [f]).filter(want);
+    if (!entries.length) return;
+    const ids = this._zoneSensors(cam).map((z) => z.id);
     if (!ids.length) return;
     const d = day.date, t0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
     const tEnd = Math.min(Date.now(), t0 + TL_DAY * 1000 + 3600000);
@@ -441,7 +448,7 @@ export default {
       r = await this._hass.callWS({ type: 'history/history_during_period', start_time: new Date(t0).toISOString(), end_time: new Date(tEnd).toISOString(),
         entity_ids: ids, include_start_time_state: true, significant_changes_only: false, minimal_response: true, no_attributes: true });
     } catch (_) { return; }
-    if (token !== this._filesToken || this._files !== files) return;
+    if (token !== this._filesToken || this._files !== files || this._cam !== cam) return;
     // Zeiten „an“ aller Zonen und Linien, in Sekunden ab Mitternacht
     const on = [];
     ids.forEach((id) => {
@@ -455,14 +462,11 @@ export default {
     if (!on.length) return;
     let changed = false;
     entries.forEach((x) => {
-      if (x.types.includes('smart')) return;
-      // Ohne bekannte Länge (Clips aus einem Ordner) zählt eine Minute ab Beginn; die Kamera beginnt die Aufnahme
-      // mit der Vorlaufzeit schon kurz vor der Erkennung
+      // Ohne bekannte Länge (Clips aus einem Ordner) zählt eine Minute ab Beginn
       const len = x.dur || x.span || 60;
-      if (!on.some((p) => p.e >= x.start - 2 && p.s <= x.start + len)) return;
-      const set = new Set([...x.types.filter((t) => t !== 'other'), 'smart']);
+      if (!on.some((p) => p.e > x.start && p.s <= x.start + len)) return;
+      const set = new Set([...x.types, 'smart']);
       x.types = EVT_ORDER.filter((t) => set.has(t));
-      if (x.types.length > 1) x.types = x.types.filter((t) => t !== 'motion');
       x.type = x.types[0];
       changed = true;
     });
@@ -1005,7 +1009,8 @@ export default {
   /* Filter-Chips: Person, Fahrzeug, Tier, Bewegung immer; seltenere Typen (Klingeln, Paket …) nur, wenn sie am Tag vorkommen */
   _renderFilters() {
     const box = this.$('filters');
-    const seen = new Set(Array.isArray(this._files) ? this._files.flatMap((f) => f.types) : []);
+    // Arten der Clips und der Ereignisse aufgeteilter Daueraufnahmen
+    const seen = new Set(Array.isArray(this._files) ? this._files.flatMap((f) => [f, ...(f.segs || [])]).flatMap((f) => f.types) : []);
     const ok = this._detAllowed();
     if (ok && this._filter !== 'all' && !ok.has(this._filter)) this._filter = 'all';
     const keys = ['all', ...EVT_ORDER.filter((k) => k !== 'other' && (!ok || ok.has(k)) && (DET.includes(k) || seen.has(k) || this._filter === k))];

@@ -64,12 +64,34 @@ test('smart_from_history: false oder ohne Verlauf bleibt alles wie bisher; detec
   await c.close();
 });
 
-test('smart_from_history: Clip nur mit Bewegung wird zum Smart-Ereignis', async () => {
+test('smart_from_history: Bewegung bleibt erhalten, Clips ohne Erkennung bleiben unverändert', async () => {
   const hass = { ...HASS, files: ['08:00:00 0:00:40 Motion', '07:00:00 0:00:40'] };
   const c = await openCard(browser, server, { config: CFG, hass, test: { history: { 'binary_sensor.hof_person_grenzlinie_zaun': [8 * H + 5, 7 * H + 20] } } });
   await c.click('#m-play');
   await wait(700);
-  assert.deepEqual(await items(c), ['08:00:00 smart', '07:00:00 smart']);
+  assert.deepEqual(await items(c), ['08:00:00 smart+motion', '07:00:00 other']);
+  // Filter Bewegung findet den Clip weiterhin
+  await c.run(() => { window.__card._filter = 'motion'; window.__card._update(); });
+  assert.deepEqual(await items(c), ['08:00:00 smart+motion']);
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});
+
+test('smart_from_history: Linie kurz vor Clipbeginn zählt nicht', async () => {
+  const c = await open({}, { 'binary_sensor.hof_person_grenzlinie_zaun': [8 * H - 10] });
+  assert.deepEqual(await items(c), ['10:00:00 person+smart', '09:00:00 person', '08:00:00 person']);
+  await c.close();
+});
+
+test('smart_from_history: gilt nur für das zweite Objektiv – Objektiv 0 fragt keinen Verlauf ab', async () => {
+  const c = await openCard(browser, server, {
+    config: { cameras: [{ entity: 'camera.hof_standardauflosung_objektiv_0' }], auto_live: false, show_hub: false },
+    hass: HASS, test: { history: { 'binary_sensor.hof_person_grenzlinie_zaun': [8 * H + 10] } },
+  });
+  await c.click('#m-play');
+  await wait(700);
+  assert.deepEqual(await items(c), ['10:00:00 person+smart', '09:00:00 person', '08:00:00 person']);
+  assert.equal(await c.run(() => window.__R.hist || null), null);
   assert.deepEqual(c.errors, []);
   await c.close();
 });
