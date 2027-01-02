@@ -594,25 +594,34 @@ export default {
       const done = (v) => { box.classList.remove('show'); this._askDone = null; document.removeEventListener('keydown', key, true); resolve(v); };
       // Enter zählt nur im Dialog, nicht als Tastenwiederholung und nicht gleich nach dem Öffnen:
       // sonst bestätigt ein etwas zu lang gedrücktes Enter auf dem Knopf (Sirene, Türöffner) die Frage ungesehen
-      const opened = Date.now();
+      const opened = performance.now();
+      const early = () => performance.now() - opened < ASK_ENTER_DELAY;
+      let spaceEarly = null;
       const key = (e) => {
         if (e.key === 'Escape') { done(false); return; }
-        if (e.key !== 'Enter') return;
         const inside = typeof e.composedPath === 'function' && e.composedPath().includes(box);
-        if (!inside) return;
+        // Tab bleibt zwischen den beiden Knöpfen, damit die Frage nicht ohne Fokus offen bleibt
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          ($('dno') === this.shadowRoot.activeElement ? $('dyes') : $('dno')).focus();
+          return;
+        }
+        // Leertaste klickt erst beim Loslassen: zu früh gedrückt, wird dieser Klick verworfen
+        if (e.key === ' ' && inside) { spaceEarly = e.repeat || early() ? e.composedPath()[0] : null; return; }
+        if (e.key !== 'Enter' || !inside) return;
         // preventDefault verhindert auch, dass der Knopf im Dialog per Enter „geklickt“ wird
-        if (e.repeat || Date.now() - opened < ASK_ENTER_DELAY) { e.preventDefault(); e.stopPropagation(); return; }
+        if (e.repeat || early()) { e.preventDefault(); e.stopPropagation(); return; }
         // Enter auf „Abbrechen“ heißt Abbrechen
         done(e.composedPath()[0] !== $('dno'));
         e.preventDefault();
       };
       this._askDone = done;
       $('dno').onclick = () => done(false);
-      $('dyes').onclick = () => done(true);
+      $('dyes').onclick = () => { if (spaceEarly === $('dyes')) { spaceEarly = null; return; } done(true); };
       box.onclick = (e) => { if (e.target === box) done(false); };
       document.addEventListener('keydown', key, true);
-      // Bei folgenreichen Aktionen steht der Cursor auf „Abbrechen“
-      (danger ? $('dno') : $('dyes')).focus();
+      // Der Cursor steht auf „Abbrechen“: wer mit der Tastatur bestätigen will, wechselt bewusst auf den anderen Knopf
+      $('dno').focus();
     });
   },
 
@@ -628,7 +637,7 @@ export default {
     $('dyes').classList.remove('danger');
     box.classList.add('show');
     const done = () => { box.classList.remove('show'); this._askDone = null; document.removeEventListener('keydown', key, true); };
-    const key = (e) => { if (e.key === 'Escape' || e.key === 'Enter') done(); };
+    const key = (e) => { if (!e.repeat && (e.key === 'Escape' || e.key === 'Enter')) done(); };
     this._askDone = done;
     $('dyes').onclick = done;
     box.onclick = (e) => { if (e.target === box) done(); };

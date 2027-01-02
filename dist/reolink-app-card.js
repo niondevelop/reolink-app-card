@@ -167,10 +167,17 @@
     const m = String(entityId || "").match(/_(lens|objektiv|linse)_(\d)$/);
     return m ? +m[2] : 0;
   };
+  function lensOfEntity(reg, id) {
+    const tk = String(reg && reg[id] && reg[id].translation_key || "");
+    const m = tk.match(/_lens_(\d)$/);
+    if (m) return +m[1];
+    if (/^(telephoto|autotrack)_/.test(tk) || /_tele_standardauflosung$|_telephoto_fluent$/.test(String(id || ""))) return 1;
+    return lensOf(id);
+  }
   function hasSecondLens(hass, cam) {
     if (!hass || !cam) return false;
     const reg = hass.entities || {}, states = hass.states || {};
-    const lens1 = (id) => id.startsWith("camera.") && (/_lens_1$|^telephoto_|^autotrack_/.test(reg[id] && reg[id].translation_key || "") || lensOf(id) === 1 || /_tele_standardauflosung$|_telephoto_fluent$/.test(id));
+    const lens1 = (id) => id.startsWith("camera.") && lensOfEntity(reg, id) === 1;
     const start = cam.entity && reg[cam.entity] && cam.entity || Object.keys(states).find((id) => id.startsWith("camera.") && cam.prefix && prefixOf(id) === cam.prefix && reg[id]);
     const dev = start && reg[start].device_id;
     if (dev) return Object.keys(reg).some((id) => reg[id].device_id === dev && lens1(id));
@@ -777,7 +784,7 @@
       manual_record: "Manual recording",
       manual_rec_hint: "Manual recording runs until you turn it off",
       privacy: "Privacy",
-      privacy_confirm: "Turn on privacy mode on “{name}”? The camera then shows no picture and records nothing.",
+      privacy_confirm: "Turn on privacy mode for “{name}”? The camera then shows no picture and records nothing.",
       privacy_btn: "Turn on",
       privacy_on: "Privacy mode is on – the camera shows no picture",
       privacy_off: "Turn off",
@@ -1489,7 +1496,7 @@
       manual_record: "Ručno snimanje",
       manual_rec_hint: "Ručno snimanje traje dok ga ne isključiš",
       privacy: "Privatnost",
-      privacy_confirm: "Uključiti način privatnosti na „{name}”? Kamera tada ne prikazuje sliku i ništa ne snima.",
+      privacy_confirm: "Uključiti način privatnosti na kameri „{name}”? Kamera tada ne prikazuje sliku i ništa ne snima.",
       privacy_btn: "Uključi",
       privacy_on: "Način privatnosti je uključen – kamera ne prikazuje sliku",
       privacy_off: "Isključi",
@@ -1845,7 +1852,7 @@
       manual_record: "Nagrywanie ręczne",
       manual_rec_hint: "Nagrywanie ręczne trwa do momentu jego wyłączenia",
       privacy: "Prywatność",
-      privacy_confirm: "Włączyć tryb prywatności w „{name}”? Kamera nie pokaże wtedy obrazu i niczego nie nagra.",
+      privacy_confirm: "Włączyć tryb prywatności w kamerze „{name}”? Kamera nie pokaże wtedy obrazu i niczego nie nagra.",
       privacy_btn: "Włącz",
       privacy_on: "Tryb prywatności jest włączony – kamera nie wyświetla obrazu",
       privacy_off: "Wyłącz",
@@ -2201,7 +2208,7 @@
       manual_record: "Ручная запись",
       manual_rec_hint: "Ручная запись идёт, пока вы её не выключите",
       privacy: "Приватность",
-      privacy_confirm: "Включить режим приватности на «{name}»? Камера не будет показывать изображение и ничего не запишет.",
+      privacy_confirm: "Включить режим приватности на камере «{name}»? Камера не будет показывать изображение и ничего не запишет.",
       privacy_btn: "Включить",
       privacy_on: "Режим приватности включён – камера не показывает изображение",
       privacy_off: "Выключить",
@@ -2557,7 +2564,7 @@
       manual_record: "Ročno snemanje",
       manual_rec_hint: "Ročno snemanje teče, dokler ga ne izklopite",
       privacy: "Zasebnost",
-      privacy_confirm: "Vklopim zasebni način na »{name}«? Kamera takrat ne prikazuje slike in ničesar ne snema.",
+      privacy_confirm: "Ali naj se na kameri »{name}« vklopi način zasebnosti? Kamera nato ne prikazuje slike in ničesar ne snema.",
       privacy_btn: "Vklopi",
       privacy_on: "Način zasebnosti je vklopljen – kamera ne prikazuje slike",
       privacy_off: "Izklopi",
@@ -4159,16 +4166,26 @@ void main() {
           document.removeEventListener("keydown", key, true);
           resolve(v);
         };
-        const opened = Date.now();
+        const opened = performance.now();
+        const early = () => performance.now() - opened < ASK_ENTER_DELAY;
+        let spaceEarly = null;
         const key = (e) => {
           if (e.key === "Escape") {
             done(false);
             return;
           }
-          if (e.key !== "Enter") return;
           const inside = typeof e.composedPath === "function" && e.composedPath().includes(box);
-          if (!inside) return;
-          if (e.repeat || Date.now() - opened < ASK_ENTER_DELAY) {
+          if (e.key === "Tab") {
+            e.preventDefault();
+            ($("dno") === this.shadowRoot.activeElement ? $("dyes") : $("dno")).focus();
+            return;
+          }
+          if (e.key === " " && inside) {
+            spaceEarly = e.repeat || early() ? e.composedPath()[0] : null;
+            return;
+          }
+          if (e.key !== "Enter" || !inside) return;
+          if (e.repeat || early()) {
             e.preventDefault();
             e.stopPropagation();
             return;
@@ -4178,12 +4195,18 @@ void main() {
         };
         this._askDone = done;
         $("dno").onclick = () => done(false);
-        $("dyes").onclick = () => done(true);
+        $("dyes").onclick = () => {
+          if (spaceEarly === $("dyes")) {
+            spaceEarly = null;
+            return;
+          }
+          done(true);
+        };
         box.onclick = (e) => {
           if (e.target === box) done(false);
         };
         document.addEventListener("keydown", key, true);
-        (danger ? $("dno") : $("dyes")).focus();
+        $("dno").focus();
       });
     },
     /* Hinweis mit nur einem Knopf (z. B. Ergebnis von „Gegensprechen prüfen“); html stammt von der Karte selbst */
@@ -4203,7 +4226,7 @@ void main() {
         document.removeEventListener("keydown", key, true);
       };
       const key = (e) => {
-        if (e.key === "Escape" || e.key === "Enter") done();
+        if (!e.repeat && (e.key === "Escape" || e.key === "Enter")) done();
       };
       this._askDone = done;
       $("dyes").onclick = done;
@@ -4654,8 +4677,7 @@ void main() {
       const is = (x) => x && String(x).toLowerCase() === want;
       const named = cams.findIndex((c) => is(c.name) || is(c.media_name));
       if (named >= 0) return named;
-      const tk = String(reg[want] && reg[want].translation_key || "").match(/_lens_(\d)$/);
-      const lens = tk ? +tk[1] : lensOf(want);
+      const lens = lensOfEntity(reg, want);
       const idx = (ok) => cams.map((c, k) => ok(c) ? k : -1).filter((k) => k >= 0);
       const ent = idx((c) => is(c.entity));
       const same = idx((c) => is(c.entity) || is(c.prefix) || prefixOf(want) === c.prefix || c._devId && reg[want] && reg[want].device_id === c._devId);
@@ -7185,7 +7207,7 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           <button class="more" id="more"><ha-icon icon="mdi:tune-variant"></ha-icon><span id="more-l"></span><ha-icon id="chev" icon="mdi:chevron-down"></ha-icon></button>
           <div class="settings" id="settings"></div>
         </div>
-        <div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="dbox"><div class="dtext" id="dtext"></div><div class="dbtns"><button id="dno"></button><button id="dyes"></button></div></div></div>
+        <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-describedby="dtext"><div class="dbox"><div class="dtext" id="dtext"></div><div class="dbtns"><button id="dno"></button><button id="dyes"></button></div></div></div>
         <div id="pane-play">
           <div class="days" id="days"></div>
           <div class="pqrow" id="pqrow"><span id="pq-l"></span><div class="pq" id="pq"><button data-q="low"></button><button data-q="high"></button><button data-q="tele"></button></div></div>
@@ -7418,9 +7440,13 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           label: this._t("privacy"),
           on: this._on(privacy),
           run: async () => {
-            if (this._on(privacy)) this._privWake = this._idx;
-            else if (!await this._ask(this._t("privacy_confirm", { name: c.name }), this._t("privacy_btn"), true)) return;
-            this._call("switch", "toggle", privacy);
+            if (this._on(privacy)) {
+              this._privWake = this._idx;
+              this._call("switch", "turn_off", privacy);
+              return;
+            }
+            if (!await this._ask(this._t("privacy_confirm", { name: c.name }), this._t("privacy_btn"), true)) return;
+            this._call("switch", "turn_on", privacy);
           }
         },
         snap: () => ({ icon: "mdi:camera-outline", label: this._t("snapshot"), run: () => this._snapshot() }),

@@ -82,14 +82,53 @@ test('Privatsphäre einschalten fragt nach, Ausschalten nicht', async () => {
   await wait(50);
   await c.click('#dyes');
   await wait(50);
-  assert.deepEqual(await priv(c), ['switch.toggle switch.haustur_privacy_mode']);
+  assert.deepEqual(await priv(c), ['switch.turn_on switch.haustur_privacy_mode']);
   await c.run(() => window.setState('switch.haustur_privacy_mode', 'on'));
   await wait(100);
   await c.click('#ctrls [data-id="privacy"]');
   await wait(50);
   assert.equal(await dialog(c), false);
-  assert.deepEqual(await priv(c), ['switch.toggle switch.haustur_privacy_mode', 'switch.toggle switch.haustur_privacy_mode']);
+  assert.deepEqual(await priv(c), ['switch.turn_on switch.haustur_privacy_mode', 'switch.turn_off switch.haustur_privacy_mode']);
   assert.deepEqual(c.errors, []);
+  await c.close();
+});
+
+test('Schloss (ohne danger): Cursor auf „Abbrechen“, Leertaste gleich nach dem Öffnen zählt nicht, Tab bleibt im Dialog', async () => {
+  const hass = { states: { ...HASS.states, 'lock.haustuer': ['locked', { friendly_name: 'Haustür' }] } };
+  const c = await openCard(browser, server, { config: { ...CFG, buttons: ['talk', { entity: 'lock.haustuer' }] }, hass });
+  const lockCalls = async () => (await c.rec()).calls.filter((x) => x.startsWith('lock.'));
+  const id = await c.run(() => window.__card.shadowRoot.querySelector('#ctrls [aria-label="Haustür"]').dataset.id);
+  await focusBtn(c, id);
+  await c.page.keyboard.press('Enter');
+  await wait(30);
+  assert.equal(await dialog(c), true);
+  assert.equal(await focused(c), 'dno');
+  // Tab: auf „Ja“, nochmals Tab: zurück auf „Abbrechen“ (nicht aus dem Dialog heraus)
+  await c.page.keyboard.press('Tab');
+  assert.equal(await focused(c), 'dyes');
+  await c.page.keyboard.press(' '); // noch innerhalb der Sperrzeit
+  await wait(30);
+  assert.deepEqual(await lockCalls(), []);
+  await c.page.keyboard.press('Tab');
+  assert.equal(await focused(c), 'dno');
+  await c.page.keyboard.press('Tab');
+  await wait(450);
+  await c.page.keyboard.press(' ');
+  await wait(50);
+  assert.deepEqual(await lockCalls(), ['lock.unlock lock.haustuer']);
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});
+
+test('Privatsphäre wird während der Rückfrage anderswo eingeschaltet: „Einschalten“ schaltet nicht wieder aus', async () => {
+  const c = await openCard(browser, server, { config: CFG, hass: HASS });
+  await c.click('#ctrls [data-id="privacy"]');
+  await wait(50);
+  await c.run(() => window.setState('switch.haustur_privacy_mode', 'on'));
+  await wait(50);
+  await c.click('#dyes');
+  await wait(50);
+  assert.deepEqual((await c.rec()).calls.filter((x) => x.startsWith('switch.')), ['switch.turn_on switch.haustur_privacy_mode']);
   await c.close();
 });
 
@@ -125,4 +164,17 @@ test('rac_cam mit der Entität von Objektiv 0 bleibt auf der Weitwinkel-Kachel, 
   // Name hat Vorrang
   r = await link('?rac=live&rac_cam=hof%20tele', [WEIT, { name: 'Hof Tele', entity: 'camera.hof_standardauflosung_objektiv_0', lens: 1 }]);
   assert.equal(r.cam, 'Hof Tele');
+});
+
+test('TrackMix an Hub/NVR: Link mit dem Tele-Stream öffnet die Tele-Kachel', async () => {
+  const reg = { 'camera.hof_fluent': 'sub', 'camera.hof_telephoto_fluent': 'telephoto_sub' };
+  const states = { ...CAM_STATES }, entities = {};
+  Object.entries(reg).forEach(([id, tk]) => { states[id] = img; entities[id] = { entity_id: id, device_id: 'dT', platform: 'reolink', translation_key: tk }; });
+  const c = await openCard(browser, server, { query: '?rac=live&rac_cam=camera.hof_telephoto_fluent', wait: 900,
+    config: { cameras: [{ name: 'Hof weit', entity: 'camera.hof_fluent' }, { name: 'Hof Tele', entity: 'camera.hof_fluent', lens: 1 }], auto_live: false, show_hub: false },
+    hass: { states, entities, devices: { dT: { name: 'Hof' } } } });
+  assert.equal((await c.info()).cam, 'Hof Tele');
+  assert.deepEqual((await c.rec()).events.at(-1).data, { action: 'live', camera: 'hof', lens: 1 });
+  assert.deepEqual(c.errors, []);
+  await c.close();
 });

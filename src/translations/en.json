@@ -169,7 +169,7 @@
     "manual_record": "Manual recording",
     "manual_rec_hint": "Manual recording runs until you turn it off",
     "privacy": "Privacy",
-    "privacy_confirm": "Turn on privacy mode on “{name}”? The camera then shows no picture and records nothing.",
+    "privacy_confirm": "Turn on privacy mode for “{name}”? The camera then shows no picture and records nothing.",
     "privacy_btn": "Turn on",
     "privacy_on": "Privacy mode is on – the camera shows no picture",
     "privacy_off": "Turn off",

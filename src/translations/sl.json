@@ -169,7 +169,7 @@
     "manual_record": "Ročno snemanje",
     "manual_rec_hint": "Ročno snemanje teče, dokler ga ne izklopite",
     "privacy": "Zasebnost",
-    "privacy_confirm": "Vklopim zasebni način na »{name}«? Kamera takrat ne prikazuje slike in ničesar ne snema.",
+    "privacy_confirm": "Ali naj se na kameri »{name}« vklopi način zasebnosti? Kamera nato ne prikazuje slike in ničesar ne snema.",
     "privacy_btn": "Vklopi",
     "privacy_on": "Način zasebnosti je vklopljen – kamera ne prikazuje slike",
     "privacy_off": "Izklopi",

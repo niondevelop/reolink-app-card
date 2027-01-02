@@ -169,7 +169,7 @@
     "manual_record": "Nagrywanie ręczne",
     "manual_rec_hint": "Nagrywanie ręczne trwa do momentu jego wyłączenia",
     "privacy": "Prywatność",
-    "privacy_confirm": "Włączyć tryb prywatności w „{name}”? Kamera nie pokaże wtedy obrazu i niczego nie nagra.",
+    "privacy_confirm": "Włączyć tryb prywatności w kamerze „{name}”? Kamera nie pokaże wtedy obrazu i niczego nie nagra.",
     "privacy_btn": "Włącz",
     "privacy_on": "Tryb prywatności jest włączony – kamera nie wyświetla obrazu",
     "privacy_off": "Wyłącz",

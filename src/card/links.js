@@ -1,5 +1,5 @@
 /* Direktlinks (?rac=live|event|talk), z. B. aus Push-Mitteilungen – Methoden der Klasse ReolinkAppCard */
-import { lensOf, prefixOf } from '../entities.js';
+import { lensOfEntity, prefixOf } from '../entities.js';
 import { runningChannel, setTestWanted } from '../channel.js';
 
 export default {
@@ -52,8 +52,7 @@ export default {
     const is = (x) => x && String(x).toLowerCase() === want;
     const named = cams.findIndex((c) => is(c.name) || is(c.media_name));
     if (named >= 0) return named;
-    const tk = String((reg[want] && reg[want].translation_key) || '').match(/_lens_(\d)$/);
-    const lens = tk ? +tk[1] : lensOf(want);
+    const lens = lensOfEntity(reg, want);
     const idx = (ok) => cams.map((c, k) => (ok(c) ? k : -1)).filter((k) => k >= 0);
     const ent = idx((c) => is(c.entity));
     const same = idx((c) => is(c.entity) || is(c.prefix) || prefixOf(want) === c.prefix || (c._devId && reg[want] && reg[want].device_id === c._devId));
