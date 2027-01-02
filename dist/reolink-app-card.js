@@ -323,6 +323,7 @@
       error: "Fehler",
       cam_not_found: "Kamera in der Medienquelle nicht gefunden",
       play_error: "Aufnahme kann nicht geladen werden",
+      resume_none: "Zu dieser Uhrzeit gibt es hier keinen Clip",
       loading_clip: "Clip wird geladen …",
       clip_too_big: "Clip zu groß zum Vorladen – bitte niedrige Auflösung wählen",
       hq_unsupported: "Hohe Auflösung (H.265) kann dieser Browser nicht abspielen – niedrige Auflösung",
@@ -677,6 +678,7 @@
       error: "Error",
       cam_not_found: "Camera not found in the media source",
       play_error: "Recording could not be loaded",
+      resume_none: "No clip at this time",
       loading_clip: "Loading clip …",
       clip_too_big: "Clip too large to preload – please choose low resolution",
       hq_unsupported: "This browser can’t play the high resolution (H.265) – using low resolution",
@@ -1031,6 +1033,7 @@
       error: "Erreur",
       cam_not_found: "Caméra introuvable dans la source multimédia",
       play_error: "Impossible de charger l’enregistrement",
+      resume_none: "Aucun clip à cette heure ici",
       loading_clip: "Chargement du clip …",
       clip_too_big: "Clip trop volumineux pour le préchargement – choisissez la basse résolution",
       hq_unsupported: "Ce navigateur ne lit pas la haute résolution (H.265) – basse résolution",
@@ -1385,6 +1388,7 @@
       error: "Greška",
       cam_not_found: "Kamera nije pronađena u izvoru medija",
       play_error: "Snimku nije moguće učitati",
+      resume_none: "Ovdje nema snimke u to vrijeme",
       loading_clip: "Učitavam snimku …",
       clip_too_big: "Snimka je prevelika za prethodno učitavanje – odaberi nisku rezoluciju",
       hq_unsupported: "Ovaj preglednik ne može reproducirati visoku rezoluciju (H.265) – prikazuje se niska rezolucija",
@@ -1739,6 +1743,7 @@
       error: "Błąd",
       cam_not_found: "Nie znaleziono kamery w źródle multimediów",
       play_error: "Nie udało się załadować nagrania",
+      resume_none: "Brak nagrania o tej porze",
       loading_clip: "Ładowanie klipu …",
       clip_too_big: "Klip jest za duży do wstępnego załadowania – wybierz niską rozdzielczość",
       hq_unsupported: "Ta przeglądarka nie obsługuje wysokiej rozdzielczości (H.265) – użyto niskiej rozdzielczości",
@@ -2093,6 +2098,7 @@
       error: "Ошибка",
       cam_not_found: "Камера не найдена в источнике медиа",
       play_error: "Не удалось загрузить запись",
+      resume_none: "Здесь нет записи на это время",
       loading_clip: "Загрузка клипа …",
       clip_too_big: "Клип слишком большой для предзагрузки – выберите низкое разрешение",
       hq_unsupported: "Этот браузер не воспроизводит высокое разрешение (H.265) – используется низкое",
@@ -2447,6 +2453,7 @@
       error: "Napaka",
       cam_not_found: "Kamere ni mogoče najti v viru medijev",
       play_error: "Posnetka ni bilo mogoče naložiti",
+      resume_none: "Tukaj ni posnetka ob tem času",
       loading_clip: "Nalaganje posnetka …",
       clip_too_big: "Posnetek je prevelik za vnaprejšnje nalaganje – izberite nizko ločljivost",
       hq_unsupported: "Ta brskalnik ne more predvajati visoke ločljivosti (H.265) – uporabljena je nizka",
@@ -4062,10 +4069,12 @@ void main() {
       this._days = null;
       this._files = null;
       this._dayIdx = 0;
+      const spot = this._resumeNext;
+      this._resumeNext = null;
       this._loadSnap(this._idx);
       if (this._canAutoLive || wasLive && this._mode === "live") this._startLive();
       else this._makePic();
-      if (this._eventsShown()) this._loadDays();
+      if (this._eventsShown()) this._loadDays(spot || {});
       this._update();
     },
     _setMode(m) {
@@ -4932,11 +4941,19 @@ void main() {
     /* Wohin der Objektiv-Pfeil im Bild wechselt: zur Kachel des anderen Objektivs desselben Geräts (lens),
        sonst zwischen der Stufe „Tele“/„2. Objektiv“ und der zuletzt gewählten Stufe des ersten Objektivs */
     _lensAlt() {
-      if (this._grid || this._playing || this._mode !== "live" || this._foreign()) return null;
+      if (this._grid || this._foreign()) return null;
+      const play = this._mode === "play" || !!this._playing || this._spotLoading();
+      if (!play && this._mode !== "live") return null;
+      if (play && !this._eventsShown()) return null;
       const c = this._cam, key = this._devKey(c);
       const other = this._cams.findIndex((x, j) => j !== this._idx && this._devKey(x) === key && (x.lens || 0) !== (c.lens || 0));
       if (other >= 0) return { idx: other };
       if (c.lens) return { flip: true };
+      if (play) {
+        if (!this._res || !this._res.tele) return null;
+        if (this._playQ !== "tele") return { pq: "tele" };
+        return { pq: this._lensBackPQ && this._lensBackPQ !== "tele" ? this._lensBackPQ : this._res.low ? "low" : "high" };
+      }
       const avail = this._qAvail();
       if (!avail.includes("tele")) return null;
       if (this._quality !== "tele") return { q: "tele" };
@@ -4946,6 +4963,12 @@ void main() {
     _toggleLens() {
       const a = this._lensAlt();
       if (!a) return;
+      if (a.pq) {
+        if (a.pq === "tele") this._lensBackPQ = this._playQ;
+        this._setPlayQ(a.pq, false);
+        return;
+      }
+      if (this._mode === "play" || this._playing || this._spotLoading()) this._resumeNext = this._playbackSpot();
       if (a.idx !== void 0) {
         this._select(a.idx);
         return;
@@ -5478,7 +5501,7 @@ void main() {
         clearTimeout(this._eventT);
         this._eventT = setTimeout(async () => {
           if (!this._pendingEvent || !this._eventsShown()) return;
-          await this._loadDays();
+          await this._loadDays(this._playbackSpot());
         }, 15e3);
         return;
       }
@@ -5573,27 +5596,42 @@ void main() {
       }
       if (q === this._playQ) return;
       this._playQ = q;
-      const day = Array.isArray(this._days) && this._days[this._dayIdx] ? this._days[this._dayIdx].date : null;
-      const v = this._vid();
-      const resume = this._playing ? { start: (this._playing.file || this._playing).start, at: v.currentTime || 0 } : null;
+      const keepAt = this._playbackSpot();
       if (!this._eventsShown()) {
         this._days = null;
         this._update();
         return;
       }
-      await this._loadDays({ day, resume });
+      await this._loadDays(keepAt);
+    },
+    /* Gewählter Tag und laufende Stelle (Sekunden ab Mitternacht), um nach einem Wechsel von Auflösung oder Objektiv
+       am selben Tag und zur selben Uhrzeit weiterzuspielen */
+    _playbackSpot() {
+      if (this._spotLoading()) return this._spotPending;
+      const shown = Array.isArray(this._days) && this._days[this._dayIdx] ? this._days[this._dayIdx].date : null;
+      const f = this._playing && (this._playing.file || this._playing), v = this._vid();
+      const day = f && this._playDay !== void 0 ? this._playDay : shown;
+      return { day, resume: f ? { day, at: f.start + (v && v.currentTime || 0), start: f.start } : null };
+    },
+    /* Ein Wechsel mit gemerkter Stelle lädt gerade (nach Fehler oder Abbruch zählt die Stelle nicht mehr) */
+    _spotLoading() {
+      return this._days === "loading" && !!this._spotPending;
     },
     async _loadDays(opts = {}) {
       const camIdx = this._idx;
+      const tok = this._daysToken = Symbol("days");
+      const stale = () => camIdx !== this._idx || tok !== this._daysToken;
+      this._spotPending = opts.resume ? opts : null;
       this._days = "loading";
       this._files = null;
+      this._filesToken = null;
       this._update();
       try {
         if (this._cam.media_folder) {
           const days2 = await this._folderDays();
-          if (camIdx !== this._idx) return;
+          if (stale()) return;
           this._res = null;
-          await this._setDays(days2, opts, camIdx);
+          await this._setDays(days2, opts, camIdx, tok);
           return;
         }
         const camNode = await this._findCameraNode();
@@ -5621,12 +5659,13 @@ void main() {
           node = await this._browse(pick.media_content_id);
           kids = node.children || [];
         }
-        if (camIdx !== this._idx) return;
+        if (stale()) return;
         this._res = res;
         const days = kids.filter((k) => k.can_expand).map((k) => ({ node: k, date: this._dayOf(k) })).sort((a, b) => (b.date ? b.date.getTime() : 0) - (a.date ? a.date.getTime() : 0));
-        await this._setDays(days, opts, camIdx);
+        await this._setDays(days, opts, camIdx, tok);
       } catch (e) {
-        if (camIdx !== this._idx) return;
+        if (stale()) return;
+        this._spotPending = null;
         this._days = { error: e.message || String(e) };
         this._update();
       }
@@ -5695,12 +5734,16 @@ void main() {
       })).sort((a, b) => (b.date ? b.date.getTime() : -1) - (a.date ? a.date.getTime() : -1));
     },
     /* Tage übernehmen, den gewünschten Tag wählen und dessen Clips laden */
-    async _setDays(days, opts, camIdx) {
-      if (camIdx !== this._idx) return;
+    async _setDays(days, opts, camIdx, tok = this._daysToken) {
+      const stale = () => camIdx !== this._idx || tok !== this._daysToken;
+      if (stale()) return;
       this._days = days;
       this._dayIdx = 0;
       if (opts.day) {
         const k = days.findIndex((d) => d.date && d.date.toDateString() === opts.day.toDateString());
+        if (k >= 0) this._dayIdx = k;
+      } else if (opts.resume && opts.resume.day === null) {
+        const k = days.findIndex((d) => !d.date);
         if (k >= 0) this._dayIdx = k;
       }
       if (this._pendingEvent) {
@@ -5711,8 +5754,10 @@ void main() {
       this._renderDays();
       if (days.length) await this._loadFiles();
       else this._update();
-      if (opts.resume && camIdx === this._idx) this._resumeClip(opts.resume);
-      if (this._pendingEvent && camIdx === this._idx) this._pickEvent();
+      if (stale()) return;
+      this._spotPending = null;
+      if (opts.resume && !this._pendingEvent) this._resumeClip(opts.resume);
+      if (this._pendingEvent) this._pickEvent();
     },
     /* Hohe Auflösung ohne Bild (z. B. H.265 in Chrome unter Linux: nur der Ton läuft):
        auf die niedrige Auflösung ausweichen, an derselben Stelle weiter. Die gespeicherte Wahl bleibt. */
@@ -5749,26 +5794,34 @@ void main() {
         this._setPlayQ("low", false);
       } else this._toast({ text: this._t("play_failed_hint"), color: "#636366", icon: "mdi:alert-circle-outline", wrap: true });
     },
-    /* Nach dem Wechsel der Auflösung denselben Clip an derselben Stelle weiterspielen */
-    _resumeClip({ start, at }) {
-      const f = Array.isArray(this._files) && this._files.find((x) => x.start === start);
-      if (!f) {
-        this._stopPlayback();
+    /* Nach dem Wechsel von Auflösung oder Objektiv zur selben Uhrzeit weiterspielen (at: Sekunden ab Mitternacht).
+       Die Clips der anderen Auflösung bzw. des anderen Objektivs beginnen nicht unbedingt in derselben Sekunde:
+       gesucht wird der Clip, in dem die Uhrzeit liegt (mit etwas Spielraum), sonst der nächstgelegene in der Nähe
+       (ab seiner Erkennung). Ohne passenden Clip hält die Wiedergabe mit einem Hinweis an, statt still zu enden. */
+    _resumeClip({ day, at, start }) {
+      const cur = Array.isArray(this._days) && this._days[this._dayIdx];
+      const sameDay = cur && (day ? cur.date && cur.date.toDateString() === day.toDateString() : !cur.date);
+      const files = sameDay && Array.isArray(this._files) ? this._files : [];
+      const TOL = 5, NEAR = 120;
+      const len = (f) => f.dur || f.span || 0;
+      const same = start !== void 0 && files.find((f) => f.start === start && (!len(f) || at <= f.start + len(f) + TOL));
+      if (same) {
+        this._play(same, { at: at - same.start });
         return;
       }
-      this._play(f, { noSeek: true }).then(() => {
-        const v = this._vid();
-        if (!v || !(at > 0)) return;
-        const seek = () => {
-          v.removeEventListener("loadedmetadata", seek);
-          try {
-            v.currentTime = at;
-          } catch (_) {
-          }
-        };
-        if (v.readyState >= 1) seek();
-        else v.addEventListener("loadedmetadata", seek);
-      });
+      const inside = files.filter((f) => at >= f.start - TOL && at <= f.start + len(f) + TOL).sort((a, b) => Math.abs(at - a.start) - Math.abs(at - b.start));
+      if (inside.length) {
+        const f = inside.find((x) => at >= x.start) || inside[0];
+        this._play(f, { at: Math.max(0, at - f.start) });
+        return;
+      }
+      const near = files.filter((f) => Math.abs(f.start - at) <= NEAR).sort((a, b) => Math.abs(a.start - at) - Math.abs(b.start - at))[0];
+      if (near) {
+        this._play(near);
+        return;
+      }
+      this._stopPlayback();
+      this._toast({ text: this._t("resume_none"), color: "#636366", icon: "mdi:video-off-outline", wrap: true });
     },
     _dayOf(k) {
       const m = String(k.media_content_id).match(/(\d{4})\|(\d{1,2})\|(\d{1,2})(?:\||$)/) || String(k.title).match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
@@ -6109,6 +6162,10 @@ void main() {
       this._resetZoom();
       this._playing = file;
       this._detSeek = 0;
+      {
+        const d = Array.isArray(this._days) && this._days[this._dayIdx];
+        this._playDay = d ? d.date : null;
+      }
       this._update();
       const det = opts.noSeek ? null : opts.at !== void 0 ? Promise.resolve(opts.at) : file.file ? Promise.resolve(Math.max(0, file.at - 3)) : this._detectionAt(file);
       try {

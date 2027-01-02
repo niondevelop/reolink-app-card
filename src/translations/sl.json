@@ -71,6 +71,7 @@
     "error": "Napaka",
     "cam_not_found": "Kamere ni mogoče najti v viru medijev",
     "play_error": "Posnetka ni bilo mogoče naložiti",
+    "resume_none": "Tukaj ni posnetka ob tem času",
     "loading_clip": "Nalaganje posnetka …",
     "clip_too_big": "Posnetek je prevelik za vnaprejšnje nalaganje – izberite nizko ločljivost",
     "hq_unsupported": "Ta brskalnik ne more predvajati visoke ločljivosti (H.265) – uporabljena je nizka",

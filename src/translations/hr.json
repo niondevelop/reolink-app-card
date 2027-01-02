@@ -71,6 +71,7 @@
     "error": "Greška",
     "cam_not_found": "Kamera nije pronađena u izvoru medija",
     "play_error": "Snimku nije moguće učitati",
+    "resume_none": "Ovdje nema snimke u to vrijeme",
     "loading_clip": "Učitavam snimku …",
     "clip_too_big": "Snimka je prevelika za prethodno učitavanje – odaberi nisku rezoluciju",
     "hq_unsupported": "Ovaj preglednik ne može reproducirati visoku rezoluciju (H.265) – prikazuje se niska rezolucija",

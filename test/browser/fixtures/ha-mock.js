@@ -117,8 +117,13 @@ function media(opts, id) {
       ...(opts.telephoto ? [{ title: 'Telephoto low resolution', media_content_id: `${id}|RES|autotrack_sub`, can_expand: true }, { title: 'Telephoto high resolution', media_content_id: `${id}|RES|autotrack_main`, can_expand: true }] : []),
     ] };
   }
-  if (/^R\|\d+(\|RES\|\w+)?$/.test(id)) return { children: [{ title: `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`, media_content_id: `${id}|${d.getFullYear()}|${d.getMonth() + 1}|${d.getDate()}`, can_expand: true }] };
-  return { children: (opts.files || []).map((file, i) => ({
+  // opts.days: so viele Tage (heute, gestern, …), jeder mit denselben Clips; Standard 1
+  if (/^R\|\d+(\|RES\|\w+)?$/.test(id)) return { children: Array.from({ length: opts.days || 1 }, (_, k) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - k))
+    .map((x) => ({ title: `${x.getFullYear()}/${x.getMonth() + 1}/${x.getDate()}`, media_content_id: `${id}|${x.getFullYear()}|${x.getMonth() + 1}|${x.getDate()}`, can_expand: true })) };
+  // opts.filesByCam = { 0: […], 1: […] }: eigene Clips je Eintrag der Medienquelle (z. B. je Objektiv)
+  const cam = String(id).match(/^R\|(\d+)/);
+  const list = opts.filesByCam && cam && opts.filesByCam[cam[1]] ? opts.filesByCam[cam[1]] : opts.files;
+  return { children: (list || []).map((file, i) => ({
     media_content_id: `${id}|f${i}`, can_play: true, ...(typeof file === 'string' ? { title: file } : file),
   })) };
 }

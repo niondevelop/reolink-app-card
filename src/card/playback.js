@@ -39,7 +39,7 @@ export default {
       clearTimeout(this._eventT);
       this._eventT = setTimeout(async () => {
         if (!this._pendingEvent || !this._eventsShown()) return;
-        await this._loadDays();
+        await this._loadDays(this._playbackSpot());
       }, 15000);
       return;
     }
@@ -133,23 +133,40 @@ export default {
     if (keep) try { localStorage.setItem(PLAY_Q_STORE, q); } catch (_) { /* privater Modus o. ä. */ }
     if (q === this._playQ) return;
     this._playQ = q;
-    const day = Array.isArray(this._days) && this._days[this._dayIdx] ? this._days[this._dayIdx].date : null;
-    const v = this._vid();
-    const resume = this._playing ? { start: (this._playing.file || this._playing).start, at: v.currentTime || 0 } : null;
+    const keepAt = this._playbackSpot();
     if (!this._eventsShown()) { this._days = null; this._update(); return; }
-    await this._loadDays({ day, resume });
+    await this._loadDays(keepAt);
   },
+
+  /* Gewählter Tag und laufende Stelle (Sekunden ab Mitternacht), um nach einem Wechsel von Auflösung oder Objektiv
+     am selben Tag und zur selben Uhrzeit weiterzuspielen */
+  _playbackSpot() {
+    // Lädt gerade ein früherer Wechsel: dessen Stelle gilt noch (sonst gingen Tag und Uhrzeit bei zwei schnellen Wechseln verloren)
+    if (this._spotLoading()) return this._spotPending;
+    const shown = Array.isArray(this._days) && this._days[this._dayIdx] ? this._days[this._dayIdx].date : null;
+    const f = this._playing && (this._playing.file || this._playing), v = this._vid();
+    // Tag des laufenden Clips, nicht der angezeigte Tag: der Clip läuft weiter, wenn man einen anderen Tag antippt
+    const day = f && this._playDay !== undefined ? this._playDay : shown;
+    return { day, resume: f ? { day, at: f.start + ((v && v.currentTime) || 0), start: f.start } : null };
+  },
+
+  /* Ein Wechsel mit gemerkter Stelle lädt gerade (nach Fehler oder Abbruch zählt die Stelle nicht mehr) */
+  _spotLoading() { return this._days === 'loading' && !!this._spotPending; },
 
   async _loadDays(opts = {}) {
     const camIdx = this._idx;
-    this._days = 'loading'; this._files = null; this._update();
+    // Nur der neueste Ladeauftrag zählt (z. B. schnell „Hoch“ und dann „Niedrig“ getippt): ältere Antworten verwerfen
+    const tok = (this._daysToken = Symbol('days'));
+    const stale = () => camIdx !== this._idx || tok !== this._daysToken;
+    this._spotPending = opts.resume ? opts : null;
+    this._days = 'loading'; this._files = null; this._filesToken = null; this._update();
     try {
       // Aufnahmen aus einem eigenen Ordner (media_folder), z. B. heruntergeladene Clips einer anderen Kamera
       if (this._cam.media_folder) {
         const days = await this._folderDays();
-        if (camIdx !== this._idx) return;
+        if (stale()) return;
         this._res = null;
-        await this._setDays(days, opts, camIdx);
+        await this._setDays(days, opts, camIdx, tok);
         return;
       }
       const camNode = await this._findCameraNode();
@@ -179,13 +196,14 @@ export default {
         node = await this._browse(pick.media_content_id);
         kids = node.children || [];
       }
-      if (camIdx !== this._idx) return;
+      if (stale()) return;
       this._res = res;
       const days = kids.filter((k) => k.can_expand).map((k) => ({ node: k, date: this._dayOf(k) }))
         .sort((a, b) => (b.date ? b.date.getTime() : 0) - (a.date ? a.date.getTime() : 0));
-      await this._setDays(days, opts, camIdx);
+      await this._setDays(days, opts, camIdx, tok);
     } catch (e) {
-      if (camIdx !== this._idx) return;
+      if (stale()) return;
+      this._spotPending = null;
       this._days = { error: e.message || String(e) };
       this._update();
     }
@@ -248,12 +266,17 @@ export default {
   },
 
   /* Tage übernehmen, den gewünschten Tag wählen und dessen Clips laden */
-  async _setDays(days, opts, camIdx) {
-    if (camIdx !== this._idx) return;
+  async _setDays(days, opts, camIdx, tok = this._daysToken) {
+    const stale = () => camIdx !== this._idx || tok !== this._daysToken;
+    if (stale()) return;
     this._days = days;
     this._dayIdx = 0;
     if (opts.day) {
       const k = days.findIndex((d) => d.date && d.date.toDateString() === opts.day.toDateString());
+      if (k >= 0) this._dayIdx = k;
+    } else if (opts.resume && opts.resume.day === null) {
+      // Clip aus „Ohne Datum“ (eigener Ordner): dort weitersuchen
+      const k = days.findIndex((d) => !d.date);
       if (k >= 0) this._dayIdx = k;
     }
     if (this._pendingEvent) {
@@ -264,8 +287,11 @@ export default {
     this._renderDays();
     if (days.length) await this._loadFiles();
     else this._update();
-    if (opts.resume && camIdx === this._idx) this._resumeClip(opts.resume);
-    if (this._pendingEvent && camIdx === this._idx) this._pickEvent();
+    if (stale()) return;
+    this._spotPending = null;
+    // Ein Sprung aus einer Mitteilung hat Vorrang: er wählt seinen Tag und Clip selbst
+    if (opts.resume && !this._pendingEvent) this._resumeClip(opts.resume);
+    if (this._pendingEvent) this._pickEvent();
   },
 
   /* Hohe Auflösung ohne Bild (z. B. H.265 in Chrome unter Linux: nur der Ton läuft):
@@ -304,16 +330,31 @@ export default {
     } else this._toast({ text: this._t('play_failed_hint'), color: '#636366', icon: 'mdi:alert-circle-outline', wrap: true });
   },
 
-  /* Nach dem Wechsel der Auflösung denselben Clip an derselben Stelle weiterspielen */
-  _resumeClip({ start, at }) {
-    const f = Array.isArray(this._files) && this._files.find((x) => x.start === start);
-    if (!f) { this._stopPlayback(); return; }
-    this._play(f, { noSeek: true }).then(() => {
-      const v = this._vid();
-      if (!v || !(at > 0)) return;
-      const seek = () => { v.removeEventListener('loadedmetadata', seek); try { v.currentTime = at; } catch (_) { /* ignorieren */ } };
-      if (v.readyState >= 1) seek(); else v.addEventListener('loadedmetadata', seek);
-    });
+  /* Nach dem Wechsel von Auflösung oder Objektiv zur selben Uhrzeit weiterspielen (at: Sekunden ab Mitternacht).
+     Die Clips der anderen Auflösung bzw. des anderen Objektivs beginnen nicht unbedingt in derselben Sekunde:
+     gesucht wird der Clip, in dem die Uhrzeit liegt (mit etwas Spielraum), sonst der nächstgelegene in der Nähe
+     (ab seiner Erkennung). Ohne passenden Clip hält die Wiedergabe mit einem Hinweis an, statt still zu enden. */
+  _resumeClip({ day, at, start }) {
+    const cur = Array.isArray(this._days) && this._days[this._dayIdx];
+    // Ohne Tag (Ordner ohne Datum) nur ein Eintrag ohne Datum
+    const sameDay = cur && (day ? cur.date && cur.date.toDateString() === day.toDateString() : !cur.date);
+    const files = sameDay && Array.isArray(this._files) ? this._files : [];
+    const TOL = 5, NEAR = 120;
+    const len = (f) => f.dur || f.span || 0;
+    // Gleicher Start (meist beim Wechsel der Auflösung): immer derselbe Clip, auch ohne bekannte Dauer
+    const same = start !== undefined && files.find((f) => f.start === start && (!len(f) || at <= f.start + len(f) + TOL));
+    if (same) { this._play(same, { at: at - same.start }); return; }
+    const inside = files.filter((f) => at >= f.start - TOL && at <= f.start + len(f) + TOL)
+      .sort((a, b) => Math.abs(at - a.start) - Math.abs(at - b.start));
+    if (inside.length) {
+      const f = inside.find((x) => at >= x.start) || inside[0];
+      this._play(f, { at: Math.max(0, at - f.start) });
+      return;
+    }
+    const near = files.filter((f) => Math.abs(f.start - at) <= NEAR).sort((a, b) => Math.abs(a.start - at) - Math.abs(b.start - at))[0];
+    if (near) { this._play(near); return; }
+    this._stopPlayback();
+    this._toast({ text: this._t('resume_none'), color: '#636366', icon: 'mdi:video-off-outline', wrap: true });
   },
 
   _dayOf(k) {
@@ -614,6 +655,8 @@ export default {
     this._resetZoom();
     this._playing = file;
     this._detSeek = 0;
+    // Tag des Clips merken: für den Wechsel von Objektiv oder Auflösung zur selben Stelle
+    { const d = Array.isArray(this._days) && this._days[this._dayIdx]; this._playDay = d ? d.date : null; }
     this._update();
     // Erkennung gleich parallel im Verlauf suchen, gesprungen wird erst, wenn der Clip läuft
     const det = opts.noSeek ? null : opts.at !== undefined ? Promise.resolve(opts.at)

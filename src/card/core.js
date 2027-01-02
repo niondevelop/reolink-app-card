@@ -515,10 +515,12 @@ export default {
     this._resetZoom();
     this._ensureQ();
     this._days = null; this._files = null; this._dayIdx = 0;
+    // Objektiv-Pfeil in der Wiedergabe: Tag und Uhrzeit für die Aufnahmen des anderen Objektivs
+    const spot = this._resumeNext; this._resumeNext = null;
     this._loadSnap(this._idx);
     if (this._canAutoLive || (wasLive && this._mode === 'live')) this._startLive();
     else this._makePic();
-    if (this._eventsShown()) this._loadDays();
+    if (this._eventsShown()) this._loadDays(spot || {});
     this._update();
   },
 
