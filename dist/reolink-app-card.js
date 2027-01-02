@@ -4175,8 +4175,9 @@ void main() {
             return;
           }
           const inside = typeof e.composedPath === "function" && e.composedPath().includes(box);
-          if (e.key === "Tab") {
+          if (e.key === "Tab" && typeof e.composedPath === "function" && e.composedPath().includes(this)) {
             e.preventDefault();
+            spaceEarly = null;
             ($("dno") === this.shadowRoot.activeElement ? $("dyes") : $("dno")).focus();
             return;
           }
@@ -4195,11 +4196,13 @@ void main() {
         };
         this._askDone = done;
         $("dno").onclick = () => done(false);
-        $("dyes").onclick = () => {
-          if (spaceEarly === $("dyes")) {
+        $("dyes").onclick = (ev) => {
+          const kb = !ev || ev.detail === 0;
+          if (spaceEarly === $("dyes") && kb) {
             spaceEarly = null;
             return;
           }
+          spaceEarly = null;
           done(true);
         };
         box.onclick = (e) => {

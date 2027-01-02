@@ -120,6 +120,27 @@ test('Schloss (ohne danger): Cursor auf „Abbrechen“, Leertaste gleich nach d
   await c.close();
 });
 
+test('Offene Rückfrage sperrt Tab nicht für den Rest der Seite; früher Space ohne Klick blockiert die Maus nicht', async () => {
+  const c = await openCard(browser, server, { config: CFG, hass: HASS });
+  await c.run(() => { ['a', 'b'].forEach((n) => { const i = document.createElement('input'); i.id = n; document.body.append(i); }); });
+  await c.click('#ctrls [data-id="siren"]');
+  await wait(30);
+  // früher Space auf „Auslösen“, vor dem Loslassen weg mit Tab
+  await c.run(() => window.__card.shadowRoot.getElementById('dyes').focus());
+  await c.page.keyboard.down(' ');
+  await c.page.keyboard.press('Tab');
+  await c.page.keyboard.up(' ');
+  await c.run(() => document.getElementById('a').focus());
+  await c.page.keyboard.press('Tab');
+  assert.equal(await c.run(() => document.activeElement.id), 'b');
+  await wait(450);
+  const box = await c.run(() => { const r = window.__card.shadowRoot.getElementById('dyes').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await c.page.mouse.click(box.x, box.y);
+  await wait(50);
+  assert.deepEqual(await sirenCalls(c), ['siren.turn_on siren.haustur_sirene']);
+  await c.close();
+});
+
 test('Privatsphäre wird während der Rückfrage anderswo eingeschaltet: „Einschalten“ schaltet nicht wieder aus', async () => {
   const c = await openCard(browser, server, { config: CFG, hass: HASS });
   await c.click('#ctrls [data-id="privacy"]');

@@ -601,8 +601,10 @@ export default {
         if (e.key === 'Escape') { done(false); return; }
         const inside = typeof e.composedPath === 'function' && e.composedPath().includes(box);
         // Tab bleibt zwischen den beiden Knöpfen, damit die Frage nicht ohne Fokus offen bleibt
-        if (e.key === 'Tab') {
+        // Nur mit Fokus in der Karte: sonst bliebe Tab auf dem Rest der Seite gesperrt
+        if (e.key === 'Tab' && typeof e.composedPath === 'function' && e.composedPath().includes(this)) {
           e.preventDefault();
+          spaceEarly = null;
           ($('dno') === this.shadowRoot.activeElement ? $('dyes') : $('dno')).focus();
           return;
         }
@@ -617,7 +619,8 @@ export default {
       };
       this._askDone = done;
       $('dno').onclick = () => done(false);
-      $('dyes').onclick = () => { if (spaceEarly === $('dyes')) { spaceEarly = null; return; } done(true); };
+      // Nur der Tastatur-Klick (detail 0) zu der früh gedrückten Leertaste wird verworfen, ein Mausklick zählt immer
+      $('dyes').onclick = (ev) => { const kb = !ev || ev.detail === 0; if (spaceEarly === $('dyes') && kb) { spaceEarly = null; return; } spaceEarly = null; done(true); };
       box.onclick = (e) => { if (e.target === box) done(false); };
       document.addEventListener('keydown', key, true);
       // Der Cursor steht auf „Abbrechen“: wer mit der Tastatur bestätigen will, wechselt bewusst auf den anderen Knopf
