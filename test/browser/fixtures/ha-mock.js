@@ -118,7 +118,10 @@ function media(opts, id) {
     ] };
   }
   if (/^R\|\d+(\|RES\|\w+)?$/.test(id)) return { children: [{ title: `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`, media_content_id: `${id}|${d.getFullYear()}|${d.getMonth() + 1}|${d.getDate()}`, can_expand: true }] };
-  return { children: (opts.files || []).map((file, i) => ({
+  // opts.filesByCam = { 0: […], 1: […] }: eigene Clips je Eintrag der Medienquelle (z. B. je Objektiv)
+  const cam = String(id).match(/^R\|(\d+)/);
+  const list = opts.filesByCam && cam && opts.filesByCam[cam[1]] ? opts.filesByCam[cam[1]] : opts.files;
+  return { children: (list || []).map((file, i) => ({
     media_content_id: `${id}|f${i}`, can_play: true, ...(typeof file === 'string' ? { title: file } : file),
   })) };
 }

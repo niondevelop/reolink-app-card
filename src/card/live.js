@@ -274,12 +274,22 @@ export default {
   /* Wohin der Objektiv-Pfeil im Bild wechselt: zur Kachel des anderen Objektivs desselben Geräts (lens),
      sonst zwischen der Stufe „Tele“/„2. Objektiv“ und der zuletzt gewählten Stufe des ersten Objektivs */
   _lensAlt() {
-    if (this._grid || this._playing || this._mode !== 'live' || this._foreign()) return null;
+    if (this._grid || this._foreign()) return null;
+    // In der Wiedergabe (Modus „Aufnahmen“ oder Panel mit laufendem Clip) wechselt der Pfeil zu den Aufnahmen
+    // des anderen Objektivs, zur selben Uhrzeit
+    const play = this._mode === 'play' || !!this._playing;
+    if (!play && this._mode !== 'live') return null;
     const c = this._cam, key = this._devKey(c);
     const other = this._cams.findIndex((x, j) => j !== this._idx && this._devKey(x) === key && (x.lens || 0) !== (c.lens || 0));
     if (other >= 0) return { idx: other };
     // Kamera mit Startobjektiv (lens): zwischen diesem und dem ersten Objektiv wechseln
     if (c.lens) return { flip: true };
+    // Wiedergabe: Stufe „2. Objektiv“ der Aufnahmen (Ordner bzw. Eintrag des zweiten Objektivs)
+    if (play) {
+      if (!this._res || !this._res.tele) return null;
+      if (this._playQ !== 'tele') return { pq: 'tele' };
+      return { pq: this._lensBackPQ && this._lensBackPQ !== 'tele' ? this._lensBackPQ : (this._res.low ? 'low' : 'high') };
+    }
     const avail = this._qAvail();
     if (!avail.includes('tele')) return null;
     if (this._quality !== 'tele') return { q: 'tele' };
@@ -290,6 +300,9 @@ export default {
   _toggleLens() {
     const a = this._lensAlt();
     if (!a) return;
+    // Wiedergabe: nach dem Wechsel am selben Tag und zur selben Uhrzeit weiterspielen
+    if (a.pq) { if (a.pq === 'tele') this._lensBackPQ = this._playQ; this._setPlayQ(a.pq, false); return; }
+    if (this._mode === 'play' || this._playing) this._resumeNext = this._playbackSpot();
     if (a.idx !== undefined) { this._select(a.idx); return; }
     if (a.flip) {
       const c = this._cam, cur = c._lensNow !== undefined ? c._lensNow : c.lens;

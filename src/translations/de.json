@@ -71,6 +71,7 @@
     "error": "Fehler",
     "cam_not_found": "Kamera in der Medienquelle nicht gefunden",
     "play_error": "Aufnahme kann nicht geladen werden",
+    "resume_none": "Zu dieser Uhrzeit gibt es hier keinen Clip",
     "loading_clip": "Clip wird geladen …",
     "clip_too_big": "Clip zu groß zum Vorladen – bitte niedrige Auflösung wählen",
     "hq_unsupported": "Hohe Auflösung (H.265) kann dieser Browser nicht abspielen – niedrige Auflösung",

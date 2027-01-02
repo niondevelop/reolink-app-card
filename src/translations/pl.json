@@ -71,6 +71,7 @@
     "error": "Błąd",
     "cam_not_found": "Nie znaleziono kamery w źródle multimediów",
     "play_error": "Nie udało się załadować nagrania",
+    "resume_none": "Brak nagrania o tej porze",
     "loading_clip": "Ładowanie klipu …",
     "clip_too_big": "Klip jest za duży do wstępnego załadowania – wybierz niską rozdzielczość",
     "hq_unsupported": "Ta przeglądarka nie obsługuje wysokiej rozdzielczości (H.265) – użyto niskiej rozdzielczości",
