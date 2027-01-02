@@ -18,7 +18,7 @@
 
 **Recordings in high resolution don't play.** They are usually H.265, which Chrome and Firefox often can't play. Use the low resolution.
 
-**No download button in playback, or `playback_preload` changes nothing.** Since Home Assistant 2026.12 the Reolink integration serves recordings as HLS (a playlist of short pieces instead of one video file). The card then plays them with Home Assistant's own HLS player, which also works on iPhone and iPad without preloading. There is no single file to download, so the download button is hidden. Clips from `media_folder` still come as files and keep the button.
+**No download button in playback, or `playback_preload` changes nothing.** Since Home Assistant 2026.12 the Reolink integration serves recordings as HLS (for directly connected cameras already before) (a playlist of short pieces instead of one video file). The card then plays them with Home Assistant's own HLS player, which also works on iPhone and iPad without preloading. There is no single file to download, so the download button is hidden. Clips from `media_folder` still come as files and keep the button.
 
 ## Setup notes
 

@@ -30,7 +30,7 @@ cameras:
 
 ## Camera with two lenses as two tiles
 
-For the TrackMix, Duo, OMVI and other cameras with two lenses, each lens can get its own tile. Both tiles belong to the same device: a detection jumps to it only once, and if one of its tiles is already selected, it stays selected. The arrow in the image switches between the two tiles. This example uses German entity IDs (Home Assistant in German names the streams `…_standardauflosung_objektiv_0` / `…_objektiv_1`); in English they end in `…_fluent_lens_0` / `…_fluent_lens_1`.
+For the TrackMix, Duo, OMVI and other cameras with two lenses, each lens can get its own tile. Both tiles belong to the same device: a detection makes the card jump to the device only once, and if one of its tiles is already selected, it stays selected. The arrow in the image switches between the two tiles. This example uses German entity IDs (Home Assistant in German names the streams `…_standardauflosung_objektiv_0` / `…_objektiv_1`, depending on the version also `…_fliessend_objektiv_0`); in English they end in `…_fluent_lens_0` / `…_fluent_lens_1`.
 
 ```yaml
 type: custom:reolink-app-card
@@ -41,7 +41,7 @@ cameras:
     entity: camera.einfahrt_standardauflosung_objektiv_1   # or the lens 0 entity with lens: 1
 ```
 
-A notification link opens a specific tile by its name, e.g. `?rac=live&rac_cam=Einfahrt%20Tele` (a space is `%20`). With two tiles, a link with the `prefix` opens the first one. One tile is the lighter option: then the second lens is a quality level of that tile (see [Features](features.md)).
+A notification link opens a specific tile by its name, e.g. `?rac=live&rac_cam=Einfahrt%20Tele` (a space is `%20`). A link with the prefix (`rac_cam=einfahrt`) opens the wide tile. One tile is the lighter option: then the second lens is a quality level of that tile (see [Features](features.md)).
 
 ## Without Reolink
 
