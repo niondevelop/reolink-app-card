@@ -130,3 +130,94 @@ test('Schnell „Hoch“ und dann „Niedrig“: die langsamere ältere Antwort 
   assert.deepEqual(c.errors, []);
   await c.close();
 });
+
+/* Mehrere Tage: der Tag des laufenden Clips bleibt erhalten */
+const dayOf = (res) => (String(res).match(/\|(\d{4}\|\d{1,2}\|\d{1,2})\|f\d+$/) || [])[1];
+const ymd = (k) => { const d = new Date(); d.setDate(d.getDate() - k); return `${d.getFullYear()}|${d.getMonth() + 1}|${d.getDate()}`; };
+
+test('Clip von gestern, schnell „Hoch“ und „Niedrig“: gleicher Tag, gleicher Clip, gleiche Stelle', async () => {
+  const hass = { ...HASS, resolutions: true, days: 2 };
+  const cfg = { cameras: [{ name: 'Hof weit', entity: 'camera.hof_standardauflosung_objektiv_0' }], auto_live: false, show_hub: false };
+  const c = await openCard(browser, server, { config: cfg, hass });
+  await c.click('#m-play');
+  await wait(500);
+  await c.run(() => window.__card.shadowRoot.querySelectorAll('.day')[1].click());
+  await wait(400);
+  await play(c, 1); // gestern 08:00:00
+  assert.equal(dayOf((await state(c)).res), ymd(1));
+  await c.run(() => {
+    const k = window.__card, v = k._vid();
+    Object.defineProperty(v, 'currentTime', { configurable: true, get: () => 15, set: () => {} });
+    k._setPlayQ('high');
+    delete v.currentTime;
+    k._setPlayQ('low'); // während „Hoch“ noch lädt
+  });
+  await wait(900);
+  const s = await state(c);
+  assert.equal(dayOf(s.res), ymd(1), 'nicht auf heute springen');
+  assert.equal(s.playing, '08:00:00');
+  assert.equal(s.seek, 15);
+  assert.match(s.res, /RES\|sub\|/);
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});
+
+test('Anderen Tag angetippt, während der Clip weiterläuft: Pfeil bleibt beim Tag des Clips', async () => {
+  const c = await openCard(browser, server, { config: TWO, hass: { ...HASS, days: 2 } });
+  await c.click('#m-play');
+  await wait(500);
+  await play(c, 1); // heute 08:00:00
+  await c.run(() => window.__card.shadowRoot.querySelectorAll('.day')[1].click());
+  await wait(400);
+  await lensAt(c, 12);
+  const s = await state(c);
+  assert.equal(s.cam, 'Hof Tele');
+  assert.equal(dayOf(s.res), ymd(0));
+  assert.equal(s.playing, '08:00:02');
+  assert.equal(s.seek, 10);
+  await c.close();
+});
+
+test('Doppeltipp auf den Pfeil: zurück beim ersten Objektiv an derselben Stelle', async () => {
+  const c = await openCard(browser, server, { config: TWO, hass: HASS });
+  await c.click('#m-play');
+  await wait(500);
+  await play(c, 1);
+  await c.run(() => {
+    const k = window.__card, v = k._vid();
+    Object.defineProperty(v, 'currentTime', { configurable: true, get: () => 12, set: () => {} });
+    k.shadowRoot.getElementById('lens').click();
+    delete v.currentTime;
+    k.shadowRoot.getElementById('lens').click(); // gleich noch einmal, während die Tele-Aufnahmen laden
+  });
+  await wait(900);
+  const s = await state(c);
+  assert.equal(s.cam, 'Hof weit');
+  assert.equal(s.playing, '08:00:00');
+  assert.equal(s.seek, 12);
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});
+
+test('Eine Kachel, Stufe „2. Objektiv“ der Aufnahmen: Pfeil wechselt hin und zurück an derselben Stelle', async () => {
+  // Ein Gerät, in der Medienquelle als „Hof lens 0“ und „Hof lens 1“; die Kachel zeigt beide über die Stufe der Wiedergabe
+  const hass = { ...HASS, resolutions: true, filesByCam: undefined, files: ['09:00:00 0:00:30 Person', '08:00:00 0:00:40 Person'] };
+  const cfg = { cameras: [{ name: 'Hof', entity: 'camera.hof_standardauflosung_objektiv_0' }], auto_live: false, show_hub: false };
+  const c = await openCard(browser, server, { config: cfg, hass });
+  await c.click('#m-play');
+  await wait(500);
+  await play(c, 1);
+  assert.equal((await state(c)).arrow, true);
+  await lensAt(c, 7);
+  let s = await state(c);
+  assert.match(s.res, /^R\|1\|/);
+  assert.equal(await c.run(() => window.__card._playQ), 'tele');
+  assert.equal(s.playing, '08:00:00');
+  assert.equal(s.seek, 7);
+  await lensAt(c, 9);
+  s = await state(c);
+  assert.match(s.res, /^R\|0\|RES\|sub\|/);
+  assert.equal(s.seek, 9);
+  assert.deepEqual(c.errors, []);
+  await c.close();
+});

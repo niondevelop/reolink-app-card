@@ -277,8 +277,11 @@ export default {
     if (this._grid || this._foreign()) return null;
     // In der Wiedergabe (Modus „Aufnahmen“ oder Panel mit laufendem Clip) wechselt der Pfeil zu den Aufnahmen
     // des anderen Objektivs, zur selben Uhrzeit
-    const play = this._mode === 'play' || !!this._playing;
+    // (auch während ein vorheriger Wechsel noch lädt: _spotPending)
+    const play = this._mode === 'play' || !!this._playing || !!this._spotPending;
     if (!play && this._mode !== 'live') return null;
+    // Clip läuft, aber die Seitenleiste zeigt keine Ereignisse (z. B. Einstellungen): nichts, wohin der Pfeil springen könnte
+    if (play && !this._eventsShown()) return null;
     const c = this._cam, key = this._devKey(c);
     const other = this._cams.findIndex((x, j) => j !== this._idx && this._devKey(x) === key && (x.lens || 0) !== (c.lens || 0));
     if (other >= 0) return { idx: other };
@@ -302,7 +305,7 @@ export default {
     if (!a) return;
     // Wiedergabe: nach dem Wechsel am selben Tag und zur selben Uhrzeit weiterspielen
     if (a.pq) { if (a.pq === 'tele') this._lensBackPQ = this._playQ; this._setPlayQ(a.pq, false); return; }
-    if (this._mode === 'play' || this._playing) this._resumeNext = this._playbackSpot();
+    if (this._mode === 'play' || this._playing || this._spotPending) this._resumeNext = this._playbackSpot();
     if (a.idx !== undefined) { this._select(a.idx); return; }
     if (a.flip) {
       const c = this._cam, cur = c._lensNow !== undefined ? c._lensNow : c.lens;

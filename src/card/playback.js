@@ -39,7 +39,7 @@ export default {
       clearTimeout(this._eventT);
       this._eventT = setTimeout(async () => {
         if (!this._pendingEvent || !this._eventsShown()) return;
-        await this._loadDays();
+        await this._loadDays(this._playbackSpot());
       }, 15000);
       return;
     }
@@ -141,9 +141,13 @@ export default {
   /* Gewählter Tag und laufende Stelle (Sekunden ab Mitternacht), um nach einem Wechsel von Auflösung oder Objektiv
      am selben Tag und zur selben Uhrzeit weiterzuspielen */
   _playbackSpot() {
-    const day = Array.isArray(this._days) && this._days[this._dayIdx] ? this._days[this._dayIdx].date : null;
+    // Lädt gerade ein früherer Wechsel: dessen Stelle gilt noch (sonst gingen Tag und Uhrzeit bei zwei schnellen Wechseln verloren)
+    if (!Array.isArray(this._days) && this._spotPending) return this._spotPending;
+    const shown = Array.isArray(this._days) && this._days[this._dayIdx] ? this._days[this._dayIdx].date : null;
     const f = this._playing && (this._playing.file || this._playing), v = this._vid();
-    return { day, resume: f ? { day, at: f.start + ((v && v.currentTime) || 0) } : null };
+    // Tag des laufenden Clips, nicht der angezeigte Tag: der Clip läuft weiter, wenn man einen anderen Tag antippt
+    const day = f ? this._playDay || shown : shown;
+    return { day, resume: f ? { day, at: f.start + ((v && v.currentTime) || 0), start: f.start } : null };
   },
 
   async _loadDays(opts = {}) {
@@ -151,7 +155,8 @@ export default {
     // Nur der neueste Ladeauftrag zählt (z. B. schnell „Hoch“ und dann „Niedrig“ getippt): ältere Antworten verwerfen
     const tok = (this._daysToken = Symbol('days'));
     const stale = () => camIdx !== this._idx || tok !== this._daysToken;
-    this._days = 'loading'; this._files = null; this._update();
+    this._spotPending = opts.resume ? opts : null;
+    this._days = 'loading'; this._files = null; this._filesToken = null; this._update();
     try {
       // Aufnahmen aus einem eigenen Ordner (media_folder), z. B. heruntergeladene Clips einer anderen Kamera
       if (this._cam.media_folder) {
@@ -275,7 +280,9 @@ export default {
     if (days.length) await this._loadFiles();
     else this._update();
     if (stale()) return;
-    if (opts.resume) this._resumeClip(opts.resume);
+    this._spotPending = null;
+    // Ein Sprung aus einer Mitteilung hat Vorrang: er wählt seinen Tag und Clip selbst
+    if (opts.resume && !this._pendingEvent) this._resumeClip(opts.resume);
     if (this._pendingEvent) this._pickEvent();
   },
 
@@ -319,12 +326,16 @@ export default {
      Die Clips der anderen Auflösung bzw. des anderen Objektivs beginnen nicht unbedingt in derselben Sekunde:
      gesucht wird der Clip, in dem die Uhrzeit liegt (mit etwas Spielraum), sonst der nächstgelegene in der Nähe
      (ab seiner Erkennung). Ohne passenden Clip hält die Wiedergabe mit einem Hinweis an, statt still zu enden. */
-  _resumeClip({ day, at }) {
+  _resumeClip({ day, at, start }) {
     const cur = Array.isArray(this._days) && this._days[this._dayIdx];
-    const sameDay = !day || (cur && cur.date && cur.date.toDateString() === day.toDateString());
+    // Ohne Tag (Ordner ohne Datum) nur ein Eintrag ohne Datum
+    const sameDay = cur && (day ? cur.date && cur.date.toDateString() === day.toDateString() : !cur.date);
     const files = sameDay && Array.isArray(this._files) ? this._files : [];
     const TOL = 5, NEAR = 120;
     const len = (f) => f.dur || f.span || 0;
+    // Gleicher Start (meist beim Wechsel der Auflösung): immer derselbe Clip, auch ohne bekannte Dauer
+    const same = start !== undefined && files.find((f) => f.start === start);
+    if (same) { this._play(same, { at: at - same.start }); return; }
     const inside = files.filter((f) => at >= f.start - TOL && at <= f.start + len(f) + TOL)
       .sort((a, b) => Math.abs(at - a.start) - Math.abs(at - b.start));
     if (inside.length) {
@@ -636,6 +647,8 @@ export default {
     this._resetZoom();
     this._playing = file;
     this._detSeek = 0;
+    // Tag des Clips merken: für den Wechsel von Objektiv oder Auflösung zur selben Stelle
+    { const d = Array.isArray(this._days) && this._days[this._dayIdx]; this._playDay = d ? d.date : null; }
     this._update();
     // Erkennung gleich parallel im Verlauf suchen, gesprungen wird erst, wenn der Clip läuft
     const det = opts.noSeek ? null : opts.at !== undefined ? Promise.resolve(opts.at)

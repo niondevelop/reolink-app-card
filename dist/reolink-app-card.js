@@ -678,7 +678,7 @@
       error: "Error",
       cam_not_found: "Camera not found in the media source",
       play_error: "Recording could not be loaded",
-      resume_none: "No clip at this time here",
+      resume_none: "No clip at this time",
       loading_clip: "Loading clip …",
       clip_too_big: "Clip too large to preload – please choose low resolution",
       hq_unsupported: "This browser can’t play the high resolution (H.265) – using low resolution",
@@ -4942,8 +4942,9 @@ void main() {
        sonst zwischen der Stufe „Tele“/„2. Objektiv“ und der zuletzt gewählten Stufe des ersten Objektivs */
     _lensAlt() {
       if (this._grid || this._foreign()) return null;
-      const play = this._mode === "play" || !!this._playing;
+      const play = this._mode === "play" || !!this._playing || !!this._spotPending;
       if (!play && this._mode !== "live") return null;
+      if (play && !this._eventsShown()) return null;
       const c = this._cam, key = this._devKey(c);
       const other = this._cams.findIndex((x, j) => j !== this._idx && this._devKey(x) === key && (x.lens || 0) !== (c.lens || 0));
       if (other >= 0) return { idx: other };
@@ -4967,7 +4968,7 @@ void main() {
         this._setPlayQ(a.pq, false);
         return;
       }
-      if (this._mode === "play" || this._playing) this._resumeNext = this._playbackSpot();
+      if (this._mode === "play" || this._playing || this._spotPending) this._resumeNext = this._playbackSpot();
       if (a.idx !== void 0) {
         this._select(a.idx);
         return;
@@ -5500,7 +5501,7 @@ void main() {
         clearTimeout(this._eventT);
         this._eventT = setTimeout(async () => {
           if (!this._pendingEvent || !this._eventsShown()) return;
-          await this._loadDays();
+          await this._loadDays(this._playbackSpot());
         }, 15e3);
         return;
       }
@@ -5606,16 +5607,20 @@ void main() {
     /* Gewählter Tag und laufende Stelle (Sekunden ab Mitternacht), um nach einem Wechsel von Auflösung oder Objektiv
        am selben Tag und zur selben Uhrzeit weiterzuspielen */
     _playbackSpot() {
-      const day = Array.isArray(this._days) && this._days[this._dayIdx] ? this._days[this._dayIdx].date : null;
+      if (!Array.isArray(this._days) && this._spotPending) return this._spotPending;
+      const shown = Array.isArray(this._days) && this._days[this._dayIdx] ? this._days[this._dayIdx].date : null;
       const f = this._playing && (this._playing.file || this._playing), v = this._vid();
-      return { day, resume: f ? { day, at: f.start + (v && v.currentTime || 0) } : null };
+      const day = f ? this._playDay || shown : shown;
+      return { day, resume: f ? { day, at: f.start + (v && v.currentTime || 0), start: f.start } : null };
     },
     async _loadDays(opts = {}) {
       const camIdx = this._idx;
       const tok = this._daysToken = Symbol("days");
       const stale = () => camIdx !== this._idx || tok !== this._daysToken;
+      this._spotPending = opts.resume ? opts : null;
       this._days = "loading";
       this._files = null;
+      this._filesToken = null;
       this._update();
       try {
         if (this._cam.media_folder) {
@@ -5742,7 +5747,8 @@ void main() {
       if (days.length) await this._loadFiles();
       else this._update();
       if (stale()) return;
-      if (opts.resume) this._resumeClip(opts.resume);
+      this._spotPending = null;
+      if (opts.resume && !this._pendingEvent) this._resumeClip(opts.resume);
       if (this._pendingEvent) this._pickEvent();
     },
     /* Hohe Auflösung ohne Bild (z. B. H.265 in Chrome unter Linux: nur der Ton läuft):
@@ -5784,12 +5790,17 @@ void main() {
        Die Clips der anderen Auflösung bzw. des anderen Objektivs beginnen nicht unbedingt in derselben Sekunde:
        gesucht wird der Clip, in dem die Uhrzeit liegt (mit etwas Spielraum), sonst der nächstgelegene in der Nähe
        (ab seiner Erkennung). Ohne passenden Clip hält die Wiedergabe mit einem Hinweis an, statt still zu enden. */
-    _resumeClip({ day, at }) {
+    _resumeClip({ day, at, start }) {
       const cur = Array.isArray(this._days) && this._days[this._dayIdx];
-      const sameDay = !day || cur && cur.date && cur.date.toDateString() === day.toDateString();
+      const sameDay = cur && (day ? cur.date && cur.date.toDateString() === day.toDateString() : !cur.date);
       const files = sameDay && Array.isArray(this._files) ? this._files : [];
       const TOL = 5, NEAR = 120;
       const len = (f) => f.dur || f.span || 0;
+      const same = start !== void 0 && files.find((f) => f.start === start);
+      if (same) {
+        this._play(same, { at: at - same.start });
+        return;
+      }
       const inside = files.filter((f) => at >= f.start - TOL && at <= f.start + len(f) + TOL).sort((a, b) => Math.abs(at - a.start) - Math.abs(at - b.start));
       if (inside.length) {
         const f = inside.find((x) => at >= x.start) || inside[0];
@@ -6143,6 +6154,10 @@ void main() {
       this._resetZoom();
       this._playing = file;
       this._detSeek = 0;
+      {
+        const d = Array.isArray(this._days) && this._days[this._dayIdx];
+        this._playDay = d ? d.date : null;
+      }
       this._update();
       const det = opts.noSeek ? null : opts.at !== void 0 ? Promise.resolve(opts.at) : file.file ? Promise.resolve(Math.max(0, file.at - 3)) : this._detectionAt(file);
       try {

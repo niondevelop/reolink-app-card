@@ -71,7 +71,7 @@
     "error": "Error",
     "cam_not_found": "Camera not found in the media source",
     "play_error": "Recording could not be loaded",
-    "resume_none": "No clip at this time here",
+    "resume_none": "No clip at this time",
     "loading_clip": "Loading clip …",
     "clip_too_big": "Clip too large to preload – please choose low resolution",
     "hq_unsupported": "This browser can’t play the high resolution (H.265) – using low resolution",
