@@ -5,13 +5,21 @@ Try a pull request with your real cameras before it is merged or released. Your 
 ## How it works
 
 - For every pull request, GitHub builds the card, runs all tests and then provides the finished file. This happens again for every new commit.
-- **Only with the label `test-file`:** the test file and the comment are only made when the pull request has the label `test-file`. If it's added later, the file is made then.
-- The pull request gets a comment **🧪 Test file for PR #…** with a command to copy. The comment is updated on every commit.
+- **Only with the label `test-file`:** the test file and the comment are only made when the pull request has the label `test-file` (set by the maintainer). If it's added later, the file is made then.
+- The pull request gets a comment **🧪 Test file for PR #…** with a command to copy. The comment is updated on every commit. Pull requests from a fork get no comment; the same details are in GitHub under **Actions** → run **Validate** → **Summary**.
 - The test file always goes to the same place: `/config/www/reolink-test/reolink-app-card.js`.
 - **No second dashboard resource.** The stable and the test version both register `reolink-app-card` and must not load together. When the test version is switched on in a browser, the stable card loads the test file instead of itself.
 - **Per device:** the switch only affects the browser or app where you turned it on. All other devices keep the stable version.
 - **Always visible:** while the test version runs, the card shows a purple **Test version** bar. If the test file is missing, the bar is red and the stable version runs.
 - **Cache:** the test file is loaded with a new timestamp every time, so a normal reload picks up a new file.
+
+## Use only test files you trust
+
+The test file runs in your browser with your Home Assistant login. As an admin it can do everything you can: switch devices, change settings, create access tokens and send data elsewhere. The SHA-256 check only shows that the file belongs to the pull request, not that it is harmless.
+
+- Only test pull requests whose changes you trust, and check again after new commits: each new commit builds a new test file.
+- Only copy the command from the comment by **github-actions[bot]** (or from **Actions → Validate → Summary**). Anyone can write a comment that looks the same with another command.
+- Switch the test version off when you're done ([Back to the stable version](#back-to-the-stable-version)) and delete the test file (`rm -r /config/www/reolink-test`).
 
 ## Requirements
 

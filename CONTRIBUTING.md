@@ -42,10 +42,10 @@ To try a change in Home Assistant, copy `dist/reolink-app-card.js` to `/config/w
 
 ## Pull requests
 
-- Every pull request gets a ready-to-use test file (artifact `reolink-app-card-pr-<number>` and a comment with a copy-and-paste command). How to try it in Home Assistant without touching the HACS install: [TESTING.md](TESTING.md) ([Deutsch](TESTING.de.md)).
+- A pull request gets a ready-to-use test file (artifact `reolink-app-card-pr-<number>` and a comment with a copy-and-paste command) once the maintainer adds the label `test-file`. Pull requests from a fork get no comment; the command is then in *Actions → Validate → Summary* of the run. How to try it in Home Assistant without touching the HACS install: [TESTING.md](TESTING.md) ([Deutsch](TESTING.de.md)).
 
 - Change files in `src/`, run `npm run build` and **commit `dist/` too**. The check on GitHub fails if `dist/` doesn't match `src/`.
-- New texts need an entry in all three files in `src/translations/` (a unit test checks this). New language: copy `en.json`, translate it and add it in `src/i18n.js`.
+- New texts need an entry in every file in `src/translations/` (currently seven; a unit test checks this). New language: copy `en.json`, translate it and add it in `src/i18n.js`.
 - Add or adapt a test for changed behaviour where possible.
 - Never commit personal data (names, entity IDs of your own home, IP addresses, serial numbers).
 - Keep the version in `src/version.js` unchanged; it's bumped for a release.
