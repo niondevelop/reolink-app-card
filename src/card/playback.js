@@ -142,13 +142,16 @@ export default {
      am selben Tag und zur selben Uhrzeit weiterzuspielen */
   _playbackSpot() {
     // Lädt gerade ein früherer Wechsel: dessen Stelle gilt noch (sonst gingen Tag und Uhrzeit bei zwei schnellen Wechseln verloren)
-    if (!Array.isArray(this._days) && this._spotPending) return this._spotPending;
+    if (this._spotLoading()) return this._spotPending;
     const shown = Array.isArray(this._days) && this._days[this._dayIdx] ? this._days[this._dayIdx].date : null;
     const f = this._playing && (this._playing.file || this._playing), v = this._vid();
     // Tag des laufenden Clips, nicht der angezeigte Tag: der Clip läuft weiter, wenn man einen anderen Tag antippt
-    const day = f ? this._playDay || shown : shown;
+    const day = f && this._playDay !== undefined ? this._playDay : shown;
     return { day, resume: f ? { day, at: f.start + ((v && v.currentTime) || 0), start: f.start } : null };
   },
+
+  /* Ein Wechsel mit gemerkter Stelle lädt gerade (nach Fehler oder Abbruch zählt die Stelle nicht mehr) */
+  _spotLoading() { return this._days === 'loading' && !!this._spotPending; },
 
   async _loadDays(opts = {}) {
     const camIdx = this._idx;
@@ -200,6 +203,7 @@ export default {
       await this._setDays(days, opts, camIdx, tok);
     } catch (e) {
       if (stale()) return;
+      this._spotPending = null;
       this._days = { error: e.message || String(e) };
       this._update();
     }
@@ -270,6 +274,10 @@ export default {
     if (opts.day) {
       const k = days.findIndex((d) => d.date && d.date.toDateString() === opts.day.toDateString());
       if (k >= 0) this._dayIdx = k;
+    } else if (opts.resume && opts.resume.day === null) {
+      // Clip aus „Ohne Datum“ (eigener Ordner): dort weitersuchen
+      const k = days.findIndex((d) => !d.date);
+      if (k >= 0) this._dayIdx = k;
     }
     if (this._pendingEvent) {
       const want = new Date(this._pendingEvent * 1000).toDateString();
@@ -334,7 +342,7 @@ export default {
     const TOL = 5, NEAR = 120;
     const len = (f) => f.dur || f.span || 0;
     // Gleicher Start (meist beim Wechsel der Auflösung): immer derselbe Clip, auch ohne bekannte Dauer
-    const same = start !== undefined && files.find((f) => f.start === start);
+    const same = start !== undefined && files.find((f) => f.start === start && (!len(f) || at <= f.start + len(f) + TOL));
     if (same) { this._play(same, { at: at - same.start }); return; }
     const inside = files.filter((f) => at >= f.start - TOL && at <= f.start + len(f) + TOL)
       .sort((a, b) => Math.abs(at - a.start) - Math.abs(at - b.start));

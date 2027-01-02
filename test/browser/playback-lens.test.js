@@ -221,3 +221,33 @@ test('Eine Kachel, Stufe „2. Objektiv“ der Aufnahmen: Pfeil wechselt hin und
   assert.deepEqual(c.errors, []);
   await c.close();
 });
+
+test('Objektivwechsel, anders geschnittene Clips: gleicher Start, aber die Stelle liegt im nächsten Clip', async () => {
+  const hass = { ...HASS, filesByCam: { 0: ['08:00:00 0:01:00 Person'], 1: ['08:00:30 0:00:30 Person', '08:00:00 0:00:20 Person'] } };
+  const c = await openCard(browser, server, { config: TWO, hass });
+  await c.click('#m-play');
+  await wait(500);
+  await play(c, 0);
+  await lensAt(c, 40); // 08:00:40 liegt hinter dem Tele-Clip 08:00:00 (20 s), im Clip ab 08:00:30
+  const s = await state(c);
+  assert.equal(s.playing, '08:00:30');
+  assert.equal(s.seek, 10);
+  await c.close();
+});
+
+test('Laden der anderen Aufnahmen schlägt fehl: danach ist der Pfeil im Livebild wieder da', async () => {
+  const c = await openCard(browser, server, { config: TWO, hass: HASS });
+  await c.click('#m-play');
+  await wait(500);
+  await play(c, 1);
+  await c.run(() => {
+    const k = window.__card, orig = k._hass.callWS.bind(k._hass);
+    k._hass.callWS = async (m) => { if (m.type === 'media_source/browse_media' && /^R\|1/.test(m.media_content_id || '')) throw new Error('boom'); return orig(m); };
+  });
+  await lensAt(c, 5);
+  assert.equal(await c.run(() => !!window.__card._days.error), true);
+  await c.run(() => { const k = window.__card; k._setMode('live'); k._select(0); });
+  await wait(400);
+  assert.equal((await state(c)).arrow, true);
+  await c.close();
+});

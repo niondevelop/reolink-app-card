@@ -4942,7 +4942,7 @@ void main() {
        sonst zwischen der Stufe „Tele“/„2. Objektiv“ und der zuletzt gewählten Stufe des ersten Objektivs */
     _lensAlt() {
       if (this._grid || this._foreign()) return null;
-      const play = this._mode === "play" || !!this._playing || !!this._spotPending;
+      const play = this._mode === "play" || !!this._playing || this._spotLoading();
       if (!play && this._mode !== "live") return null;
       if (play && !this._eventsShown()) return null;
       const c = this._cam, key = this._devKey(c);
@@ -4968,7 +4968,7 @@ void main() {
         this._setPlayQ(a.pq, false);
         return;
       }
-      if (this._mode === "play" || this._playing || this._spotPending) this._resumeNext = this._playbackSpot();
+      if (this._mode === "play" || this._playing || this._spotLoading()) this._resumeNext = this._playbackSpot();
       if (a.idx !== void 0) {
         this._select(a.idx);
         return;
@@ -5607,11 +5607,15 @@ void main() {
     /* Gewählter Tag und laufende Stelle (Sekunden ab Mitternacht), um nach einem Wechsel von Auflösung oder Objektiv
        am selben Tag und zur selben Uhrzeit weiterzuspielen */
     _playbackSpot() {
-      if (!Array.isArray(this._days) && this._spotPending) return this._spotPending;
+      if (this._spotLoading()) return this._spotPending;
       const shown = Array.isArray(this._days) && this._days[this._dayIdx] ? this._days[this._dayIdx].date : null;
       const f = this._playing && (this._playing.file || this._playing), v = this._vid();
-      const day = f ? this._playDay || shown : shown;
+      const day = f && this._playDay !== void 0 ? this._playDay : shown;
       return { day, resume: f ? { day, at: f.start + (v && v.currentTime || 0), start: f.start } : null };
+    },
+    /* Ein Wechsel mit gemerkter Stelle lädt gerade (nach Fehler oder Abbruch zählt die Stelle nicht mehr) */
+    _spotLoading() {
+      return this._days === "loading" && !!this._spotPending;
     },
     async _loadDays(opts = {}) {
       const camIdx = this._idx;
@@ -5661,6 +5665,7 @@ void main() {
         await this._setDays(days, opts, camIdx, tok);
       } catch (e) {
         if (stale()) return;
+        this._spotPending = null;
         this._days = { error: e.message || String(e) };
         this._update();
       }
@@ -5737,6 +5742,9 @@ void main() {
       if (opts.day) {
         const k = days.findIndex((d) => d.date && d.date.toDateString() === opts.day.toDateString());
         if (k >= 0) this._dayIdx = k;
+      } else if (opts.resume && opts.resume.day === null) {
+        const k = days.findIndex((d) => !d.date);
+        if (k >= 0) this._dayIdx = k;
       }
       if (this._pendingEvent) {
         const want = new Date(this._pendingEvent * 1e3).toDateString();
@@ -5796,7 +5804,7 @@ void main() {
       const files = sameDay && Array.isArray(this._files) ? this._files : [];
       const TOL = 5, NEAR = 120;
       const len = (f) => f.dur || f.span || 0;
-      const same = start !== void 0 && files.find((f) => f.start === start);
+      const same = start !== void 0 && files.find((f) => f.start === start && (!len(f) || at <= f.start + len(f) + TOL));
       if (same) {
         this._play(same, { at: at - same.start });
         return;
