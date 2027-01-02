@@ -243,7 +243,12 @@ export default {
         run: () => { if (!this._on(mrec)) this._toast({ text: this._t('manual_rec_hint'), color: '#ff3b30', icon: 'mdi:record-rec', wrap: true }); this._call('switch', 'toggle', mrec); } },
       // Privatsphäre-Modus (z. B. E1): die Kamera schaltet das Bild ab
       privacy: () => this._st(privacy) && { icon: this._on(privacy) ? 'mdi:eye-off' : 'mdi:eye-outline', label: this._t('privacy'), on: this._on(privacy),
-        run: () => { if (this._on(privacy)) this._privWake = this._idx; this._call('switch', 'toggle', privacy); } },
+        run: async () => {
+          if (this._on(privacy)) this._privWake = this._idx;
+          // Einschalten macht die Kamera blind (bei Reolink auch ohne Aufnahme und Erkennung): erst nachfragen
+          else if (!(await this._ask(this._t('privacy_confirm', { name: c.name }), this._t('privacy_btn'), true))) return;
+          this._call('switch', 'toggle', privacy);
+        } },
       snap: () => ({ icon: 'mdi:camera-outline', label: this._t('snapshot'), run: () => this._snapshot() }),
       ptz: () => this._hasPtz() && { icon: 'mdi:arrow-all', label: this._t('ptz'), on: this._ptzOpen,
         run: () => { this._ptzOpen = !this._ptzOpen; this._qOpen = false; this._update(); } },

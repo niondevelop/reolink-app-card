@@ -9,10 +9,10 @@ Add these parameters to the dashboard link of your notification:
 | `rac=live` | Select the camera and start the live view |
 | `rac=event` | Play the recording at the time of the notification |
 | `rac=talk` | Start the live view and turn on two-way audio right away, e.g. for an **Answer** button |
-| `rac_cam` | The camera: its entity, `prefix` or name |
+| `rac_cam` | The camera: its entity, `prefix` or name. For a camera with two lenses shown as two tiles, an entity of the second lens (e.g. `…_lens_1`) opens the tile of the second lens |
 | `rac_t` | Time of the event as Unix timestamp (for `rac=event`; default: now) |
 
-When the card is opened through such a link, it fires the event `reolink_app_card` with `action` (`live`, `event` or `talk`) and `camera` (the prefix). An automation can wait for it, e.g. to stop a call-like notification from ringing once you answered (only for Home Assistant users with admin rights).
+When the card is opened through such a link, it fires the event `reolink_app_card` with `action` (`live`, `event` or `talk`) and `camera` (the prefix), plus `lens: 1` when the tile shows the second lens of a camera. An automation can wait for it, e.g. to stop a call-like notification from ringing once you answered (only for Home Assistant users with admin rights).
 
 If the camera is still saving the recording, the card tries again for a few minutes. Example for the Android Companion app, with two buttons:
 

@@ -169,6 +169,8 @@
     "manual_record": "Enregistrement manuel",
     "manual_rec_hint": "L’enregistrement manuel continue jusqu’à ce que vous l’arrêtiez",
     "privacy": "Confidentialité",
+    "privacy_confirm": "Activer le mode confidentialité sur « {name} » ? La caméra n’affiche alors plus d’image et n’enregistre rien.",
+    "privacy_btn": "Activer",
     "privacy_on": "Mode confidentialité actif – la caméra n’affiche aucune image",
     "privacy_off": "Désactiver",
     "privacy_waking": "La caméra démarre …",

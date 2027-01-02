@@ -421,6 +421,8 @@
       manual_record: "Manuelle Aufnahme",
       manual_rec_hint: "Manuelle Aufnahme läuft, bis du sie wieder ausschaltest",
       privacy: "Privatsphäre",
+      privacy_confirm: "Privatsphäre-Modus bei „{name}“ einschalten? Die Kamera zeigt dann kein Bild und nimmt nichts auf.",
+      privacy_btn: "Einschalten",
       privacy_on: "Privatsphäre-Modus aktiv – die Kamera zeigt kein Bild",
       privacy_off: "Ausschalten",
       privacy_waking: "Kamera schaltet ein …",
@@ -775,6 +777,8 @@
       manual_record: "Manual recording",
       manual_rec_hint: "Manual recording runs until you turn it off",
       privacy: "Privacy",
+      privacy_confirm: "Turn on privacy mode on “{name}”? The camera then shows no picture and records nothing.",
+      privacy_btn: "Turn on",
       privacy_on: "Privacy mode is on – the camera shows no picture",
       privacy_off: "Turn off",
       privacy_waking: "Camera is starting …",
@@ -1129,6 +1133,8 @@
       manual_record: "Enregistrement manuel",
       manual_rec_hint: "L’enregistrement manuel continue jusqu’à ce que vous l’arrêtiez",
       privacy: "Confidentialité",
+      privacy_confirm: "Activer le mode confidentialité sur « {name} » ? La caméra n’affiche alors plus d’image et n’enregistre rien.",
+      privacy_btn: "Activer",
       privacy_on: "Mode confidentialité actif – la caméra n’affiche aucune image",
       privacy_off: "Désactiver",
       privacy_waking: "La caméra démarre …",
@@ -1483,6 +1489,8 @@
       manual_record: "Ručno snimanje",
       manual_rec_hint: "Ručno snimanje traje dok ga ne isključiš",
       privacy: "Privatnost",
+      privacy_confirm: "Uključiti način privatnosti na „{name}”? Kamera tada ne prikazuje sliku i ništa ne snima.",
+      privacy_btn: "Uključi",
       privacy_on: "Način privatnosti je uključen – kamera ne prikazuje sliku",
       privacy_off: "Isključi",
       privacy_waking: "Kamera se pokreće …",
@@ -1837,6 +1845,8 @@
       manual_record: "Nagrywanie ręczne",
       manual_rec_hint: "Nagrywanie ręczne trwa do momentu jego wyłączenia",
       privacy: "Prywatność",
+      privacy_confirm: "Włączyć tryb prywatności w „{name}”? Kamera nie pokaże wtedy obrazu i niczego nie nagra.",
+      privacy_btn: "Włącz",
       privacy_on: "Tryb prywatności jest włączony – kamera nie wyświetla obrazu",
       privacy_off: "Wyłącz",
       privacy_waking: "Kamera uruchamia się …",
@@ -2191,6 +2201,8 @@
       manual_record: "Ручная запись",
       manual_rec_hint: "Ручная запись идёт, пока вы её не выключите",
       privacy: "Приватность",
+      privacy_confirm: "Включить режим приватности на «{name}»? Камера не будет показывать изображение и ничего не запишет.",
+      privacy_btn: "Включить",
       privacy_on: "Режим приватности включён – камера не показывает изображение",
       privacy_off: "Выключить",
       privacy_waking: "Камера запускается …",
@@ -2545,6 +2557,8 @@
       manual_record: "Ročno snemanje",
       manual_rec_hint: "Ročno snemanje teče, dokler ga ne izklopite",
       privacy: "Zasebnost",
+      privacy_confirm: "Vklopim zasebni način na »{name}«? Kamera takrat ne prikazuje slike in ničesar ne snema.",
+      privacy_btn: "Vklopi",
       privacy_on: "Način zasebnosti je vklopljen – kamera ne prikazuje slike",
       privacy_off: "Izklopi",
       privacy_waking: "Kamera se zaganja …",
@@ -3507,6 +3521,7 @@ void main() {
   var LENS_KEYS = ["cam_sd", "cam_bal", "cam_hd", "snap", "snap_hd"];
   var ZONE_TK = /^(crossline|intrusion|linger|loitering|forgotten|taken)_/;
   var ZONE_ID = /(grenzlinie|crossline|line_crossing|eindringen|intrusion|herumlungern|linger|loitering|vergessen|forgotten|entfernt|taken)/;
+  var ASK_ENTER_DELAY = 400;
   var core_default = {
     setConfig(config) {
       this._feFree();
@@ -4144,9 +4159,22 @@ void main() {
           document.removeEventListener("keydown", key, true);
           resolve(v);
         };
+        const opened = Date.now();
         const key = (e) => {
-          if (e.key === "Escape") done(false);
-          else if (e.key === "Enter") done(true);
+          if (e.key === "Escape") {
+            done(false);
+            return;
+          }
+          if (e.key !== "Enter") return;
+          const inside = typeof e.composedPath === "function" && e.composedPath().includes(box);
+          if (!inside) return;
+          if (e.repeat || Date.now() - opened < ASK_ENTER_DELAY) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
+          done(e.composedPath()[0] !== $("dno"));
+          e.preventDefault();
         };
         this._askDone = done;
         $("dno").onclick = () => done(false);
@@ -4155,7 +4183,7 @@ void main() {
           if (e.target === box) done(false);
         };
         document.addEventListener("keydown", key, true);
-        $("dyes").focus();
+        (danger ? $("dno") : $("dyes")).focus();
       });
     },
     /* Hinweis mit nur einem Knopf (z. B. Ergebnis von „Gegensprechen prüfen“); html stammt von der Karte selbst */
@@ -4577,7 +4605,7 @@ void main() {
       const mode = q.get("rac");
       if (!["live", "event", "talk"].includes(mode)) return;
       const want = String(q.get("rac_cam") || "").trim().toLowerCase();
-      const i = want ? this._cams.findIndex((c) => [c.prefix, c.entity, c.name, c.media_name].some((x) => x && String(x).toLowerCase() === want) || prefixOf(want) === c.prefix || c._devId && this._hass.entities && this._hass.entities[want] && this._hass.entities[want].device_id === c._devId) : 0;
+      const i = want ? this._linkCam(want) : 0;
       if (i < 0) return;
       const t = +q.get("rac_t") || Math.floor(Date.now() / 1e3);
       ["rac", "rac_cam", "rac_t"].forEach((k) => q.delete(k));
@@ -4587,7 +4615,7 @@ void main() {
       } catch (_) {
       }
       try {
-        const r = this._hass.callWS({ type: "fire_event", event_type: "reolink_app_card", event_data: { action: mode, camera: this._cams[i].prefix } });
+        const r = this._hass.callWS({ type: "fire_event", event_type: "reolink_app_card", event_data: { action: mode, camera: this._cams[i].prefix, ...this._cams[i].lens ? { lens: this._cams[i].lens } : {} } });
         if (r && r.catch) r.catch(() => {
         });
       } catch (_) {
@@ -4617,6 +4645,23 @@ void main() {
         }
         this._setMode("live");
       }
+    },
+    /* Kachel zu rac_cam (klein geschrieben): erst genau Entität, Name oder Präfix, dann dasselbe Gerät.
+       Zeigen zwei Kacheln dasselbe Gerät (zwei Objektive), entscheidet das Objektiv der angefragten Entität:
+       „…_objektiv_1“ bzw. eine Entität des zweiten Objektivs öffnet die Tele-Kachel, nicht die erste des Geräts; -1 = keine */
+    _linkCam(want) {
+      const cams = this._cams, reg = this._hass && this._hass.entities || {};
+      const is = (x) => x && String(x).toLowerCase() === want;
+      const named = cams.findIndex((c) => is(c.name) || is(c.media_name));
+      if (named >= 0) return named;
+      const tk = String(reg[want] && reg[want].translation_key || "").match(/_lens_(\d)$/);
+      const lens = tk ? +tk[1] : lensOf(want);
+      const idx = (ok) => cams.map((c, k) => ok(c) ? k : -1).filter((k) => k >= 0);
+      const ent = idx((c) => is(c.entity));
+      const same = idx((c) => is(c.entity) || is(c.prefix) || prefixOf(want) === c.prefix || c._devId && reg[want] && reg[want].device_id === c._devId);
+      const fit = (list) => list.find((k) => (cams[k].lens || 0) === lens);
+      const hit = [fit(ent), fit(same), ent[0], same[0]].find((k) => k !== void 0);
+      return hit !== void 0 ? hit : -1;
     },
     /* ?rac_channel=test schaltet die Testversion ein (nur für Administratoren), ?rac_channel=stable aus.
        Lädt die Seite neu, wenn dadurch eine andere Version laufen soll; true = erledigt */
@@ -7372,8 +7417,9 @@ ha-card.lay-bottom .list { display: grid; grid-template-columns: 1fr 1fr; column
           icon: this._on(privacy) ? "mdi:eye-off" : "mdi:eye-outline",
           label: this._t("privacy"),
           on: this._on(privacy),
-          run: () => {
+          run: async () => {
             if (this._on(privacy)) this._privWake = this._idx;
+            else if (!await this._ask(this._t("privacy_confirm", { name: c.name }), this._t("privacy_btn"), true)) return;
             this._call("switch", "toggle", privacy);
           }
         },

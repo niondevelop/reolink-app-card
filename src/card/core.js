@@ -20,6 +20,9 @@ const LENS_KEYS = ['cam_sd', 'cam_bal', 'cam_hd', 'snap', 'snap_hd'];
 const ZONE_TK = /^(crossline|intrusion|linger|loitering|forgotten|taken)_/;
 const ZONE_ID = /(grenzlinie|crossline|line_crossing|eindringen|intrusion|herumlungern|linger|loitering|vergessen|forgotten|entfernt|taken)/;
 
+/* So lange nach dem Öffnen einer Rückfrage wird Enter nicht als „Ja“ genommen (ms) */
+const ASK_ENTER_DELAY = 400;
+
 export default {
   setConfig(config) {
     this._feFree(); this._feBroken = false;
@@ -589,13 +592,27 @@ export default {
     box.classList.add('show');
     return new Promise((resolve) => {
       const done = (v) => { box.classList.remove('show'); this._askDone = null; document.removeEventListener('keydown', key, true); resolve(v); };
-      const key = (e) => { if (e.key === 'Escape') done(false); else if (e.key === 'Enter') done(true); };
+      // Enter zählt nur im Dialog, nicht als Tastenwiederholung und nicht gleich nach dem Öffnen:
+      // sonst bestätigt ein etwas zu lang gedrücktes Enter auf dem Knopf (Sirene, Türöffner) die Frage ungesehen
+      const opened = Date.now();
+      const key = (e) => {
+        if (e.key === 'Escape') { done(false); return; }
+        if (e.key !== 'Enter') return;
+        const inside = typeof e.composedPath === 'function' && e.composedPath().includes(box);
+        if (!inside) return;
+        // preventDefault verhindert auch, dass der Knopf im Dialog per Enter „geklickt“ wird
+        if (e.repeat || Date.now() - opened < ASK_ENTER_DELAY) { e.preventDefault(); e.stopPropagation(); return; }
+        // Enter auf „Abbrechen“ heißt Abbrechen
+        done(e.composedPath()[0] !== $('dno'));
+        e.preventDefault();
+      };
       this._askDone = done;
       $('dno').onclick = () => done(false);
       $('dyes').onclick = () => done(true);
       box.onclick = (e) => { if (e.target === box) done(false); };
       document.addEventListener('keydown', key, true);
-      $('dyes').focus();
+      // Bei folgenreichen Aktionen steht der Cursor auf „Abbrechen“
+      (danger ? $('dno') : $('dyes')).focus();
     });
   },
 
