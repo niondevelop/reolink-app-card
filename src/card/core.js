@@ -20,6 +20,9 @@ const LENS_KEYS = ['cam_sd', 'cam_bal', 'cam_hd', 'snap', 'snap_hd'];
 const ZONE_TK = /^(crossline|intrusion|linger|loitering|forgotten|taken)_/;
 const ZONE_ID = /(grenzlinie|crossline|line_crossing|eindringen|intrusion|herumlungern|linger|loitering|vergessen|forgotten|entfernt|taken)/;
 
+/* So lange nach dem Öffnen einer Rückfrage wird Enter nicht als „Ja“ genommen (ms) */
+const ASK_ENTER_DELAY = 400;
+
 export default {
   setConfig(config) {
     this._feFree(); this._feBroken = false;
@@ -589,13 +592,39 @@ export default {
     box.classList.add('show');
     return new Promise((resolve) => {
       const done = (v) => { box.classList.remove('show'); this._askDone = null; document.removeEventListener('keydown', key, true); resolve(v); };
-      const key = (e) => { if (e.key === 'Escape') done(false); else if (e.key === 'Enter') done(true); };
+      // Enter zählt nur im Dialog, nicht als Tastenwiederholung und nicht gleich nach dem Öffnen:
+      // sonst bestätigt ein etwas zu lang gedrücktes Enter auf dem Knopf (Sirene, Türöffner) die Frage ungesehen
+      const opened = performance.now();
+      const early = () => performance.now() - opened < ASK_ENTER_DELAY;
+      let spaceEarly = null;
+      const key = (e) => {
+        if (e.key === 'Escape') { done(false); return; }
+        const inside = typeof e.composedPath === 'function' && e.composedPath().includes(box);
+        // Tab bleibt zwischen den beiden Knöpfen, damit die Frage nicht ohne Fokus offen bleibt
+        // Nur mit Fokus in der Karte: sonst bliebe Tab auf dem Rest der Seite gesperrt
+        if (e.key === 'Tab' && typeof e.composedPath === 'function' && e.composedPath().includes(this)) {
+          e.preventDefault();
+          spaceEarly = null;
+          ($('dno') === this.shadowRoot.activeElement ? $('dyes') : $('dno')).focus();
+          return;
+        }
+        // Leertaste klickt erst beim Loslassen: zu früh gedrückt, wird dieser Klick verworfen
+        if (e.key === ' ' && inside) { spaceEarly = e.repeat || early() ? e.composedPath()[0] : null; return; }
+        if (e.key !== 'Enter' || !inside) return;
+        // preventDefault verhindert auch, dass der Knopf im Dialog per Enter „geklickt“ wird
+        if (e.repeat || early()) { e.preventDefault(); e.stopPropagation(); return; }
+        // Enter auf „Abbrechen“ heißt Abbrechen
+        done(e.composedPath()[0] !== $('dno'));
+        e.preventDefault();
+      };
       this._askDone = done;
       $('dno').onclick = () => done(false);
-      $('dyes').onclick = () => done(true);
+      // Nur der Tastatur-Klick (detail 0) zu der früh gedrückten Leertaste wird verworfen, ein Mausklick zählt immer
+      $('dyes').onclick = (ev) => { const kb = !ev || ev.detail === 0; if (spaceEarly === $('dyes') && kb) { spaceEarly = null; return; } spaceEarly = null; done(true); };
       box.onclick = (e) => { if (e.target === box) done(false); };
       document.addEventListener('keydown', key, true);
-      $('dyes').focus();
+      // Der Cursor steht auf „Abbrechen“: wer mit der Tastatur bestätigen will, wechselt bewusst auf den anderen Knopf
+      $('dno').focus();
     });
   },
 
@@ -611,7 +640,7 @@ export default {
     $('dyes').classList.remove('danger');
     box.classList.add('show');
     const done = () => { box.classList.remove('show'); this._askDone = null; document.removeEventListener('keydown', key, true); };
-    const key = (e) => { if (e.key === 'Escape' || e.key === 'Enter') done(); };
+    const key = (e) => { if (!e.repeat && (e.key === 'Escape' || e.key === 'Enter')) done(); };
     this._askDone = done;
     $('dyes').onclick = done;
     box.onclick = (e) => { if (e.target === box) done(); };

@@ -124,12 +124,22 @@ export const baseKey = (tk) => String(tk || '').replace(/_lens_\d$/, '');
 /* Objektiv, zu dem ein Stream gehört: „… objektiv 1“ / „… lens 1“ → 1, sonst 0 */
 export const lensOf = (entityId) => { const m = String(entityId || '').match(/_(lens|objektiv|linse)_(\d)$/); return m ? +m[2] : 0; };
 
+/* Objektiv einer Kamera-Entität über das Geräteregister, sonst über die Namensendungen:
+   „… lens N“ (direkt eingebunden) bzw. die Tele-Streams der TrackMix an Hub/NVR (→ 1) */
+export function lensOfEntity(reg, id) {
+  const tk = String((reg && reg[id] && reg[id].translation_key) || '');
+  const m = tk.match(/_lens_(\d)$/);
+  if (m) return +m[1];
+  if (/^(telephoto|autotrack)_/.test(tk) || /_tele_standardauflosung$|_telephoto_fluent$/.test(String(id || ''))) return 1;
+  return lensOf(id);
+}
+
 /* Hat die Kamera (Präfix oder Entität) ein zweites Objektiv? Über das Geräteregister, sonst über die Namensendungen */
 export function hasSecondLens(hass, cam) {
   if (!hass || !cam) return false;
   const reg = hass.entities || {}, states = hass.states || {};
   // zweites Objektiv: „… lens 1“ (direkt eingebunden) oder Tele der TrackMix an Hub/NVR
-  const lens1 = (id) => id.startsWith('camera.') && (/_lens_1$|^telephoto_|^autotrack_/.test((reg[id] && reg[id].translation_key) || '') || lensOf(id) === 1 || /_tele_standardauflosung$|_telephoto_fluent$/.test(id));
+  const lens1 = (id) => id.startsWith('camera.') && lensOfEntity(reg, id) === 1;
   const start = (cam.entity && reg[cam.entity] && cam.entity)
     || Object.keys(states).find((id) => id.startsWith('camera.') && cam.prefix && prefixOf(id) === cam.prefix && reg[id]);
   const dev = start && reg[start].device_id;

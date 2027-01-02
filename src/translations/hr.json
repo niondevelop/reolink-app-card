@@ -169,6 +169,8 @@
     "manual_record": "Ručno snimanje",
     "manual_rec_hint": "Ručno snimanje traje dok ga ne isključiš",
     "privacy": "Privatnost",
+    "privacy_confirm": "Uključiti način privatnosti na kameri „{name}”? Kamera tada ne prikazuje sliku i ništa ne snima.",
+    "privacy_btn": "Uključi",
     "privacy_on": "Način privatnosti je uključen – kamera ne prikazuje sliku",
     "privacy_off": "Isključi",
     "privacy_waking": "Kamera se pokreće …",

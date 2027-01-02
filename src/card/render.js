@@ -77,7 +77,7 @@ export default {
           <button class="more" id="more"><ha-icon icon="mdi:tune-variant"></ha-icon><span id="more-l"></span><ha-icon id="chev" icon="mdi:chevron-down"></ha-icon></button>
           <div class="settings" id="settings"></div>
         </div>
-        <div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="dbox"><div class="dtext" id="dtext"></div><div class="dbtns"><button id="dno"></button><button id="dyes"></button></div></div></div>
+        <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-describedby="dtext"><div class="dbox"><div class="dtext" id="dtext"></div><div class="dbtns"><button id="dno"></button><button id="dyes"></button></div></div></div>
         <div id="pane-play">
           <div class="days" id="days"></div>
           <div class="pqrow" id="pqrow"><span id="pq-l"></span><div class="pq" id="pq"><button data-q="low"></button><button data-q="high"></button><button data-q="tele"></button></div></div>
@@ -243,7 +243,13 @@ export default {
         run: () => { if (!this._on(mrec)) this._toast({ text: this._t('manual_rec_hint'), color: '#ff3b30', icon: 'mdi:record-rec', wrap: true }); this._call('switch', 'toggle', mrec); } },
       // Privatsphäre-Modus (z. B. E1): die Kamera schaltet das Bild ab
       privacy: () => this._st(privacy) && { icon: this._on(privacy) ? 'mdi:eye-off' : 'mdi:eye-outline', label: this._t('privacy'), on: this._on(privacy),
-        run: () => { if (this._on(privacy)) this._privWake = this._idx; this._call('switch', 'toggle', privacy); } },
+        run: async () => {
+          if (this._on(privacy)) { this._privWake = this._idx; this._call('switch', 'turn_off', privacy); return; }
+          // Einschalten macht die Kamera blind (bei Reolink auch ohne Aufnahme und Erkennung): erst nachfragen.
+          // Danach gezielt einschalten, nicht umschalten: der Zustand kann sich inzwischen geändert haben
+          if (!(await this._ask(this._t('privacy_confirm', { name: c.name }), this._t('privacy_btn'), true))) return;
+          this._call('switch', 'turn_on', privacy);
+        } },
       snap: () => ({ icon: 'mdi:camera-outline', label: this._t('snapshot'), run: () => this._snapshot() }),
       ptz: () => this._hasPtz() && { icon: 'mdi:arrow-all', label: this._t('ptz'), on: this._ptzOpen,
         run: () => { this._ptzOpen = !this._ptzOpen; this._qOpen = false; this._update(); } },

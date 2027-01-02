@@ -169,6 +169,8 @@
     "manual_record": "Manuelle Aufnahme",
     "manual_rec_hint": "Manuelle Aufnahme läuft, bis du sie wieder ausschaltest",
     "privacy": "Privatsphäre",
+    "privacy_confirm": "Privatsphäre-Modus bei „{name}“ einschalten? Die Kamera zeigt dann kein Bild und nimmt nichts auf.",
+    "privacy_btn": "Einschalten",
     "privacy_on": "Privatsphäre-Modus aktiv – die Kamera zeigt kein Bild",
     "privacy_off": "Ausschalten",
     "privacy_waking": "Kamera schaltet ein …",

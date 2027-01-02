@@ -52,7 +52,12 @@ test('Privatsphäre-Modus wird eingeschaltet, während Live läuft: Stream endet
   const c = await openCard(browser, server, { hass: { states }, config: { cameras: [{ name: 'Garten', prefix: 'garten' }], show_hub: false, auto_live: true } });
   assert.equal((await view(c)).stream, true);
   await c.click('[data-id="privacy"]');
-  assert.ok((await c.rec()).calls.includes(`switch.toggle ${PRIV}`));
+  // Einschalten erst nach der Rückfrage
+  await wait(50);
+  assert.ok(!(await c.rec()).calls.includes(`switch.turn_on ${PRIV}`));
+  await c.click('#dyes');
+  await wait(50);
+  assert.ok((await c.rec()).calls.includes(`switch.turn_on ${PRIV}`));
   await c.run((id) => window.setState(id, 'on'), PRIV);
   await wait(200);
   assert.deepEqual(await view(c), { live: false, stream: false, hint: true, play: false });
