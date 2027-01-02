@@ -39,7 +39,7 @@ Any other `camera.*` entity works the same way, e.g. `entity: camera.terrace_hd_
 | `detection_badge`         | `true`        | Show the detection (person, vehicle …) at the top of the image while the camera sees it. `false` hides it; events, timeline and recordings stay. Can also be set per camera |
 | `alert_seconds`           | `8`           | How long the detection notice stays visible |
 | `alert_other_only`        | `false`       | Also no detection notice in the grid view (all cameras are on screen there). In the single view the card never shows a notice for the camera on screen, its detection chips already show it |
-| `playback_preload`        | automatic     | Download recordings completely before playing. Default: only on iPhone/iPad, because iOS can't play the Reolink integration's playback URL otherwise (it doesn't support range requests). `true`/`false` forces it |
+| `playback_preload`        | automatic     | Download recordings completely before playing. Default: only on iPhone/iPad, because iOS can't play the Reolink integration's playback URL otherwise (it doesn't support range requests). `true`/`false` forces it. Only for clips that come as a video file (Reolink before Home Assistant 2026.12, `media_folder`): recordings that Home Assistant serves as HLS (all Reolink recordings from 2026.12) always play through Home Assistant's HLS player, and this option has no effect |
 | `autoplay_next`           | `true`        | Play the next clip when a clip ends |
 | `playback_order`          | `newest_first` | Which clip is the next one (button and `autoplay_next`): `newest_first` plays the older one, `oldest_first` the newer one, so events play in the order they happened. The arrow keys ←/→ always go to the older/newer clip. Can also be set per camera |
 | `playback_start`          | `detection`   | Where a clip starts: `detection` jumps to 3 s before the first detection in the clip (from the history of the camera's person/vehicle/animal/visitor/motion sensor in Home Assistant, like the Reolink app); without a matching entry, and for continuous recordings, it starts at the beginning. `beginning` always starts at the beginning |
@@ -79,6 +79,7 @@ Any other `camera.*` entity works the same way, e.g. `entity: camera.terrace_hd_
 | `doorbell_timeout`        | `30`          | How long the doorbell call screen stays (seconds) |
 | `doorbell_sound`          | `true`        | Play a short ring tone on the device when the bell rings |
 | `doorbell_fit`            | `contain`     | Picture while the bell rings: `contain` shows the whole picture, `cover` fills the area and crops the edges, like the Reolink app's call screen. Can also be set per camera |
+| `talk_app`                | `false`       | `true`: the handset always opens the Reolink app (link from `talk_url`, otherwise automatic on Android). Can also be set per camera |
 | `talk_url`                | –             | Optional: open this link (e.g. the Reolink app) with the talk button when two-way audio is not available. Can also be set per camera |
 
 ## Camera options
@@ -102,6 +103,7 @@ Any other `camera.*` entity works the same way, e.g. `entity: camera.terrace_hd_
 | `talk_app`   | `true`: the handset always opens the Reolink app for this camera (link from `talk_url`, otherwise automatic on Android). Useful when Home Assistant reports two-way audio but no sound reaches the camera (see notes). Can also be set for the whole card |
 | `talk_prepare` | Prepare two-way audio for this camera (see above), e.g. only for the doorbell |
 | `talk_url`   | Link for the talk button of this camera when two-way audio is not available |
+| `controls_style`, `controls_color`, `controls_icon_color` | Colours of the control panel for this camera, as in the [card options](#card-options) |
 | `doorbell`   | What rings the bell for this camera: any binary sensor, button, switch, input or event entity. Without it, the visitor sensor of a Reolink doorbell is used if there is one. `false` turns it off |
 | `doorbell_fit` | `cover`: the picture fills the area while this camera rings (see above) |
 | `lens`       | Cameras with two lenses only: `1` starts with the live view and recordings of the second lens; the arrow in the image switches to the first lens and back. Set automatically when `entity` is a stream of the second lens (`…_lens_1`, `…_objektiv_1`). For a TrackMix on a Hub/NVR the second lens is the telephoto (telephoto stream and recordings); the high-resolution telephoto stream is only used if it is enabled in Home Assistant |
@@ -141,7 +143,7 @@ cameras:
 
 ## Entities
 
-The card finds the entities on its own through the device registry, so it works in any language and with renamed entities. If that's not possible, it falls back to English and German entity IDs (e.g. `camera.<prefix>_fluent` or `camera.<prefix>_standardauflosung`). Each one can be set with `entities`. The keys are: `cam_sd`, `cam_bal`, `cam_hd`, `snap`, `light`, `siren`, `manual_rec`, `privacy`, `rec`, `pir`, `push`, `daynight`, `battery`, `battery_state`, `battery_temp`, `wifi`, `sleep`, `det_person`, `det_vehicle`, `det_animal`, `det_motion` and the settings `pir_sens`, `ai_person`, `ai_vehicle`, `ai_animal`, `img_bright`, `img_contrast`, `img_sat`, `img_sharp`, `anti_flicker`, `ir_bright`, `fl_mode`, `fl_bright`, `volume`, `post_rec` and more.
+The card finds the entities on its own through the device registry, so it works in any language and with renamed entities. If that's not possible, it falls back to English and German entity IDs (e.g. `camera.<prefix>_fluent`, `camera.<prefix>_standardauflosung` or `camera.<prefix>_fliessend`; for cameras with two lenses with `_lens_N`, `_objektiv_N` or `_linse_N` at the end). Each one can be set with `entities`. The keys are: `cam_sd`, `cam_bal`, `cam_hd`, `snap`, `light`, `siren`, `manual_rec`, `privacy`, `rec`, `pir`, `push`, `daynight`, `battery`, `battery_state`, `battery_temp`, `wifi`, `sleep`, `det_person`, `det_vehicle`, `det_animal`, `det_motion` and the settings `pir_sens`, `ai_person`, `ai_vehicle`, `ai_animal`, `img_bright`, `img_contrast`, `img_sat`, `img_sharp`, `anti_flicker`, `ir_bright`, `fl_mode`, `fl_bright`, `volume`, `post_rec` and more.
 
 Cameras from other makers have none of these entities automatically. Each one can still be mapped with `entities:`, e.g. `entities: { det_person: binary_sensor.terrace_person, light: light.terrace }` – then the matching feature appears (detection notices, spotlight button and so on).
 

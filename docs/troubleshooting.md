@@ -18,6 +18,8 @@
 
 **Recordings in high resolution don't play.** They are usually H.265, which Chrome and Firefox often can't play. Use the low resolution.
 
+**No download button in playback, or `playback_preload` changes nothing.** Since Home Assistant 2026.12 the Reolink integration serves recordings as HLS (a playlist of short pieces instead of one video file). The card then plays them with Home Assistant's own HLS player, which also works on iPhone and iPad without preloading. There is no single file to download, so the download button is hidden. Clips from `media_folder` still come as files and keep the button.
+
 ## Setup notes
 
 - **Enable entities:** many Reolink entities are disabled by default, e.g. the “balanced” and “clear” streams, the image settings and the SD sensor of the hub. Enable them under *Settings → Devices & services → Reolink → device*; they then appear in the card.
@@ -50,7 +52,5 @@ What has been tested, and how:
 - **Notification links and buttons** were tested with the Android Companion app; iPhones are untested.
 - **Home Assistant updates:** the card builds on parts of the Home Assistant frontend (its camera stream player). A Home Assistant update can break the live view, sound or two-way audio until the card is updated.
 - **Battery:** live view, sound and two-way audio wake battery cameras and cost battery.
-
-Found a problem? Please [open an issue](https://github.com/niondevelop/reolink-app-card/issues) with your camera model, Home Assistant version and what happened.
 
 Found a problem? Please [open an issue](https://github.com/niondevelop/reolink-app-card/issues/new/choose) with your camera model, Home Assistant version and what happened.
